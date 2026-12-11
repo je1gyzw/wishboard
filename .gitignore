@@ -34,3 +34,6 @@ _ref-wishboard/
 design/**/wb-netlist-*.json
 design/**/nl-check*.json
 design/**/*.png
+
+# 被系统拦下的损坏工程副本，不入库
+_junk/
