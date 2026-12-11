@@ -29,6 +29,21 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest     # 单测
 ```
 
+### PCB 流水线
+
+```powershell
+lceda-pro session list                                   # 拿到会话 id（先在客户端打开工程）
+.\\.venv\\Scripts\\wishboard.exe pcb cases/practice-555 --session <id>
+```
+
+一条命令跑完 **导入变更 → 布局 → 布线 → DRC → 导出**，产出 `cases/<案例>/out/` 下的
+Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出码：0 = 0 飞线且 0 DRC。
+
+- 板框默认取 `ir.json` 的 `board_mm`，可用 `--board 40x30` 覆盖；
+- 布局按**焊盘真实包围盒**排布（按器件中心点估会压件）；
+- 电源/地网络自动加宽到 12 mil；
+- 实测：练习板 27 器件 / 338 走线 / 60 过孔 / 0 飞线 / DRC 0。
+
 ## 目录
 
 ```

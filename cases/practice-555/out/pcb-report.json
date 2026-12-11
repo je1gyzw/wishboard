@@ -1,0 +1,47 @@
+{
+  "case": "practice-555",
+  "boardMm": [
+    40.0,
+    30.0
+  ],
+  "components": 27,
+  "tracks": 338,
+  "vias": 60,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 0,
+  "drcByType": {},
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 44040
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 1586
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 7998
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 43565
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": true
+}
