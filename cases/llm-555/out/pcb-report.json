@@ -22,7 +22,7 @@
   ],
   "components": 27,
   "utilizationPct": 14.4,
-  "tracks": 371,
+  "tracks": 364,
   "vias": 71,
   "ratlines": 0,
   "routeState": "completed",
@@ -31,7 +31,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 45368
+      "size": 45309
     },
     "BOM.csv": {
       "saved": true,
@@ -43,7 +43,7 @@
     },
     "Netlist.net": {
       "saved": true,
-      "size": 46841
+      "size": 46844
     }
   },
   "stages": [

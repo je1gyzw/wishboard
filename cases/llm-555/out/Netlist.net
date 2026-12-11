@@ -1369,7 +1369,7 @@
         "9": {
           "name": "",
           "number": "9",
-          "net": "",
+          "net": "GND",
           "pinClass": "",
           "pinDifferentialPairClass": ""
         }

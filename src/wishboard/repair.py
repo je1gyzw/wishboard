@@ -55,6 +55,40 @@ def _norm(text: str) -> str:
     return re.sub(r"[^0-9a-z]", "", (text or "").lower())
 
 
+EP_PIN_NAMES = {"ep", "epad", "epadl", "thermalpad"}
+
+
+def attach_ep(ir_data: dict, pins_by_ref: dict) -> tuple[list[dict], list[dict]]:
+    """把名为 EP/EPAD 且没有网络的引脚并入 GND。返回 (变更, 未解析)。
+
+    引脚名只能取符号里的 pinName；PCB 焊盘的 padName 实测为空，不能用作依据。
+    没有 GND 网络时**不新建网络**，直接报未解析。
+    """
+    changes: list[dict] = []
+    unresolved: list[dict] = []
+    gnd = next((n for n in ir_data["nets"] if n["kind"] == "ground"), None)
+    used = {(e["ref"], str(e["pin"])) for n in ir_data["nets"] for e in n["endpoints"]}
+
+    for comp in ir_data["components"]:
+        ref = comp["ref"]
+        pins = pins_by_ref.get(ref) or []
+        if isinstance(pins, dict):
+            continue
+        for pin in pins:
+            if _norm(pin.get("name", "")) not in EP_PIN_NAMES:
+                continue
+            number = str(pin.get("number"))
+            if (ref, number) in used:
+                continue
+            if gnd is None:
+                unresolved.append({"ref": ref, "pin": number, "reason": "NO_GND_NET"})
+                continue
+            gnd["endpoints"].append({"ref": ref, "pin": number})
+            used.add((ref, number))
+            changes.append({"net": "GND", "ref": ref, "from": None, "to": [number], "by": "pinName==EP"})
+    return changes, unresolved
+
+
 def device_pins(session: str, refs: list[str], *, timeout_ms: int = 300_000) -> dict:
     return run_invoke(session, PINS_JS.replace("__REFS__", json.dumps(refs)), timeout_ms=timeout_ms) or {}
 
@@ -108,6 +142,11 @@ def repair(ir: IR, pins_by_ref: dict) -> tuple[IR, list[dict], list[dict]]:
             seen.add(key)
             deduped.append(endpoint)
         net["endpoints"] = deduped
+
+    # 第二步：EP/散热焊盘并入 GND（同样是确定性规则）
+    ep_changes, ep_unresolved = attach_ep(data, pins_by_ref)
+    changes.extend(ep_changes)
+    unresolved.extend(ep_unresolved)
 
     fixed = IR.model_validate(data)
     fixed.assert_valid()
