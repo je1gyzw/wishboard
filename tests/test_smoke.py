@@ -25,4 +25,4 @@ def test_python_probe_ok() -> None:
 
 def test_detect_returns_all_probes() -> None:
     report = detect()
-    assert [p.name for p in report.probes] == ["python", "git", "嘉立创EDA CLI"]
+    assert [p.name for p in report.probes] == ["python", "git", "嘉立创EDA CLI", "嘉立创开放平台"]

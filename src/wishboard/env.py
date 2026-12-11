@@ -27,9 +27,12 @@ class Probe:
 class EnvReport:
     probes: list[Probe] = field(default_factory=list)
 
+    # 开放平台是可选能力，缺它不影响主链路
+    OPTIONAL = {"嘉立创开放平台"}
+
     @property
     def ok(self) -> bool:
-        return all(p.ok for p in self.probes)
+        return all(p.ok for p in self.probes if p.name not in self.OPTIONAL)
 
 
 def _run(cmd: list[str], timeout: int = 20) -> tuple[int, str]:
@@ -97,5 +100,16 @@ def probe_eda_cli() -> Probe:
     return Probe("嘉立创EDA CLI", True, f"{header} @ {exe}")
 
 
+def probe_openapi() -> Probe:
+    """开放平台是可选能力：密钥没配也只是提示，不算失败。"""
+    from .openapi import available, credentials_present
+
+    if not available():
+        return Probe("嘉立创开放平台", False, "未安装 jlc-openapi-cli", "npm install -g jlc-openapi-cli")
+    if not credentials_present():
+        return Probe("嘉立创开放平台", False, "CLI 已装，密钥未配置", "在 open.jlc.com 建应用后执行 jlc-openapi-cli init")
+    return Probe("嘉立创开放平台", True, "CLI + 密钥就绪")
+
+
 def detect() -> EnvReport:
-    return EnvReport([probe_python(), probe_git(), probe_eda_cli()])
+    return EnvReport([probe_python(), probe_git(), probe_eda_cli(), probe_openapi()])

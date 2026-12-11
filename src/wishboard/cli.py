@@ -12,6 +12,7 @@ from rich.table import Table
 from . import __version__
 from .env import detect
 from .pcb import run as run_pcb
+from . import openapi as jlc
 from .schematic import run as run_schematic
 
 app = typer.Typer(add_completion=False, help="WishBoard：一句话到一块能下厂的板")
@@ -33,12 +34,18 @@ def doctor() -> None:
     table.add_column("状态")
     table.add_column("详情")
     for probe in report.probes:
-        table.add_row(probe.name, "[green]OK[/green]" if probe.ok else "[red]FAIL[/red]", probe.detail)
+        if probe.ok:
+            state = "[green]OK[/green]"
+        elif probe.name in report.OPTIONAL:
+            state = "[yellow]可选[/yellow]"
+        else:
+            state = "[red]FAIL[/red]"
+        table.add_row(probe.name, state, probe.detail)
     console.print(table)
+    for probe in report.probes:
+        if not probe.ok and probe.hint:
+            console.print(f"[yellow]· {probe.name}：{probe.hint}[/yellow]")
     if not report.ok:
-        for probe in report.probes:
-            if not probe.ok and probe.hint:
-                console.print(f"[yellow]· {probe.name}：{probe.hint}[/yellow]")
         raise typer.Exit(code=1)
 
 
@@ -126,6 +133,38 @@ def schematic(
         console.print("[green]通过（逐引脚一致）[/green]" if report["pass"] else "[red]未通过：见上表[/red]")
 
     if not report["pass"]:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def openapi(
+    path: str = typer.Argument("", help="接口路径，例如 /lcsc/openapi/bom/search"),
+    list_only: bool = typer.Option(False, "--list", help="列出全部接口（不需要密钥）"),
+    body: str = typer.Option("{}", "--body", help="请求体 JSON"),
+) -> None:
+    """开放平台透传：列接口、看字段、试调用。"""
+    try:
+        if list_only or not path:
+            endpoints = jlc.list_endpoints()
+            table = Table(title=f"开放平台接口 {len(endpoints)} 个")
+            table.add_column("路径")
+            table.add_column("名称")
+            table.add_column("字段数", justify="right")
+            for item in endpoints:
+                table.add_row(item.get("path", ""), item.get("title", ""), str(item.get("fieldCount", "")))
+            console.print(table)
+            console.print("[dim]完整字段示例：wishboard openapi --list 之后用 -h 看单个接口[/dim]")
+            return
+        payload = json.loads(body)
+        result = jlc.call(path, payload)
+        console.print_json(json.dumps(result, ensure_ascii=False))
+    except json.JSONDecodeError as exc:
+        console.print(f"[red]--body 不是合法 JSON：{exc}[/red]")
+        raise typer.Exit(code=2)
+    except jlc.OpenApiError as exc:
+        console.print(f"[red]{exc}[/red]")
+        if exc.hint:
+            console.print(f"[yellow]· {exc.hint}[/yellow]")
         raise typer.Exit(code=1)
 
 
