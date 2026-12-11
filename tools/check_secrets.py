@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SUSPICIOUS_NAMES = (".env", "secret", "token", "credential", ".key", "id_rsa", "password")
-ALLOWED_EXCEPTIONS = (".env.example",)
+# 白名单：模板文件与自检脚本本身（否则脚本会误报自己）
+ALLOWED_EXCEPTIONS = (".env.example", "tools/check_secrets.py")
 
 
 def _git(*args: str) -> str:
