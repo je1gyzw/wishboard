@@ -16,7 +16,7 @@ from .session import resolve as resolve_session
 
 MM_TO_MIL = 39.3701
 MARGIN_MIL = 90
-GAP_MIL = 60
+GAP_MIL = 80  # 器件最小间距：60 mil 时实测有焊盘被走线贴到 0.38mm（要求 0.60mm）
 
 
 @dataclass
@@ -94,6 +94,27 @@ const comps = [];
 for (const id of ids) {
   const c = await eda.pcb_PrimitiveComponent.get(id);
   if (!c) continue;
+
+  // 优先用器件整体包围盒（含丝印/本体/装配外框）。
+  // 只用焊盘盒子会让继电器、端子、排针这类"本体远大于焊盘"的器件互相压。
+  var compBox = null;
+  try {
+    var cb = await eda.pcb_Primitive.getPrimitivesBBox([id]);
+    if (cb && isFinite(cb.minX) && isFinite(cb.maxX)) compBox = cb;
+  } catch (e) { /* 退化为焊盘包围盒 */ }
+  if (compBox) {
+    // 锚点不等于包围盒中心：记录偏移，摆放时按"盒心"对齐，否则本体照样会压
+    comps.push({
+      id: id, ref: c.designator, anchorX: c.x, anchorY: c.y,
+      ox: (compBox.minX + compBox.maxX) / 2 - c.x,
+      oy: (compBox.minY + compBox.maxY) / 2 - c.y,
+      w: Math.max(compBox.maxX - compBox.minX, 80),
+      h: Math.max(compBox.maxY - compBox.minY, 60),
+      boxed: -1,
+    });
+    continue;
+  }
+
   const pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id) || [];
   var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   var boxed = 0;
@@ -122,7 +143,11 @@ for (const id of ids) {
     if (py > maxY) maxY = py;
   }
   if (!isFinite(minX)) { minX = c.x - 60; maxX = c.x + 60; minY = c.y - 60; maxY = c.y + 60; }
-  comps.push({ id: id, ref: c.designator, w: Math.max(maxX - minX, 80), h: Math.max(maxY - minY, 60), boxed: boxed });
+  comps.push({
+    id: id, ref: c.designator, anchorX: c.x, anchorY: c.y,
+    ox: (minX + maxX) / 2 - c.x, oy: (minY + maxY) / 2 - c.y,
+    w: Math.max(maxX - minX, 80), h: Math.max(maxY - minY, 60), boxed: boxed,
+  });
 }
 
 // 占板率：器件包围盒总面积 / 板面积，用来判断板子是不是开得过大
@@ -165,9 +190,10 @@ if (gridFits) {
   // 板子够大：均匀铺开，避免"挤一角、空一片"
   for (var gi = 0; gi < comps.length; gi++) {
     var gcol = gi % cols, grow = Math.floor(gi / cols);
-    await eda.pcb_PrimitiveComponent.modify(comps[gi].id, {
-      x: __MARGIN__ + cellW * (gcol + 0.5),
-      y: __MARGIN__ + cellH * (grow + 0.5),
+    var gc = comps[gi];
+    await eda.pcb_PrimitiveComponent.modify(gc.id, {
+      x: __MARGIN__ + cellW * (gcol + 0.5) - gc.ox,
+      y: __MARGIN__ + cellH * (grow + 0.5) - gc.oy,
     });
   }
   gridBottom = __MARGIN__ + cellH * rows;
@@ -206,7 +232,7 @@ if (gridFits) {
     var xCursor = __MARGIN__ + gapX;
     for (var wk = 0; wk < rd.items.length; wk++) {
       var it2 = rd.items[wk];
-      await eda.pcb_PrimitiveComponent.modify(it2.id, { x: xCursor + it2.w / 2, y: yCursor + rd.height / 2 });
+      await eda.pcb_PrimitiveComponent.modify(it2.id, { x: xCursor + it2.w / 2 - it2.ox, y: yCursor + rd.height / 2 - it2.oy });
       xCursor += it2.w + gapX;
     }
     yCursor += rd.height + gapY;
@@ -340,14 +366,14 @@ def _assert_project_matches(case: Path, session: str) -> None:
         )
 
 
-def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int) -> dict:
+def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int, gap: int | None = None) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
 
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -359,7 +385,20 @@ def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int
     raise last_error  # pragma: no cover
 
 
-def _prepare_js(board_mm: tuple[float, float]) -> str:
+def _case_gap(case: Path) -> int:
+    """允许案例自己定器件最小间距：小板需要更紧，大板可以更松。"""
+    config = case / "eda.json"
+    if config.exists():
+        try:
+            value = json.loads(config.read_text(encoding="utf-8")).get("gapMil")
+            if isinstance(value, (int, float)) and value > 0:
+                return int(value)
+        except (OSError, json.JSONDecodeError):
+            pass
+    return GAP_MIL
+
+
+def _prepare_js(board_mm: tuple[float, float], gap: int | None = None) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
     return (
@@ -367,7 +406,7 @@ def _prepare_js(board_mm: tuple[float, float]) -> str:
         .replace("__BOARD_W__", repr(width_mil))
         .replace("__BOARD_H__", repr(height_mil))
         .replace("__MARGIN__", str(MARGIN_MIL))
-        .replace("__GAP__", str(GAP_MIL))
+        .replace("__GAP__", str(gap if gap is not None else GAP_MIL))
     )
 
 
@@ -402,7 +441,7 @@ def run(
 
     stages: list[StageResult] = []
 
-    prepared = _prepare_with_retry(session, size, timeout_ms)
+    prepared = _prepare_with_retry(session, size, timeout_ms, _case_gap(case))
     stages.append(StageResult("prepare", True, prepared))
 
     routed = run_invoke(session, _route_js(power_nets(case)), timeout_ms=timeout_ms)
