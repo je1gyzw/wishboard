@@ -78,6 +78,20 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 暴露 4 个工具：`wishboard_doctor` / `wishboard_schematic` / `wishboard_pcb` / `wishboard_openapi`。
 工具失败不抛给宿主，而是回 `isError: true` 加原因文本。
 
+### 愿望 → IR（模型接入）
+
+```powershell
+.\\.venv\\Scripts\\wishboard.exe plan "做一个锂电池供电的 555 呼吸灯板，要能 Type-C 充电" --out cases/llm-555
+```
+
+一句话愿望 → `spec.json`（规格，缺信息进 `missing` 不脑补）→ `ir.json`（器件+网络）。
+
+**模型只产出 JSON，是否成立由确定性代码判定**：规格过 pydantic、IR 过 `IR.check()`，
+不合格把错误回喂给模型重试（实测 IR 修好过一次）。
+
+实测（`deepseek-flash`）：27 器件 / 34 网络 / 89 端点，含 TP4056 + DW01A + FS8205A 电池保护。
+模型记录见 [docs/MODELS.md](docs/MODELS.md)。
+
 ## 目录
 
 ```

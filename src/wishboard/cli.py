@@ -13,6 +13,7 @@ from . import __version__
 from .env import detect
 from .pcb import run as run_pcb
 from . import grouping as grouping_mod
+from . import spec_agent
 from . import openapi as jlc
 from .schematic import run as run_schematic
 
@@ -175,6 +176,40 @@ def mcp() -> None:
     from .mcp_server import serve
 
     raise typer.Exit(code=serve())
+
+
+@app.command()
+def plan(
+    wish: str = typer.Argument(..., help="一句话愿望，例如：锂电池供电的 555 呼吸灯，Type-C 充电"),
+    out: str = typer.Option("", "--out", help="输出目录（写 spec.json / ir.json）"),
+    model: str = typer.Option("", "--model", help="覆盖模型名（默认取 .env 的 DEEPSEEK_MODEL）"),
+    as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
+) -> None:
+    """愿望 → 规格 → IR（模型产出 JSON，确定性代码校验）。"""
+    from .llm import Client, LLMError
+
+    client = Client(model=model or None)
+    try:
+        report = spec_agent.plan(wish, client=client, out_dir=out or None)
+    except LLMError as exc:
+        console.print(f"[red]模型调用失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        table = Table(title="愿望 → IR")
+        table.add_column("项")
+        table.add_column("值")
+        table.add_row("模型", str(report["model"]))
+        table.add_row("产品名", str(report["title"]))
+        table.add_row("验收项", str(report["acceptance"]))
+        table.add_row("缺项", "、".join(report["missing"]) if report["missing"] else "无")
+        table.add_row("规格重试 / IR 重试", f"{report['specRetries']} / {report['irRetries']}")
+        table.add_row("IR 统计", json.dumps(report["stats"], ensure_ascii=False))
+        console.print(table)
+        if out:
+            console.print(f"[dim]已写入 {out}/spec.json 与 {out}/ir.json[/dim]")
 
 
 @app.command()
