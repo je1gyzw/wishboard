@@ -40,7 +40,27 @@ def test_finish_js_targets_out_dir(tmp_path: Path) -> None:
     assert "getGerberFile" in code and "getPickAndPlaceFile" in code
 
 
+def make_case(tmp_path: Path) -> Path:
+    """造一个只有 ir.json 的最小案例，避免测试写进真实案例目录。"""
+    case = tmp_path / "mini-case"
+    case.mkdir()
+    (case / "ir.json").write_text(
+        json.dumps({
+            "project": "mini",
+            "board_mm": [40.0, 30.0],
+            "components": [{"ref": "R1", "part": "RES", "footprint": "R0805"}],
+            "nets": [
+                {"name": "VCC", "kind": "power", "endpoints": [{"ref": "R1", "pin": "1"}]},
+                {"name": "GND", "kind": "ground", "endpoints": [{"ref": "R1", "pin": "2"}]},
+            ],
+        }, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return case
+
+
 def test_run_writes_report_and_passes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = make_case(tmp_path)
     calls = []
 
     def fake_invoke(session: str, code: str, *, timeout_ms: int = 0) -> dict:
@@ -52,15 +72,17 @@ def test_run_writes_report_and_passes(tmp_path: Path, monkeypatch: pytest.Monkey
         return {"drc": 0, "drcByType": {}, "files": {"Gerber.zip": {"saved": True, "size": 1}}}
 
     monkeypatch.setattr(pcb_mod, "run_invoke", fake_invoke)
-    report = pcb_mod.run(CASE, "session-x", out_dir=tmp_path)
+    report = pcb_mod.run(case, "session-x", out_dir=tmp_path / "out")
     assert len(calls) == 3
     assert report["pass"] is True
     assert report["drc"] == 0
-    written = json.loads((CASE / "out" / "pcb-report.json").read_text(encoding="utf-8"))
+    written = json.loads((case / "out" / "pcb-report.json").read_text(encoding="utf-8"))
     assert written["components"] == 27
 
 
 def test_run_fails_when_drc_not_zero(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = make_case(tmp_path)
+
     def fake_invoke(session: str, code: str, *, timeout_ms: int = 0) -> dict:
         if "importChanges" in code:
             return {"components": 27}
@@ -69,7 +91,7 @@ def test_run_fails_when_drc_not_zero(tmp_path: Path, monkeypatch: pytest.MonkeyP
         return {"drc": 5, "drcByType": {}, "files": {}}
 
     monkeypatch.setattr(pcb_mod, "run_invoke", fake_invoke)
-    report = pcb_mod.run(CASE, "session-x", out_dir=tmp_path)
+    report = pcb_mod.run(case, "session-x", out_dir=tmp_path / "out")
     assert report["pass"] is False
 
 
