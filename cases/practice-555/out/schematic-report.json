@@ -1,20 +1,14 @@
 {
   "case": "practice-555",
-  "verifyOnly": true,
+  "verifyOnly": false,
   "placed": 0,
-  "noConnect": 0,
+  "noConnect": 3,
   "placeFailed": [],
   "total": 82,
-  "matched": 81,
-  "missing": [
-    {
-      "ref": "C1",
-      "pin": "1",
-      "want": "TH1"
-    }
-  ],
+  "matched": 82,
+  "missing": [],
   "wrong": [],
   "badNoConnect": [],
   "extra": [],
-  "pass": false
+  "pass": true
 }

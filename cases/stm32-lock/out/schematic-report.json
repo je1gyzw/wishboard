@@ -1,7 +1,7 @@
 {
   "case": "stm32-lock",
   "verifyOnly": false,
-  "placed": 98,
+  "placed": 0,
   "noConnect": 38,
   "placeFailed": [],
   "total": 136,
