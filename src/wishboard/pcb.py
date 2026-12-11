@@ -314,6 +314,19 @@ return out;
 FINISH_JS = """
 const out = {};
 const DIR = '__OUTDIR__';
+
+// 清掉零长度走线：路由器会吐出首尾重合的线段，渲染成小 X，
+// 既不导电也会让铜层统计虚高（实测一块板 364 段里 67 段是零长）。
+var zeroIds = [];
+for (const lid of await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []) {
+  const l = await eda.pcb_PrimitiveLine.get(lid);
+  if (!l) continue;
+  const g = function (k) { try { return +l['getState_' + k](); } catch (e) { return NaN; } };
+  if (Math.hypot(g('EndX') - g('StartX'), g('EndY') - g('StartY')) < 1) zeroIds.push(lid);
+}
+for (const zid of zeroIds) { try { await eda.pcb_PrimitiveLine.delete(zid); } catch (e) {} }
+out.zeroLengthDeleted = zeroIds.length;
+if (zeroIds.length) await eda.pcb_Document.save();
 out.drcBanned = false;
 var detail = await eda.pcb_Drc.checkDetailed({});
 var issues = (detail && (detail.issues || detail.violations)) || [];

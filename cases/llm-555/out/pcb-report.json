@@ -22,8 +22,8 @@
   ],
   "components": 27,
   "utilizationPct": 14.4,
-  "tracks": 364,
-  "vias": 71,
+  "tracks": 375,
+  "vias": 78,
   "ratlines": 0,
   "routeState": "completed",
   "drc": 0,
@@ -31,7 +31,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 45309
+      "size": 45296
     },
     "BOM.csv": {
       "saved": true,
