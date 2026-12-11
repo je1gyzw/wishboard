@@ -3,30 +3,27 @@
   "projectName": "WishBoard-Practice555",
   "pcbName": "PCB1",
   "pcbUuid": "ce09ac09701cd81c",
-  "sessionId": "482c59a4-a889-4d73-97b8-5347ca3c0d7d",
+  "sessionId": "cd506b76-ca13-4e81-8be5-34689b80d289",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
     "cols": 1,
     "rows": 27,
     "cellW": 1395,
-    "cellH": 37,
-    "maxW": 377,
-    "maxH": 283
+    "cellH": 37
   },
   "justified": {
     "rows": 5,
-    "gapY": 70,
-    "lastRowCount": 6
+    "gapY": 70
   },
   "boardMm": [
     40.0,
     30.0
   ],
   "components": 27,
-  "utilizationPct": 32.4,
-  "tracks": 355,
-  "vias": 65,
+  "utilizationPct": 32.7,
+  "tracks": 391,
+  "vias": 81,
   "ratlines": 0,
   "routeState": "completed",
   "drc": 0,
@@ -34,7 +31,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 45097
+      "size": 45939
     },
     "BOM.csv": {
       "saved": true,

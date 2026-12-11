@@ -1,3 +1,5 @@
 {
-  "eprj3": "design/WishBoard-Lock/WishBoard-Lock.eprj3"
+  "eprj3": "design/WishBoard-Lock/WishBoard-Lock.eprj3",
+  "gapMil": 60,
+  "viaPads": ["SW1.3", "SW2.3", "SW3.3", "SW4.3"]
 }

@@ -29,8 +29,6 @@ class StageResult:
 
 PREPARE_JS = """
 const out = {};
-// 窗口刚打开时 getCurrentProjectInfo 可能还是空，先等一会儿
-// 实测窗口刚打开时文档树要 10s 以上才就绪，等短了就会拿到 undefined
 var info = null;
 for (var wi = 0; wi < 25; wi++) {
   info = await eda.dmt_Project.getCurrentProjectInfo();
@@ -48,6 +46,7 @@ if (!info || !info.uuid) {
 if (!info || !info.uuid) throw new Error('PROJECT_NOT_OPEN：请先在客户端里打开工程');
 const projectId = info.uuid;
 out.projectName = info.friendlyName || info.name || '(未命名工程)';
+
 var pcbs = [];
 for (var pi = 0; pi < 25; pi++) {
   pcbs = await eda.dmt_Pcb.getAllPcbsInfo() || [];
@@ -56,106 +55,82 @@ for (var pi = 0; pi < 25; pi++) {
   await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wpc' + Math.random(), 1000, r); });
 }
 if (!pcbs.length) throw new Error('NO_PCB：工程里没有 PCB 文档');
-if (pcbs.length > 1) {
-  var names = [];
-  for (var pk = 0; pk < pcbs.length; pk++) { if (pcbs[pk]) names.push(pcbs[pk].name); }
-  throw new Error('MULTI_PCB：工程里有 ' + pcbs.length + ' 块 PCB（' + names.join('、') + '），请先清理');
-}
+if (pcbs.length > 1) throw new Error('MULTI_PCB：工程里有 ' + pcbs.length + ' 块 PCB，请先清理');
 const pcb = pcbs[0];
 try {
   var schList = await eda.dmt_Schematic.getAllSchematicsInfo();
   out.sourceSchematic = (schList || []).filter(Boolean).map(function (s) { return s.name; }).join(',');
 } catch (e) { out.sourceSchematic = '(读取失败)'; }
+
 await eda.dmt_EditorControl.openDocument(pcb.uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(pcb.uuid, 30000);
+
+// 1) 从原理图导入
 out.imported = await eda.pcb_Document.importChanges(null, true);
 await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wb' + Math.random(), 2000, r); });
 
+// 2) 清掉旧走线与过孔
 var lines = await eda.pcb_PrimitiveLine.getAllPrimitiveId() || [];
 for (var i = 0; i < lines.length; i++) { await eda.pcb_PrimitiveLine.delete(lines[i]); }
-var vias = await eda.pcb_PrimitiveVia.getAllPrimitiveId() || [];
-for (var j = 0; j < vias.length; j++) { await eda.pcb_PrimitiveVia.delete(vias[j]); }
+var oldVias = await eda.pcb_PrimitiveVia.getAllPrimitiveId() || [];
+for (var j = 0; j < oldVias.length; j++) { await eda.pcb_PrimitiveVia.delete(oldVias[j]); }
 await eda.pcb_Document.clearRouting();
 
 const W = __BOARD_W__;
 const H = __BOARD_H__;
 
-// 板框：11 = Board Outline Layer。
-// getPrimitiveBoardLine() 在 4.1.126 上即使有板框也返回 undefined，
-// 靠它判断"有没有"会每次叠一层，所以改成"先清后画"。
+// 3) 板框：先清后画（getPrimitiveBoardLine 在 4.1.126 上恒为 undefined）
 try {
   var olds = await eda.pcb_PrimitivePolyline.getAllPrimitiveId() || [];
   for (var oi = 0; oi < olds.length; oi++) { await eda.pcb_PrimitivePolyline.delete(olds[oi]); }
-} catch (e) { /* 没有折线时忽略 */ }
+} catch (e) { /* 无折线时忽略 */ }
 const poly = eda.pcb_MathPolygon.createPolygon([0, 0, 'L', W, 0, W, H, 0, H, 0, 0]);
 await eda.pcb_PrimitivePolyline.create('', 11, poly, 10, true);
+
+// 4) 取每个器件的真实包围盒（含丝印/本体），并记录锚点到盒心的偏移
 const ids = await eda.pcb_PrimitiveComponent.getAllPrimitiveId() || [];
 const comps = [];
 for (const id of ids) {
   const c = await eda.pcb_PrimitiveComponent.get(id);
   if (!c) continue;
-
-  // 优先用器件整体包围盒（含丝印/本体/装配外框）。
-  // 只用焊盘盒子会让继电器、端子、排针这类"本体远大于焊盘"的器件互相压。
   var compBox = null;
   try {
     var cb = await eda.pcb_Primitive.getPrimitivesBBox([id]);
     if (cb && isFinite(cb.minX) && isFinite(cb.maxX)) compBox = cb;
-  } catch (e) { /* 退化为焊盘包围盒 */ }
-  if (compBox) {
-    // 锚点不等于包围盒中心：记录偏移，摆放时按"盒心"对齐，否则本体照样会压
-    comps.push({
-      id: id, ref: c.designator, anchorX: c.x, anchorY: c.y,
-      ox: (compBox.minX + compBox.maxX) / 2 - c.x,
-      oy: (compBox.minY + compBox.maxY) / 2 - c.y,
-      w: Math.max(compBox.maxX - compBox.minX, 80),
-      h: Math.max(compBox.maxY - compBox.minY, 60),
-      boxed: -1,
-    });
-    continue;
-  }
-
-  const pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id) || [];
-  var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  var boxed = 0;
-  for (const p of pads) {
-    var pid = String(p.primitiveId || p || '');
-    if (pid) {
-      // 必须用焊盘的包围盒算，不能只用焊盘中心：
-      // 只取中心会让电阻/电容/排针的高度算成 0，被兜底成 40 mil，器件就会叠在一起。
+  } catch (e) { /* 退化到焊盘包围盒 */ }
+  if (!compBox) {
+    var pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id) || [];
+    var mnX = Infinity, mnY = Infinity, mxX = -Infinity, mxY = -Infinity;
+    for (const p of pads) {
+      var pid = String(p.primitiveId || '');
+      if (!pid) continue;
       try {
         var bb = await eda.pcb_Primitive.getPrimitivesBBox([pid]);
-        if (bb && isFinite(bb.minX) && isFinite(bb.maxX)) {
-          boxed++;
-          if (bb.minX < minX) minX = bb.minX;
-          if (bb.maxX > maxX) maxX = bb.maxX;
-          if (bb.minY < minY) minY = bb.minY;
-          if (bb.maxY > maxY) maxY = bb.maxY;
-          continue;
+        if (bb && isFinite(bb.minX)) {
+          if (bb.minX < mnX) mnX = bb.minX;
+          if (bb.maxX > mxX) mxX = bb.maxX;
+          if (bb.minY < mnY) mnY = bb.minY;
+          if (bb.maxY > mxY) mxY = bb.maxY;
         }
-      } catch (e) { /* 拿不到包围盒就退回中心点 */ }
+      } catch (e) { /* 忽略 */ }
     }
-    var px = +p.x, py = +p.y;
-    if (!isFinite(px) || !isFinite(py)) continue;
-    if (px < minX) minX = px;
-    if (px > maxX) maxX = px;
-    if (py < minY) minY = py;
-    if (py > maxY) maxY = py;
+    if (isFinite(mnX)) compBox = { minX: mnX, maxX: mxX, minY: mnY, maxY: mxY };
   }
-  if (!isFinite(minX)) { minX = c.x - 60; maxX = c.x + 60; minY = c.y - 60; maxY = c.y + 60; }
+  var bx = compBox || { minX: c.x - 60, maxX: c.x + 60, minY: c.y - 60, maxY: c.y + 60 };
   comps.push({
-    id: id, ref: c.designator, anchorX: c.x, anchorY: c.y,
-    ox: (minX + maxX) / 2 - c.x, oy: (minY + maxY) / 2 - c.y,
-    w: Math.max(maxX - minX, 80), h: Math.max(maxY - minY, 60), boxed: boxed,
+    id: id, ref: c.designator,
+    ox: (bx.minX + bx.maxX) / 2 - c.x,
+    oy: (bx.minY + bx.maxY) / 2 - c.y,
+    w: Math.max(bx.maxX - bx.minX, 80),
+    h: Math.max(bx.maxY - bx.minY, 80),
   });
 }
 
-// 占板率：器件包围盒总面积 / 板面积，用来判断板子是不是开得过大
 var usedArea = 0;
 for (var ua = 0; ua < comps.length; ua++) usedArea += comps[ua].w * comps[ua].h;
 out.utilization = Math.round(usedArea / (W * H) * 1000) / 10;
 
-// 按功能模块排序：同一模块的器件在布局里挨在一起（modules.json 由 wishboard group 生成）
+// 5) 排序：按模块（可选）→ 连接器优先 → 面积降序
 var ORDER = __ORDER__;
 var orderIndex = {};
 for (var oi2 = 0; oi2 < ORDER.length; oi2++) orderIndex[ORDER[oi2]] = oi2;
@@ -170,8 +145,7 @@ comps.sort(function (a, b) {
   return (b.w * b.h) - (a.w * a.h);
 });
 
-// 网格均分：把板面切成 cols x rows 的格子，每个器件占一格并居中。
-// 之前是"货架式"紧贴左下角，板子加大只会让空白更多，器件还是挤在一起。
+// 6) 布局：能切出统一格子就网格均分，否则分行 + 两端对齐（把空余摊开）
 const INNER_W = W - 2 * __MARGIN__;
 const INNER_H = H - 2 * __MARGIN__;
 var maxW = 0, maxH = 0;
@@ -189,16 +163,13 @@ while ((cellW < maxW || cellH < maxH) && cols > 1) {
   cellW = INNER_W / cols;
   cellH = INNER_H / rows;
 }
-var gridBottom = __MARGIN__ + cellH * rows;
 var gridFits = (cellW >= maxW && cellH >= maxH);
-out.grid = { used: gridFits, cols: cols, rows: rows, cellW: Math.round(cellW), cellH: Math.round(cellH), maxW: Math.round(maxW), maxH: Math.round(maxH) };
-
+out.grid = { used: gridFits, cols: cols, rows: rows, cellW: Math.round(cellW), cellH: Math.round(cellH) };
 var gridBottom;
 if (gridFits) {
-  // 板子够大：均匀铺开，避免"挤一角、空一片"
   for (var gi = 0; gi < comps.length; gi++) {
-    var gcol = gi % cols, grow = Math.floor(gi / cols);
     var gc = comps[gi];
+    var gcol = gi % cols, grow = Math.floor(gi / cols);
     await eda.pcb_PrimitiveComponent.modify(gc.id, {
       x: __MARGIN__ + cellW * (gcol + 0.5) - gc.ox,
       y: __MARGIN__ + cellH * (grow + 0.5) - gc.oy,
@@ -206,29 +177,24 @@ if (gridFits) {
   }
   gridBottom = __MARGIN__ + cellH * rows;
 } else {
-  // 板面给不出统一格子（有大件）时：先分行，再把空余横向/纵向均匀摊开，
-  // 而不是紧贴左下角堆——"挤在一角、大片空白"就是这么来的。
   var rowsData = [];
-  var curRow = [], curW = 0, curH = 0;
+  var curRow = [], curW2 = 0, curH = 0;
   for (var si = 0; si < comps.length; si++) {
     var sc = comps[si];
-    if (curRow.length && curW + sc.w + __GAP__ + __MARGIN__ > W) {
-      rowsData.push({ items: curRow, width: curW, height: curH });
-      curRow = []; curW = 0; curH = 0;
+    if (curRow.length && curW2 + sc.w + __GAP__ + __MARGIN__ > W) {
+      rowsData.push({ items: curRow, height: curH });
+      curRow = []; curW2 = 0; curH = 0;
     }
     curRow.push(sc);
-    curW += sc.w + __GAP__;
+    curW2 += sc.w + __GAP__;
     if (sc.h > curH) curH = sc.h;
   }
-  if (curRow.length) rowsData.push({ items: curRow, width: curW, height: curH });
+  if (curRow.length) rowsData.push({ items: curRow, height: curH });
 
   var totalH = 0;
   for (var ri = 0; ri < rowsData.length; ri++) totalH += rowsData[ri].height;
   var freeY = INNER_H - totalH - __GAP__ * (rowsData.length - 1);
-  // 行距不做上限：上限会让器件挤在中间一条带，四周留下大片空白
-  // 不设上限：空余就是要摊开，否则器件挤在下面、上面留白
   var gapY = rowsData.length > 1 ? Math.max(__GAP__, freeY / (rowsData.length - 1)) : 0;
-
 
   var yCursor = __MARGIN__;
   for (var rj = 0; rj < rowsData.length; rj++) {
@@ -237,7 +203,6 @@ if (gridFits) {
     for (var wi2 = 0; wi2 < rd.items.length; wi2++) sumW += rd.items[wi2].w;
     var freeX = INNER_W - sumW;
     var gapX = rd.items.length > 1 ? Math.max(__GAP__, freeX / (rd.items.length + 1)) : Math.max(0, freeX / 2);
-
     var xCursor = __MARGIN__ + gapX;
     for (var wk = 0; wk < rd.items.length; wk++) {
       var it2 = rd.items[wk];
@@ -247,8 +212,9 @@ if (gridFits) {
     yCursor += rd.height + gapY;
   }
   gridBottom = yCursor - gapY;
-  out.justified = { rows: rowsData.length, gapY: Math.round(gapY), lastRowCount: rowsData[rowsData.length - 1].items.length };
+  out.justified = { rows: rowsData.length, gapY: Math.round(gapY) };
 }
+
 await eda.pcb_Document.save();
 out.projectId = projectId;
 out.pcbUuid = pcb.uuid;
@@ -256,6 +222,58 @@ out.pcbName = pcb.name;
 out.components = comps.length;
 out.usedHeight = Math.round(gridBottom);
 out.boardW = W;
+return out;
+"""
+
+VIA_STITCH_JS = """
+const out = { viaPads: [] };
+var VIA_PADS = __VIA_PADS__;
+var compIds = await eda.pcb_PrimitiveComponent.getAllPrimitiveId() || [];
+var byRef = {};
+for (var ci = 0; ci < compIds.length; ci++) {
+  var c = await eda.pcb_PrimitiveComponent.get(compIds[ci]);
+  if (c) byRef[c.designator] = compIds[ci];
+}
+for (var i = 0; i < VIA_PADS.length; i++) {
+  var parts = String(VIA_PADS[i]).split('.');
+  var cid = byRef[parts[0]];
+  if (!cid) { out.viaPads.push({ pad: VIA_PADS[i], err: 'NO_COMP' }); continue; }
+  var pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(cid) || [];
+  var target = null;
+  for (var p = 0; p < pads.length; p++) { if (String(pads[p].padNumber) === parts[1]) { target = pads[p]; break; } }
+  if (!target) { out.viaPads.push({ pad: VIA_PADS[i], err: 'NO_PAD' }); continue; }
+  if (!target.net) { out.viaPads.push({ pad: VIA_PADS[i], err: 'NO_NET' }); continue; }
+  try {
+    var v = await eda.pcb_PrimitiveVia.create(String(target.net), +target.x, +target.y, 12, 24);
+    out.viaPads.push({ pad: VIA_PADS[i], ok: !!v });
+  } catch (e) { out.viaPads.push({ pad: VIA_PADS[i], err: String(e && e.message || e).slice(0, 60) }); }
+}
+await eda.pcb_Document.save();
+if (!VIA_PADS.length) { out.skipped = true; return out; }
+
+// 打过孔后再补一轮布线（KEEP）：中心焊盘从另一层变得够得着
+const job = await eda.pcb_Document.startAutoRouting({
+  optimization: EPCB_AutoRoutingOptimization.ULTRA_FAST,
+  existingPrimitiveMode: EPCB_AutoRoutingExistingPrimitiveMode.KEEP,
+  engineConfig: {
+    layers: [{ id: 1, dir: 'V' }, { id: 2, dir: 'H' }],
+    classes: __CLASSES__,
+  },
+});
+var status = null;
+for (var k = 0; k < 120; k++) {
+  status = await eda.pcb_Document.getAutoJobStatus(job.jobId);
+  var st = String((status && (status.state || status.status)) || '');
+  if (/done|finish|complete|success|fail|error|cancel/i.test(st)) break;
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('ws' + Math.random(), 3000, r); });
+}
+out.state = status && status.state;
+await eda.pcb_Document.save();
+var total = 0, page = 1;
+for (;;) { var rl = await eda.pcb_Document.getRatlines({ page: page, pageSize: 200 }); var items = (rl && rl.items) || []; total += items.length; if (items.length < 200) break; page += 1; }
+out.ratlines = total;
+out.tracks = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
+out.vias = (await eda.pcb_PrimitiveVia.getAllPrimitiveId() || []).length;
 return out;
 """
 
@@ -375,14 +393,21 @@ def _assert_project_matches(case: Path, session: str) -> None:
         )
 
 
-def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int, gap: int | None = None, order: list[str] | None = None) -> dict:
+def _prepare_with_retry(
+    session: str,
+    size: tuple[float, float],
+    timeout_ms: int,
+    gap: int | None = None,
+    order: list[str] | None = None,
+    via_pads: list[str] | None = None,
+) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
 
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap, order), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order, via_pads), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -392,6 +417,22 @@ def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int
                 continue
             raise
     raise last_error  # pragma: no cover
+
+
+def _via_pads(case: Path) -> list[str]:
+    """案例声明的"焊盘中心打过孔"列表（如 SW1.3）。
+
+    有些封装的焊盘压在器件本体正中（本例是轻触开关的中心脚），布线器够不到；
+    在焊盘上打过孔从另一层接出去是标准做法，不需要改引脚定义或换料。
+    """
+    config = case / "eda.json"
+    if not config.exists():
+        return []
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+        return [str(x) for x in (data.get("viaPads") or [])]
+    except (OSError, json.JSONDecodeError):
+        return []
 
 
 def _module_order(case: Path) -> list[str]:
@@ -431,7 +472,12 @@ def _case_gap(case: Path) -> int:
     return GAP_MIL
 
 
-def _prepare_js(board_mm: tuple[float, float], gap: int | None = None, order: list[str] | None = None) -> str:
+def _prepare_js(
+    board_mm: tuple[float, float],
+    gap: int | None = None,
+    order: list[str] | None = None,
+    via_pads: list[str] | None = None,
+) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
     return (
@@ -441,6 +487,7 @@ def _prepare_js(board_mm: tuple[float, float], gap: int | None = None, order: li
         .replace("__MARGIN__", str(MARGIN_MIL))
         .replace("__GAP__", str(gap if gap is not None else GAP_MIL))
         .replace("__ORDER__", json.dumps(order or [], ensure_ascii=False))
+        .replace("__VIA_PADS__", json.dumps(via_pads or [], ensure_ascii=False))
     )
 
 
@@ -451,6 +498,17 @@ def _route_js(nets: list[str]) -> str:
     ]
     classes = [c for c in classes if c["nets"]]
     return ROUTE_JS.replace("__CLASSES__", json.dumps(classes, ensure_ascii=False))
+
+
+def _stitch_js(via_pads: list[str], nets: list[str]) -> str:
+    classes = [
+        {"name": "PWR", "nets": [n for n in nets if n != "GND"], "width": 12, "priority": 20},
+        {"name": "GND", "nets": ["GND"] if "GND" in nets else [], "width": 12, "priority": 10},
+    ]
+    classes = [c for c in classes if c["nets"]]
+    return (VIA_STITCH_JS
+            .replace("__VIA_PADS__", json.dumps(via_pads, ensure_ascii=False))
+            .replace("__CLASSES__", json.dumps(classes, ensure_ascii=False)))
 
 
 def _finish_js(out_dir: Path) -> str:
@@ -475,11 +533,28 @@ def run(
 
     stages: list[StageResult] = []
 
-    prepared = _prepare_with_retry(session, size, timeout_ms, _case_gap(case), _module_order(case))
+    prepared = _prepare_with_retry(
+        session, size, timeout_ms, _case_gap(case), _module_order(case), _via_pads(case)
+    )
     stages.append(StageResult("prepare", True, prepared))
 
-    routed = run_invoke(session, _route_js(power_nets(case)), timeout_ms=timeout_ms)
+    nets = power_nets(case)
+    routed = run_invoke(session, _route_js(nets), timeout_ms=timeout_ms)
     stages.append(StageResult("route", True, routed))
+
+    # 中心焊盘打过孔 + KEEP 补布。
+    # 必须放在布线之后：REMOVE 模式会把刚放的过孔一起清掉。
+    via_pads = _via_pads(case)
+    if via_pads:
+        stitched = run_invoke(session, _stitch_js(via_pads, nets), timeout_ms=timeout_ms)
+        stages.append(StageResult("stitch", True, stitched))
+        routed = {
+            **routed,
+            "ratlines": stitched.get("ratlines", routed.get("ratlines")),
+            "tracks": stitched.get("tracks", routed.get("tracks")),
+            "vias": stitched.get("vias", routed.get("vias")),
+            "viaPads": stitched.get("viaPads"),
+        }
 
     # saveFileToFileSystem 不能覆盖已有文件（会返回 false），先清掉再导
     for name in ("Gerber.zip", "BOM.csv", "PickAndPlace.csv", "Netlist.net"):
