@@ -28,9 +28,17 @@ def test_prefers_user_window_with_matching_path(monkeypatch: pytest.MonkeyPatch,
     assert sess_mod.resolve(None, project) == "user-1"
 
 
-def test_falls_back_to_cli_when_path_unknown(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_refuses_when_declared_project_not_open(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """指定了工程却没人打开它时，绝不能退回到"任意活着的会话"——那会改错板子。"""
     monkeypatch.setattr(sess_mod, "list_sessions", lambda: [mk("cli-9", "cli", "alive", "")])
-    assert sess_mod.resolve(None, tmp_path) == "cli-9"
+    with pytest.raises(sess_mod.SessionError) as excinfo:
+        sess_mod.resolve(None, tmp_path)
+    assert "没有会话打开" in str(excinfo.value)
+
+
+def test_without_project_still_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sess_mod, "list_sessions", lambda: [mk("cli-9", "cli", "alive", "")])
+    assert sess_mod.resolve(None) == "cli-9"
 
 
 def test_ignores_closed_sessions(monkeypatch: pytest.MonkeyPatch) -> None:

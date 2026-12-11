@@ -29,12 +29,42 @@ class StageResult:
 
 PREPARE_JS = """
 const out = {};
-const info = await eda.dmt_Project.getCurrentProjectInfo();
+// 窗口刚打开时 getCurrentProjectInfo 可能还是空，先等一会儿
+var info = null;
+for (var wi = 0; wi < 10; wi++) {
+  info = await eda.dmt_Project.getCurrentProjectInfo();
+  if (info && info.uuid) break;
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wp' + Math.random(), 1000, r); });
+}
+if (!info || !info.uuid) {
+  var projIds = await eda.dmt_Project.getAllProjectsUuid() || [];
+  if (projIds.length) {
+    await eda.dmt_Project.openProject(projIds[0]);
+    await eda.dmt_Project.waitForReady(projIds[0], 30000);
+    info = await eda.dmt_Project.getCurrentProjectInfo();
+  }
+}
 if (!info || !info.uuid) throw new Error('PROJECT_NOT_OPEN：请先在客户端里打开工程');
 const projectId = info.uuid;
-const pcbs = await eda.dmt_Pcb.getAllPcbsInfo() || [];
+out.projectName = info.friendlyName || info.name || '(未命名工程)';
+var pcbs = [];
+for (var pi = 0; pi < 10; pi++) {
+  pcbs = await eda.dmt_Pcb.getAllPcbsInfo() || [];
+  if (pcbs.length) break;
+  await eda.dmt_Project.waitForReady(projectId, 5000);
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wpc' + Math.random(), 1000, r); });
+}
 if (!pcbs.length) throw new Error('NO_PCB：工程里没有 PCB 文档');
+if (pcbs.length > 1) {
+  var names = [];
+  for (var pk = 0; pk < pcbs.length; pk++) { if (pcbs[pk]) names.push(pcbs[pk].name); }
+  throw new Error('MULTI_PCB：工程里有 ' + pcbs.length + ' 块 PCB（' + names.join('、') + '），请先清理');
+}
 const pcb = pcbs[0];
+try {
+  var schList = await eda.dmt_Schematic.getAllSchematicsInfo();
+  out.sourceSchematic = (schList || []).filter(Boolean).map(function (s) { return s.name; }).join(',');
+} catch (e) { out.sourceSchematic = '(读取失败)'; }
 await eda.dmt_EditorControl.openDocument(pcb.uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(pcb.uuid, 30000);
 out.imported = await eda.pcb_Document.importChanges(null, true);
@@ -84,18 +114,58 @@ comps.sort(function (a, b) {
   return (b.w * b.h) - (a.w * a.h);
 });
 
-var x = __MARGIN__, y = __MARGIN__, rowH = 0;
-for (const c of comps) {
-  if (x + c.w + __MARGIN__ > W) { x = __MARGIN__; y += rowH + __GAP__; rowH = 0; }
-  await eda.pcb_PrimitiveComponent.modify(c.id, { x: x + c.w / 2, y: y + c.h / 2 });
-  x += c.w + __GAP__;
-  if (c.h > rowH) rowH = c.h;
+// 网格均分：把板面切成 cols x rows 的格子，每个器件占一格并居中。
+// 之前是"货架式"紧贴左下角，板子加大只会让空白更多，器件还是挤在一起。
+const INNER_W = W - 2 * __MARGIN__;
+const INNER_H = H - 2 * __MARGIN__;
+var maxW = 0, maxH = 0;
+for (var bi = 0; bi < comps.length; bi++) {
+  if (comps[bi].w > maxW) maxW = comps[bi].w;
+  if (comps[bi].h > maxH) maxH = comps[bi].h;
+}
+var n = comps.length;
+var cols = Math.max(1, Math.round(Math.sqrt(n * INNER_W / INNER_H)));
+var rows = Math.ceil(n / cols);
+var cellW = INNER_W / cols, cellH = INNER_H / rows;
+while ((cellW < maxW || cellH < maxH) && cols > 1) {
+  cols -= 1;
+  rows = Math.ceil(n / cols);
+  cellW = INNER_W / cols;
+  cellH = INNER_H / rows;
+}
+var gridBottom = __MARGIN__ + cellH * rows;
+var gridFits = (cellW >= maxW && cellH >= maxH);
+out.grid = { used: gridFits, cols: cols, rows: rows, cellW: Math.round(cellW), cellH: Math.round(cellH), maxW: Math.round(maxW), maxH: Math.round(maxH) };
+
+var gridBottom;
+if (gridFits) {
+  // 板子够大：均匀铺开，避免"挤一角、空一片"
+  for (var gi = 0; gi < comps.length; gi++) {
+    var gcol = gi % cols, grow = Math.floor(gi / cols);
+    await eda.pcb_PrimitiveComponent.modify(comps[gi].id, {
+      x: __MARGIN__ + cellW * (gcol + 0.5),
+      y: __MARGIN__ + cellH * (grow + 0.5),
+    });
+  }
+  gridBottom = __MARGIN__ + cellH * rows;
+} else {
+  // 板子紧张：退回货架式紧凑排布，格子装不下还硬铺只会互相压
+  var sx = __MARGIN__, sy = __MARGIN__, rowH2 = 0;
+  for (var si = 0; si < comps.length; si++) {
+    var sc = comps[si];
+    if (sx + sc.w + __MARGIN__ > W) { sx = __MARGIN__; sy += rowH2 + __GAP__; rowH2 = 0; }
+    await eda.pcb_PrimitiveComponent.modify(sc.id, { x: sx + sc.w / 2, y: sy + sc.h / 2 });
+    sx += sc.w + __GAP__;
+    if (sc.h > rowH2) rowH2 = sc.h;
+  }
+  gridBottom = sy + rowH2;
 }
 await eda.pcb_Document.save();
 out.projectId = projectId;
 out.pcbUuid = pcb.uuid;
+out.pcbName = pcb.name;
 out.components = comps.length;
-out.usedHeight = Math.round(y + rowH);
+out.usedHeight = Math.round(gridBottom);
 out.boardW = W;
 return out;
 """
@@ -265,11 +335,22 @@ def run(
     routed = run_invoke(session, _route_js(power_nets(case)), timeout_ms=timeout_ms)
     stages.append(StageResult("route", True, routed))
 
+    # saveFileToFileSystem 不能覆盖已有文件（会返回 false），先清掉再导
+    for name in ("Gerber.zip", "BOM.csv", "PickAndPlace.csv", "Netlist.net"):
+        stale = target / name
+        if stale.exists():
+            stale.unlink()
     finished = run_invoke(session, _finish_js(target), timeout_ms=timeout_ms)
     stages.append(StageResult("finish", True, finished))
 
     report = {
         "case": case.name,
+        "projectName": prepared.get("projectName"),
+        "pcbName": prepared.get("pcbName"),
+        "pcbUuid": prepared.get("pcbUuid"),
+        "sessionId": session,
+        "sourceSchematic": prepared.get("sourceSchematic"),
+        "grid": prepared.get("grid"),
         "boardMm": list(size),
         "components": prepared.get("components"),
         "tracks": routed.get("tracks"),

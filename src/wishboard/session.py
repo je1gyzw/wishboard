@@ -92,6 +92,11 @@ def resolve(session: str | None = None, project_dir: str | Path | None = None) -
                     continue
                 if _path_matches(item.path, target):
                     return item.session_id
+        # 指定了工程却没有任何会话打开它：宁可报错，也不能退回到"别人的板子"
+        listing = "、".join(s.short() for s in alive)
+        raise SessionError(
+            f"没有会话打开 {target.name}（当前活着：{listing}）。请在客户端切换到该工程后重试。"
+        )
 
     for item in alive:
         if item.origin == "user":
