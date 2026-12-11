@@ -3,245 +3,245 @@
     {
       "ref": "J1",
       "lcsc": "C000000",
-      "name": "USB-C-16P Type-C 母座",
-      "footprint": "USB-C-SMD-16P",
+      "name": "USB3.1TYPE-C16P Type-C 母座 16P",
+      "footprint": "USB-C-SMD_TYPE-C-16PIN",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "J2",
       "lcsc": "C000000",
-      "name": "BAT-CONN-2P 锂电池接口",
-      "footprint": "PH2.0-2P",
+      "name": "PH2.0-2P 锂电池接口",
+      "footprint": "CONN-TH_2P-P2.00",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "SW1",
       "lcsc": "C000000",
-      "name": "SW-SPDT 电源开关",
-      "footprint": "SW-SPDT-SMD",
+      "name": "SS12D00G2 电源拨动开关",
+      "footprint": "SW-TH_SS12D00G2",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "U1",
       "lcsc": "C000000",
-      "name": "TLC555 低功耗 CMOS 555（慢速振荡）",
-      "footprint": "SOP-8",
+      "name": "TLC555QDRG4 慢速振荡 555",
+      "footprint": "SOIC-8",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "U2",
       "lcsc": "C000000",
-      "name": "TLC555 低功耗 CMOS 555（PWM 驱动）",
-      "footprint": "SOP-8",
+      "name": "TLC555QDRG4 PWM 驱动 555",
+      "footprint": "SOIC-8",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "U3",
       "lcsc": "C000000",
       "name": "TP4056 单节锂电线性充电",
-      "footprint": "SOP-8-EP",
+      "footprint": "ESOP-8",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R1",
       "lcsc": "C000000",
-      "name": "RES 100k",
+      "name": "Res_0805 100k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R2",
       "lcsc": "C000000",
-      "name": "RES 100k",
+      "name": "Res_0805 100k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R3",
       "lcsc": "C000000",
-      "name": "RES 10k",
+      "name": "Res_0805 10k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R4",
+      "lcsc": "C000000",
+      "name": "Res_0805 10k",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
     },
     {
       "ref": "R5",
       "lcsc": "C000000",
-      "name": "RES 10k",
+      "name": "Res_0805 1k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R6",
       "lcsc": "C000000",
-      "name": "RES 1k",
+      "name": "Res_0805 220R",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R7",
       "lcsc": "C000000",
-      "name": "RES 220R",
+      "name": "Res_0805 1.2k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R8",
       "lcsc": "C000000",
-      "name": "RES 1.2k",
+      "name": "Res_0805 5.1k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R9",
       "lcsc": "C000000",
-      "name": "RES 5.1k",
+      "name": "Res_0805 5.1k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R10",
       "lcsc": "C000000",
-      "name": "RES 5.1k",
+      "name": "Res_0805 1k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "R11",
       "lcsc": "C000000",
-      "name": "RES 1k",
+      "name": "Res_0805 1k",
       "footprint": "R0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
-    },
-    {
-      "ref": "R12",
-      "lcsc": "C000000",
-      "name": "RES 1k",
-      "footprint": "R0805",
-      "qty": 1,
-      "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "C1",
       "lcsc": "C000000",
-      "name": "CAP 10uF/16V",
+      "name": "CAP_0805 10uF/16V",
       "footprint": "C0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "C2",
       "lcsc": "C000000",
-      "name": "CAP 10uF/16V",
+      "name": "CAP_0805 10uF/16V",
       "footprint": "C0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "C3",
       "lcsc": "C000000",
-      "name": "CAP 100nF",
+      "name": "CAP_0805 100nF",
       "footprint": "C0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "C4",
       "lcsc": "C000000",
-      "name": "CAP 10uF/16V",
+      "name": "CAP_0805 10uF/16V",
       "footprint": "C0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "C5",
       "lcsc": "C000000",
-      "name": "CAP 100nF",
+      "name": "CAP_0805 100nF",
       "footprint": "C0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "C6",
       "lcsc": "C000000",
-      "name": "CAP 10uF/16V",
+      "name": "CAP_0805 10uF/16V",
       "footprint": "C0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "C7",
       "lcsc": "C000000",
-      "name": "CAP 100nF",
+      "name": "CAP_0805 100nF",
       "footprint": "C0805",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "D1",
       "lcsc": "C000000",
-      "name": "LED 呼吸灯（暖白）",
-      "footprint": "LED0805",
+      "name": "KO-0805 呼吸灯",
+      "footprint": "LED0805-RD",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "D2",
       "lcsc": "C000000",
-      "name": "LED 充电指示（红）",
-      "footprint": "LED0805",
+      "name": "KO-0805 充电指示",
+      "footprint": "LED0805-RD",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     },
     {
       "ref": "D3",
       "lcsc": "C000000",
-      "name": "LED 充满指示（绿）",
-      "footprint": "LED0805",
+      "name": "KO-0805 充满指示",
+      "footprint": "LED0805-RD",
       "qty": 1,
       "unit_price_cny": null,
-      "note": "料号待选型步骤确认"
+      "note": "料号待选型确认"
     }
   ]
 }

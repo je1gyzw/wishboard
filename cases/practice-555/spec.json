@@ -4,12 +4,12 @@
   "functions": [
     "Type-C 5V 输入，5.1k CC 下拉申请 5V/500mA",
     "TP4056 恒流恒压给单节锂电充电，PROG=1.2k 约 1A",
-    "开关机：拨动开关切断 555 供电",
+    "拨动开关切断 555 供电",
     "双 555 呼吸：慢速振荡经 RC 积分调制快速 PWM 占空比",
     "充电中/充满两颗指示 LED"
   ],
   "interfaces": [
-    "USB-C (充电输入)",
+    "USB-C（充电输入）",
     "PH2.0 锂电池接口"
   ],
   "budget_cny": 15.0,
@@ -27,14 +27,14 @@
     },
     {
       "id": "A2",
-      "statement": "电池电压 3.7V 时 VCC 测到电池电压（开关闭合）",
+      "statement": "电池 3.7V 且开关闭合时，VCC 测得电池电压",
       "metric": "VCC",
       "target": "3.0-4.2V",
       "verify_by": "manual"
     },
     {
       "id": "A3",
-      "statement": "开关闭合后呼吸灯以约 0.5Hz 周期渐亮渐暗",
+      "statement": "开关闭合后呼吸灯约 0.5Hz 渐亮渐暗",
       "metric": "呼吸周期",
       "target": "1.5-3.0s",
       "verify_by": "manual"

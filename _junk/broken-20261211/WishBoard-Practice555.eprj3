@@ -1,0 +1,110 @@
+{
+  "name": "WishBoard-Practice555",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-11 18:54:53",
+  "updated_at": "2026-12-11 18:54:53",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "锂电池供电的 555 呼吸灯练习板（Type-C 充电）",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "d2f9df2a043f5d46",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "d66943ace80fd047": {
+        "uuid": "d66943ace80fd047",
+        "title": "Practice555",
+        "zIndex": 1
+      },
+      "55ceb4a2fbb85baf": {
+        "uuid": "55ceb4a2fbb85baf",
+        "title": "Board1",
+        "zIndex": 2
+      }
+    },
+    "schematics": {
+      "a4277b6867b36de1": {
+        "uuid": "a4277b6867b36de1",
+        "name": "Schematic1",
+        "board": "55ceb4a2fbb85baf",
+        "source": "",
+        "version": "1796987326014",
+        "updateTime": 1796987326014
+      }
+    },
+    "sheets": {
+      "f8865e081abf989b": {
+        "uuid": "f8865e081abf989b",
+        "title": "P1",
+        "schematic_uuid": "a4277b6867b36de1",
+        "zIndex": 1,
+        "source": "",
+        "version": "1796987326014",
+        "updateTime": 1796987326014
+      }
+    },
+    "pcbs": {
+      "86b25e83aec8e391": {
+        "uuid": "86b25e83aec8e391",
+        "title": "PCB1",
+        "board": "d66943ace80fd047",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1796986525655",
+        "updateTime": 1796986525655
+      },
+      "3712cf94ef8225cb": {
+        "uuid": "3712cf94ef8225cb",
+        "title": "PCB2",
+        "board": "55ceb4a2fbb85baf",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1796987326334",
+        "updateTime": 1796987326334
+      }
+    },
+    "panels": {
+      "285182476a586ae4": {
+        "uuid": "285182476a586ae4",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "d2f9df2a043f5d46",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

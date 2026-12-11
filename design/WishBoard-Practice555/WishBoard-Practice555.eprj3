@@ -2,8 +2,8 @@
   "name": "WishBoard-Practice555",
   "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
-  "created_at": "2026-12-11 18:54:53",
-  "updated_at": "2026-12-11 18:54:53",
+  "created_at": "2026-12-11 19:09:04",
+  "updated_at": "2026-12-11 19:09:04",
   "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "content": "锂电池供电的 555 呼吸灯练习板（Type-C 充电）",
   "archive": false,
@@ -13,53 +13,53 @@
   "g_ticket": 1,
   "boards": [],
   "block_symbol_attrs_groups": {},
-  "default_sheet": "d2f9df2a043f5d46",
+  "default_sheet": "48c7d6b7aeeeeef0",
   "branch_uuid": "",
   "pcb_count": 0,
   "format": "folder",
   "profile": {
     "boards": {
-      "d66943ace80fd047": {
-        "uuid": "d66943ace80fd047",
-        "title": "Practice555",
-        "zIndex": 1
+      "376d45d0ae81dc4f": {
+        "uuid": "376d45d0ae81dc4f",
+        "title": "Board1",
+        "zIndex": 37
       }
     },
     "schematics": {
-      "9ef6325f9ff62e6d": {
-        "uuid": "9ef6325f9ff62e6d",
+      "6718fecf82767285": {
+        "uuid": "6718fecf82767285",
         "name": "Schematic1",
-        "board": "d66943ace80fd047",
+        "board": "376d45d0ae81dc4f",
         "source": "",
-        "version": "1796986671923",
-        "updateTime": 1796986671923
+        "version": "1796987684340",
+        "updateTime": 1796987684340
       }
     },
     "sheets": {
-      "b699bdddd2bb4c7f": {
-        "uuid": "b699bdddd2bb4c7f",
+      "fddb06e2c2bf2482": {
+        "uuid": "fddb06e2c2bf2482",
         "title": "P1",
-        "schematic_uuid": "9ef6325f9ff62e6d",
+        "schematic_uuid": "6718fecf82767285",
         "zIndex": 1,
         "source": "",
-        "version": "1796986671923",
-        "updateTime": 1796986671923
+        "version": "1796987684340",
+        "updateTime": 1796987684340
       }
     },
     "pcbs": {
-      "86b25e83aec8e391": {
-        "uuid": "86b25e83aec8e391",
+      "ce09ac09701cd81c": {
+        "uuid": "ce09ac09701cd81c",
         "title": "PCB1",
-        "board": "d66943ace80fd047",
+        "board": "376d45d0ae81dc4f",
         "parent_uuid": "",
         "source": "",
-        "version": "1796986525655",
-        "updateTime": 1796986525655
+        "version": "1796987681749",
+        "updateTime": 1796987681749
       }
     },
     "panels": {
-      "285182476a586ae4": {
-        "uuid": "285182476a586ae4",
+      "4dfae609f9fa3e9a": {
+        "uuid": "4dfae609f9fa3e9a",
         "title": "Panel1",
         "zIndex": null
       }
@@ -72,7 +72,7 @@
     "simulations": {}
   },
   "config": {
-    "defaultSheet": "d2f9df2a043f5d46",
+    "defaultSheet": "48c7d6b7aeeeeef0",
     "settings": {
       "UNIVERSAL": {
         "dataType": "UNIVERSAL",
