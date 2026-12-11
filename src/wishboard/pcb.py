@@ -395,7 +395,18 @@ def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int
 
 
 def _module_order(case: Path) -> list[str]:
-    """案例的 modules.json（由 wishboard group 生成）；没有就返回空。"""
+    """案例的 modules.json（由 wishboard group 生成）。
+
+    默认不用：按模块分组会让观感成块，但跨模块走线变长、布线更难（实测
+    密码锁 60x45 从 4 飞线涨到 10）。案例可在 eda.json 里 useModules=true 打开。
+    """
+    eda_config = case / "eda.json"
+    if eda_config.exists():
+        try:
+            if not json.loads(eda_config.read_text(encoding="utf-8")).get("useModules"):
+                return []
+        except (OSError, json.JSONDecodeError):
+            return []
     config = case / "modules.json"
     if not config.exists():
         return []
