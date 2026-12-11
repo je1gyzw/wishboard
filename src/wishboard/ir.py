@@ -1,0 +1,157 @@
+"""设计层：IR（中间表示）。
+
+IR 是"要画成什么"的唯一事实来源：器件清单 + 网络表 + 板框。
+模型只产出 IR，由确定性代码把它翻译成 CLI 调用 —— 这样每一步都能断言、能回放、能定位到引脚。
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+NetKind = Literal["signal", "power", "ground", "noconnect"]
+
+
+@dataclass(frozen=True)
+class Issue:
+    """一条具体的问题：说清是哪张网、哪个位号、哪个引脚。"""
+
+    code: str
+    message: str
+    where: str = ""
+
+    def __str__(self) -> str:
+        suffix = f" [{self.where}]" if self.where else ""
+        return f"{self.code}: {self.message}{suffix}"
+
+
+class IrError(ValueError):
+    """IR 自检不通过。一次带出全部问题，不要只报第一条。"""
+
+    def __init__(self, issues: list[Issue]) -> None:
+        self.issues = issues
+        joined = "\n".join(f"  - {issue}" for issue in issues)
+        super().__init__(f"IR 自检失败（{len(issues)} 项）：\n{joined}")
+
+
+class Component(BaseModel):
+    ref: str
+    part: str
+    footprint: str
+    lcsc: str | None = None
+    value: str | None = None
+    note: str | None = None
+
+    @field_validator("ref", "part", "footprint")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("不能为空")
+        return value.strip()
+
+
+class Endpoint(BaseModel):
+    ref: str
+    pin: str
+
+
+class Net(BaseModel):
+    name: str
+    endpoints: list[Endpoint] = Field(default_factory=list)
+    kind: NetKind = "signal"
+
+
+class IR(BaseModel):
+    project: str
+    board_mm: tuple[float, float]
+    components: list[Component] = Field(default_factory=list)
+    nets: list[Net] = Field(default_factory=list)
+
+    @field_validator("board_mm")
+    @classmethod
+    def _board_positive(cls, value: tuple[float, float]) -> tuple[float, float]:
+        width, height = value
+        if width <= 0 or height <= 0:
+            raise ValueError("板框尺寸必须为正")
+        return value
+
+    def check(self) -> list[Issue]:
+        """结构性自检：不联网、不需要 EDA，纯逻辑就能判的部分。"""
+        issues: list[Issue] = []
+        refs = [item.ref for item in self.components]
+
+        duplicated_refs = {ref for ref in refs if refs.count(ref) > 1}
+        for ref in sorted(duplicated_refs):
+            issues.append(Issue("DUPLICATE_REF", f"位号重复：{ref}", ref))
+
+        known = set(refs)
+        net_names = [net.name for net in self.nets]
+        duplicated_nets = {name for name in net_names if net_names.count(name) > 1}
+        for name in sorted(duplicated_nets):
+            issues.append(Issue("DUPLICATE_NET", f"网络名重复：{name}", name))
+
+        for net in self.nets:
+            pins = [(endpoint.ref, endpoint.pin) for endpoint in net.endpoints]
+            for ref, pin in pins:
+                if ref not in known:
+                    issues.append(
+                        Issue("UNKNOWN_REF", f"网络 {net.name} 引用了不存在的器件 {ref}", f"{net.name}/{ref}.{pin}")
+                    )
+            duplicated_pins = {pin for pin in pins if pins.count(pin) > 1}
+            for ref, pin in sorted(duplicated_pins):
+                issues.append(
+                    Issue("DUPLICATE_PIN", f"同一引脚在网络 {net.name} 里出现多次", f"{net.name}/{ref}.{pin}")
+                )
+
+            if net.kind == "noconnect":
+                if len(pins) != 1:
+                    issues.append(
+                        Issue("NC_ARITY", f"悬空标记必须且只能有 1 个端点，实际 {len(pins)} 个", net.name)
+                    )
+            elif len(pins) < 2:
+                issues.append(
+                    Issue("NET_ARITY", f"网络 {net.name} 只有 {len(pins)} 个端点，单端网络无法连通", net.name)
+                )
+
+        for net in self.nets:
+            if net.kind in ("power", "ground") and len(net.endpoints) < 2:
+                issues.append(
+                    Issue("POWER_ARITY", f"电源/地网络 {net.name} 至少要有 2 个端点", net.name)
+                )
+
+        connected_refs = {endpoint.ref for net in self.nets for endpoint in net.endpoints}
+        for item in self.components:
+            if item.ref not in connected_refs:
+                issues.append(Issue("ORPHAN_COMPONENT", "器件没有接到任何网络（真悬空请显式标 noconnect）", item.ref))
+
+        return issues
+
+    def assert_valid(self) -> None:
+        issues = self.check()
+        if issues:
+            raise IrError(issues)
+
+    def stats(self) -> dict[str, int]:
+        return {
+            "components": len(self.components),
+            "nets": len(self.nets),
+            "endpoints": sum(len(net.endpoints) for net in self.nets),
+            "power_nets": sum(1 for net in self.nets if net.kind in ("power", "ground")),
+        }
+
+    def pins_of(self, ref: str) -> list[str]:
+        return sorted({e.pin for net in self.nets for e in net.endpoints if e.ref == ref})
+
+    def save(self, path: str | Path) -> Path:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(self.model_dump_json(indent=2), encoding="utf-8")
+        return target
+
+    @classmethod
+    def load(cls, path: str | Path) -> IR:
+        return cls.model_validate(json.loads(Path(path).read_text(encoding="utf-8")))
