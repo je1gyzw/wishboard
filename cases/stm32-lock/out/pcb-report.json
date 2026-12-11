@@ -1,23 +1,41 @@
 {
   "case": "stm32-lock",
+  "projectName": "WishBoard-Lock",
+  "pcbName": "PCB2",
+  "pcbUuid": "fe5edf063bd1fc7e",
+  "sessionId": "20326ea2-76e0-4b5d-83f9-dc64f6f8c13a",
+  "sourceSchematic": "Schematic1",
+  "grid": {
+    "used": false,
+    "cols": 1,
+    "rows": 29,
+    "cellW": 3363,
+    "cellH": 89,
+    "maxW": 619,
+    "maxH": 532
+  },
+  "justified": {
+    "rows": 3,
+    "gapY": 844,
+    "lastRowCount": 6
+  },
   "boardMm": [
     90.0,
     70.0
   ],
   "components": 29,
-  "usedHeightMm": 26.1,
-  "tracks": 424,
-  "vias": 76,
+  "tracks": 363,
+  "vias": 72,
   "ratlines": 4,
   "routeState": "completed",
-  "drc": 7,
+  "drc": 6,
   "drcByType": {
-    "SMD Pad-": 7
+    "SMD Pad-": 6
   },
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 56026
+      "size": 55355
     },
     "BOM.csv": {
       "saved": true,
@@ -25,7 +43,7 @@
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 9284
+      "size": 9290
     },
     "Netlist.net": {
       "saved": true,
@@ -39,10 +57,6 @@
     },
     {
       "name": "route",
-      "ok": true
-    },
-    {
-      "name": "route-retry",
       "ok": true
     },
     {

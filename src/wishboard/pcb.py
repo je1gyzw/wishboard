@@ -30,8 +30,9 @@ class StageResult:
 PREPARE_JS = """
 const out = {};
 // 窗口刚打开时 getCurrentProjectInfo 可能还是空，先等一会儿
+// 实测窗口刚打开时文档树要 10s 以上才就绪，等短了就会拿到 undefined
 var info = null;
-for (var wi = 0; wi < 10; wi++) {
+for (var wi = 0; wi < 25; wi++) {
   info = await eda.dmt_Project.getCurrentProjectInfo();
   if (info && info.uuid) break;
   await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wp' + Math.random(), 1000, r); });
@@ -48,7 +49,7 @@ if (!info || !info.uuid) throw new Error('PROJECT_NOT_OPEN：请先在客户端�
 const projectId = info.uuid;
 out.projectName = info.friendlyName || info.name || '(未命名工程)';
 var pcbs = [];
-for (var pi = 0; pi < 10; pi++) {
+for (var pi = 0; pi < 25; pi++) {
   pcbs = await eda.dmt_Pcb.getAllPcbsInfo() || [];
   if (pcbs.length) break;
   await eda.dmt_Project.waitForReady(projectId, 5000);
@@ -149,16 +150,46 @@ if (gridFits) {
   }
   gridBottom = __MARGIN__ + cellH * rows;
 } else {
-  // 板子紧张：退回货架式紧凑排布，格子装不下还硬铺只会互相压
-  var sx = __MARGIN__, sy = __MARGIN__, rowH2 = 0;
+  // 板面给不出统一格子（有大件）时：先分行，再把空余横向/纵向均匀摊开，
+  // 而不是紧贴左下角堆——"挤在一角、大片空白"就是这么来的。
+  var rowsData = [];
+  var curRow = [], curW = 0, curH = 0;
   for (var si = 0; si < comps.length; si++) {
     var sc = comps[si];
-    if (sx + sc.w + __MARGIN__ > W) { sx = __MARGIN__; sy += rowH2 + __GAP__; rowH2 = 0; }
-    await eda.pcb_PrimitiveComponent.modify(sc.id, { x: sx + sc.w / 2, y: sy + sc.h / 2 });
-    sx += sc.w + __GAP__;
-    if (sc.h > rowH2) rowH2 = sc.h;
+    if (curRow.length && curW + sc.w + __GAP__ + __MARGIN__ > W) {
+      rowsData.push({ items: curRow, width: curW, height: curH });
+      curRow = []; curW = 0; curH = 0;
+    }
+    curRow.push(sc);
+    curW += sc.w + __GAP__;
+    if (sc.h > curH) curH = sc.h;
   }
-  gridBottom = sy + rowH2;
+  if (curRow.length) rowsData.push({ items: curRow, width: curW, height: curH });
+
+  var totalH = 0;
+  for (var ri = 0; ri < rowsData.length; ri++) totalH += rowsData[ri].height;
+  var freeY = INNER_H - totalH - __GAP__ * (rowsData.length - 1);
+  // 行距不做上限：上限会让器件挤在中间一条带，四周留下大片空白
+  var gapY = rowsData.length > 1 ? Math.max(0, freeY / (rowsData.length - 1)) : 0;
+
+  var yCursor = __MARGIN__;
+  for (var rj = 0; rj < rowsData.length; rj++) {
+    var rd = rowsData[rj];
+    var sumW = 0;
+    for (var wi2 = 0; wi2 < rd.items.length; wi2++) sumW += rd.items[wi2].w;
+    var freeX = INNER_W - sumW;
+    var gapX = rd.items.length > 1 ? Math.max(__GAP__, freeX / (rd.items.length + 1)) : Math.max(0, freeX / 2);
+    if (gapX > 300) gapX = 300;
+    var xCursor = __MARGIN__ + gapX;
+    for (var wk = 0; wk < rd.items.length; wk++) {
+      var it2 = rd.items[wk];
+      await eda.pcb_PrimitiveComponent.modify(it2.id, { x: xCursor + it2.w / 2, y: yCursor + rd.height / 2 });
+      xCursor += it2.w + gapX;
+    }
+    yCursor += rd.height + gapY;
+  }
+  gridBottom = yCursor - gapY;
+  out.justified = { rows: rowsData.length, gapY: Math.round(gapY), lastRowCount: rowsData[rowsData.length - 1].items.length };
 }
 await eda.pcb_Document.save();
 out.projectId = projectId;
@@ -286,6 +317,25 @@ def _assert_project_matches(case: Path, session: str) -> None:
         )
 
 
+def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int) -> dict:
+    """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
+    import time
+
+    last_error: Exception | None = None
+    for attempt in range(2):
+        try:
+            return run_invoke(session, _prepare_js(size), timeout_ms=timeout_ms)
+        except Exception as exc:  # noqa: BLE001
+            text = str(exc)
+            transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
+            last_error = exc
+            if attempt == 0 and transient:
+                time.sleep(8)
+                continue
+            raise
+    raise last_error  # pragma: no cover
+
+
 def _prepare_js(board_mm: tuple[float, float]) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
@@ -329,7 +379,7 @@ def run(
 
     stages: list[StageResult] = []
 
-    prepared = run_invoke(session, _prepare_js(size), timeout_ms=timeout_ms)
+    prepared = _prepare_with_retry(session, size, timeout_ms)
     stages.append(StageResult("prepare", True, prepared))
 
     routed = run_invoke(session, _route_js(power_nets(case)), timeout_ms=timeout_ms)
@@ -351,6 +401,7 @@ def run(
         "sessionId": session,
         "sourceSchematic": prepared.get("sourceSchematic"),
         "grid": prepared.get("grid"),
+        "justified": prepared.get("justified"),
         "boardMm": list(size),
         "components": prepared.get("components"),
         "tracks": routed.get("tracks"),
