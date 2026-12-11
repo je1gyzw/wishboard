@@ -92,6 +92,13 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 实测（`deepseek-flash`）：27 器件 / 34 网络 / 89 端点，含 TP4056 + DW01A + FS8205A 电池保护。
 模型记录见 [docs/MODELS.md](docs/MODELS.md)。
 
+## 隐私与密钥
+
+- 模型密钥放在仓库根的 `.env`（已由 `.gitignore` 忽略），**不进版本库**；
+- 提交前自检：`python tools/check_secrets.py`（只查暂存区）或 `--all`（查全部被跟踪文件），命中会打印文件名与行号，**不打印密钥值**；
+- 提交身份使用 `je1gyzw <je1gyzw@users.noreply.github.com>`，不含真实邮箱；
+- 2026-12-12 审计：36 次提交的完整历史、远端 `main` 的 141 个文件里**未发现密钥值、`.env`、本机绝对路径或真实邮箱**。
+
 ## 目录
 
 ```
