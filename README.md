@@ -115,6 +115,34 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 
 实测：`TLC555→TLC555M/TR(SOP-8)`、`TP4056`、`DW01A-JSM`、`FS8205A`、`TYPE-C16P`、`SS12D00G3`、`Res_0805`、`CAP_0805`，**27/27 匹配**。
 
+### 端到端：一句话 → 一块板（实测跑通）
+
+```powershell
+wishboard plan  "做一个锂电池供电的 555 呼吸灯板，要能 Type-C 充电" --out cases/llm-555
+wishboard map   cases/llm-555
+wishboard place cases/llm-555 --session <id>
+wishboard repair cases/llm-555 --session <id>
+wishboard schematic cases/llm-555
+wishboard pcb   cases/llm-555 --board 60x45
+```
+
+实测结果（`deepseek-flash`，2026-12-12）：
+
+| 阶段 | 结果 |
+| --- | --- |
+| 愿望 → 规格 | 5 条验收项；缺项主动列出（电池型号、LED 颜色、板框、充电电流等），未编造 |
+| 规格 → IR | 27 器件 / 34 网络 / 89 端点；首次未过自检，回喂错误后修好 |
+| 器件映射 | 27/27 匹配到立创系统库（TLC555M/TR、TP4056、DW01A-JSM、FS8205A、TYPE-C16P、SS12D00G3…） |
+| 建工程 + 摆放 | 27/27 放置成功 |
+| **引脚重映射** | 模型把 USB-C 引脚编成 1–6，按引脚名修正为 A4/A9/B4/B9（VBUS）、A1/A12/B1/B12（GND）、A5/B5（CC） |
+| 原理图回读 | **93/93 逐引脚一致** |
+| PCB | 60×45：**371 走线 / 71 过孔 / 0 飞线 / DRC 0**，四份制造文件导出 |
+
+**两处真实发现**（不是脚本 bug，是模型的能力边界）：
+
+1. **模型编不出连接器引脚号**——它不知道我们选的具体符号，所以给了 `1..6`。`wishboard repair` 按"引脚名 == 网络名"确定性修正，不猜。
+2. **模型给的板框偏小**——它选 40×30，27 器件布不通（14 飞线 / 26 DRC）；扩到 60×45 后 0/0。
+
 ## 目录
 
 ```

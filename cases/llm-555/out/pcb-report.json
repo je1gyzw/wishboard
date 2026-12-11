@@ -1,0 +1,64 @@
+{
+  "case": "llm-555",
+  "projectName": "555-breathing-led-charger",
+  "pcbName": "PCB1",
+  "pcbUuid": "a63ff5dc6ce4b573",
+  "sessionId": "cbc22d85-b0eb-4b26-81ef-2e1ef478c7a9",
+  "sourceSchematic": "Schematic1",
+  "grid": {
+    "used": false,
+    "cols": 1,
+    "rows": 27,
+    "cellW": 2182,
+    "cellH": 59
+  },
+  "justified": {
+    "rows": 4,
+    "gapY": 254
+  },
+  "boardMm": [
+    60.0,
+    45.0
+  ],
+  "components": 27,
+  "utilizationPct": 14.4,
+  "tracks": 371,
+  "vias": 71,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 0,
+  "drcByType": {},
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 45368
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 2180
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 8410
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 46841
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": true
+}

@@ -1,0 +1,81 @@
+{
+  "case": "llm-555",
+  "refs": 27,
+  "pinsMissing": [],
+  "changes": [
+    {
+      "net": "GND",
+      "ref": "J1",
+      "from": "3",
+      "to": [
+        "B12",
+        "B1",
+        "A12",
+        "A1"
+      ],
+      "by": "pinName==netName"
+    },
+    {
+      "net": "GND",
+      "ref": "J1",
+      "from": "4",
+      "to": [
+        "B12",
+        "B1",
+        "A12",
+        "A1"
+      ],
+      "by": "pinName==netName"
+    },
+    {
+      "net": "VBUS",
+      "ref": "J1",
+      "from": "1",
+      "to": [
+        "B9",
+        "B4",
+        "A9",
+        "A4"
+      ],
+      "by": "pinName==netName"
+    },
+    {
+      "net": "VBUS",
+      "ref": "J1",
+      "from": "2",
+      "to": [
+        "B9",
+        "B4",
+        "A9",
+        "A4"
+      ],
+      "by": "pinName==netName"
+    },
+    {
+      "net": "CC1",
+      "ref": "J1",
+      "from": "5",
+      "to": [
+        "A5"
+      ],
+      "by": "pinName==netName"
+    },
+    {
+      "net": "CC2",
+      "ref": "J1",
+      "from": "6",
+      "to": [
+        "B5"
+      ],
+      "by": "pinName==netName"
+    }
+  ],
+  "unresolved": [],
+  "stats": {
+    "components": 27,
+    "nets": 34,
+    "endpoints": 93,
+    "power_nets": 6
+  },
+  "pass": true
+}

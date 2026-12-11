@@ -15,6 +15,7 @@ from .pcb import run as run_pcb
 from . import grouping as grouping_mod
 from . import mapping as mapping_mod
 from . import place as place_mod
+from . import repair as repair_mod
 from . import spec_agent
 from . import openapi as jlc
 from .schematic import run as run_schematic
@@ -212,6 +213,37 @@ def plan(
         console.print(table)
         if out:
             console.print(f"[dim]已写入 {out}/spec.json 与 {out}/ir.json[/dim]")
+
+
+@app.command()
+def repair(
+    case: str = typer.Argument(..., help="案例目录，读 ir.json 并原地修正"),
+    session: str = typer.Option(..., "--session", "-s", help="EDA 会话 id（需要工程里有已摆放的器件）"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """按引脚名修正 IR 里不存在的引脚号（确定性规则，不猜）。"""
+    try:
+        report = repair_mod.run(case, session)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]修正失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        table = Table(title=f"引脚重映射 · {report['case']}")
+        table.add_column("项")
+        table.add_column("值")
+        table.add_row("改动", str(len(report["changes"])))
+        table.add_row("未解析", str(len(report["unresolved"])))
+        table.add_row("IR 统计", json.dumps(report["stats"], ensure_ascii=False))
+        console.print(table)
+        for item in report["changes"][:10]:
+            console.print(f"  · {item['net']}.{item['ref']}.{item['from']} → {','.join(item['to'])}（{item['by']}）")
+        for item in report["unresolved"][:6]:
+            console.print(f"[yellow]  · 未解析 {item['net']}.{item['ref']}.{item['pin']} {item['reason']}[/yellow]")
+    if not report["pass"]:
+        raise typer.Exit(code=1)
 
 
 @app.command()
