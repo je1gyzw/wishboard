@@ -1,8 +1,8 @@
 {
   "project": "stm32-lock",
   "board_mm": [
-    90.0,
-    70.0
+    60.0,
+    45.0
   ],
   "components": [
     {

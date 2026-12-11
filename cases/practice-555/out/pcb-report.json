@@ -11,20 +11,21 @@
     "rows": 27,
     "cellW": 1395,
     "cellH": 37,
-    "maxW": 400,
-    "maxH": 289
+    "maxW": 377,
+    "maxH": 276
   },
   "justified": {
     "rows": 5,
-    "gapY": 18,
-    "lastRowCount": 2
+    "gapY": 60,
+    "lastRowCount": 1
   },
   "boardMm": [
     40.0,
     30.0
   ],
   "components": 27,
-  "tracks": 410,
+  "utilizationPct": 21.3,
+  "tracks": 389,
   "vias": 59,
   "ratlines": 0,
   "routeState": "completed",
@@ -33,7 +34,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 44556
+      "size": 44937
     },
     "BOM.csv": {
       "saved": true,
@@ -41,7 +42,7 @@
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 7964
+      "size": 8002
     },
     "Netlist.net": {
       "saved": true,

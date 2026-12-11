@@ -108,7 +108,7 @@ def build_ir() -> IR:
     for ref, pins in UNUSED.items():
         for pin in pins:
             nets.append(Net(name=f"NC_{ref}_{pin}", kind="noconnect", endpoints=[Endpoint(ref=ref, pin=pin)]))
-    return IR(project="stm32-lock", board_mm=(90.0, 70.0), components=components, nets=nets)
+    return IR(project="stm32-lock", board_mm=(60.0, 45.0), components=components, nets=nets)
 
 
 def build_spec() -> WishSpec:

@@ -96,7 +96,24 @@ for (const id of ids) {
   if (!c) continue;
   const pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id) || [];
   var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  var boxed = 0;
   for (const p of pads) {
+    var pid = String(p.primitiveId || p || '');
+    if (pid) {
+      // 必须用焊盘的包围盒算，不能只用焊盘中心：
+      // 只取中心会让电阻/电容/排针的高度算成 0，被兜底成 40 mil，器件就会叠在一起。
+      try {
+        var bb = await eda.pcb_Primitive.getPrimitivesBBox([pid]);
+        if (bb && isFinite(bb.minX) && isFinite(bb.maxX)) {
+          boxed++;
+          if (bb.minX < minX) minX = bb.minX;
+          if (bb.maxX > maxX) maxX = bb.maxX;
+          if (bb.minY < minY) minY = bb.minY;
+          if (bb.maxY > maxY) maxY = bb.maxY;
+          continue;
+        }
+      } catch (e) { /* 拿不到包围盒就退回中心点 */ }
+    }
     var px = +p.x, py = +p.y;
     if (!isFinite(px) || !isFinite(py)) continue;
     if (px < minX) minX = px;
@@ -104,9 +121,14 @@ for (const id of ids) {
     if (py < minY) minY = py;
     if (py > maxY) maxY = py;
   }
-  if (!isFinite(minX)) { minX = c.x - 40; maxX = c.x + 40; minY = c.y - 40; maxY = c.y + 40; }
-  comps.push({ id: id, ref: c.designator, w: Math.max(maxX - minX, 60) + __GAP__, h: Math.max(maxY - minY, 40) + __GAP__ });
+  if (!isFinite(minX)) { minX = c.x - 60; maxX = c.x + 60; minY = c.y - 60; maxY = c.y + 60; }
+  comps.push({ id: id, ref: c.designator, w: Math.max(maxX - minX, 80), h: Math.max(maxY - minY, 60), boxed: boxed });
 }
+
+// 占板率：器件包围盒总面积 / 板面积，用来判断板子是不是开得过大
+var usedArea = 0;
+for (var ua = 0; ua < comps.length; ua++) usedArea += comps[ua].w * comps[ua].h;
+out.utilization = Math.round(usedArea / (W * H) * 1000) / 10;
 
 const prio = ['J1', 'J2', 'U3', 'U1', 'U2', 'SW1'];
 comps.sort(function (a, b) {
@@ -171,6 +193,7 @@ if (gridFits) {
   var freeY = INNER_H - totalH - __GAP__ * (rowsData.length - 1);
   // 行距不做上限：上限会让器件挤在中间一条带，四周留下大片空白
   var gapY = rowsData.length > 1 ? Math.max(0, freeY / (rowsData.length - 1)) : 0;
+  if (gapY > 150) gapY = 150;
 
   var yCursor = __MARGIN__;
   for (var rj = 0; rj < rowsData.length; rj++) {
@@ -179,7 +202,7 @@ if (gridFits) {
     for (var wi2 = 0; wi2 < rd.items.length; wi2++) sumW += rd.items[wi2].w;
     var freeX = INNER_W - sumW;
     var gapX = rd.items.length > 1 ? Math.max(__GAP__, freeX / (rd.items.length + 1)) : Math.max(0, freeX / 2);
-    if (gapX > 300) gapX = 300;
+    if (gapX > 150) gapX = 150;  // 间距封顶：铺得太开只会让走线变长、看起来更散
     var xCursor = __MARGIN__ + gapX;
     for (var wk = 0; wk < rd.items.length; wk++) {
       var it2 = rd.items[wk];
@@ -404,6 +427,7 @@ def run(
         "justified": prepared.get("justified"),
         "boardMm": list(size),
         "components": prepared.get("components"),
+        "utilizationPct": prepared.get("utilization"),
         "tracks": routed.get("tracks"),
         "vias": routed.get("vias"),
         "ratlines": routed.get("ratlines"),
