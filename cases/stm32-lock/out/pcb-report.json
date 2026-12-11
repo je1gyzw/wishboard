@@ -3,7 +3,7 @@
   "projectName": "WishBoard-Lock",
   "pcbName": "PCB2",
   "pcbUuid": "fe5edf063bd1fc7e",
-  "sessionId": "9bfe0ac0-711d-49e3-bd1c-b3546941457a",
+  "sessionId": "65d7c47c-9ec3-4e3e-b9fa-7deb563f6a70",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
@@ -22,18 +22,16 @@
   ],
   "components": 29,
   "utilizationPct": 37.2,
-  "tracks": 422,
-  "vias": 88,
+  "tracks": 438,
+  "vias": 84,
   "ratlines": 0,
   "routeState": "completed",
-  "drc": 1,
-  "drcByType": {
-    "Schematic Netlist-PCB Netlist": 1
-  },
+  "drc": 0,
+  "drcByType": {},
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 56578
+      "size": 55852
     },
     "BOM.csv": {
       "saved": true,
@@ -66,5 +64,5 @@
       "ok": true
     }
   ],
-  "pass": false
+  "pass": true
 }
