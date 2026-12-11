@@ -1,0 +1,1171 @@
+{
+  "project": "stm32-lock",
+  "board_mm": [
+    90.0,
+    70.0
+  ],
+  "components": [
+    {
+      "ref": "J1",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
+      "lcsc": null,
+      "value": "USB-C 供电与串口",
+      "note": null
+    },
+    {
+      "ref": "U1",
+      "part": "STM32F030F4P6",
+      "footprint": "TSSOP-20",
+      "lcsc": null,
+      "value": "主控",
+      "note": null
+    },
+    {
+      "ref": "U2",
+      "part": "CH340C",
+      "footprint": "SOP-16",
+      "lcsc": null,
+      "value": "USB 转串口",
+      "note": null
+    },
+    {
+      "ref": "U3",
+      "part": "AMS1117-3.3",
+      "footprint": "SOT-223",
+      "lcsc": null,
+      "value": "3.3V LDO",
+      "note": null
+    },
+    {
+      "ref": "K1",
+      "part": "SRD-05VDC-SL-C",
+      "footprint": "RELAY-TH_SRD-XXVDC-XL-C",
+      "lcsc": null,
+      "value": "5V 继电器",
+      "note": null
+    },
+    {
+      "ref": "Q1",
+      "part": "S8050",
+      "footprint": "SOT-23",
+      "lcsc": null,
+      "value": "继电器驱动",
+      "note": null
+    },
+    {
+      "ref": "D1",
+      "part": "1N4148",
+      "footprint": "SOD-123",
+      "lcsc": null,
+      "value": "续流二极管",
+      "note": null
+    },
+    {
+      "ref": "J2",
+      "part": "XH2.54_4P_直插",
+      "footprint": "CONN-TH_4P-P2.50",
+      "lcsc": null,
+      "value": "OLED 接口",
+      "note": null
+    },
+    {
+      "ref": "J3",
+      "part": "XH2.54_4P_直插",
+      "footprint": "CONN-TH_4P-P2.50",
+      "lcsc": null,
+      "value": "SWD 调试口",
+      "note": null
+    },
+    {
+      "ref": "J4",
+      "part": "KF2EDGK-5.08-2P",
+      "footprint": "CONN-TH_2P-P5.08",
+      "lcsc": null,
+      "value": "锁体接线端子",
+      "note": null
+    },
+    {
+      "ref": "SW1",
+      "part": "TS24C351006B",
+      "footprint": "SW-SMD_TS24C351006B",
+      "lcsc": null,
+      "value": "按键 1",
+      "note": null
+    },
+    {
+      "ref": "SW2",
+      "part": "TS24C351006B",
+      "footprint": "SW-SMD_TS24C351006B",
+      "lcsc": null,
+      "value": "按键 2",
+      "note": null
+    },
+    {
+      "ref": "SW3",
+      "part": "TS24C351006B",
+      "footprint": "SW-SMD_TS24C351006B",
+      "lcsc": null,
+      "value": "按键 3",
+      "note": null
+    },
+    {
+      "ref": "SW4",
+      "part": "TS24C351006B",
+      "footprint": "SW-SMD_TS24C351006B",
+      "lcsc": null,
+      "value": "按键 4",
+      "note": null
+    },
+    {
+      "ref": "LED1",
+      "part": "KO-0805_C9900066563",
+      "footprint": "LED0805-RD",
+      "lcsc": null,
+      "value": "电源指示",
+      "note": null
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k CC1",
+      "note": null
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k CC2",
+      "note": null
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k BOOT0 下拉",
+      "note": null
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k NRST 上拉",
+      "note": null
+    },
+    {
+      "ref": "R5",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k 基极电阻",
+      "note": null
+    },
+    {
+      "ref": "R6",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k SCL 上拉",
+      "note": null
+    },
+    {
+      "ref": "R7",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k SDA 上拉",
+      "note": null
+    },
+    {
+      "ref": "R8",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k LED 限流",
+      "note": null
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF 输入",
+      "note": null
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF 输出",
+      "note": null
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF 输出",
+      "note": null
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF CH340 V3",
+      "note": null
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF NRST",
+      "note": null
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF VDD 去耦",
+      "note": null
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "A4"
+        },
+        {
+          "ref": "J1",
+          "pin": "A9"
+        },
+        {
+          "ref": "J1",
+          "pin": "B4"
+        },
+        {
+          "ref": "J1",
+          "pin": "B9"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "3"
+        },
+        {
+          "ref": "U2",
+          "pin": "16"
+        },
+        {
+          "ref": "K1",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "GND",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "A1"
+        },
+        {
+          "ref": "J1",
+          "pin": "A12"
+        },
+        {
+          "ref": "J1",
+          "pin": "B1"
+        },
+        {
+          "ref": "J1",
+          "pin": "B12"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "U3",
+          "pin": "1"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        },
+        {
+          "ref": "C5",
+          "pin": "2"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "15"
+        },
+        {
+          "ref": "U2",
+          "pin": "1"
+        },
+        {
+          "ref": "Q1",
+          "pin": "2"
+        },
+        {
+          "ref": "J2",
+          "pin": "2"
+        },
+        {
+          "ref": "J3",
+          "pin": "4"
+        },
+        {
+          "ref": "SW1",
+          "pin": "3"
+        },
+        {
+          "ref": "SW2",
+          "pin": "3"
+        },
+        {
+          "ref": "SW3",
+          "pin": "3"
+        },
+        {
+          "ref": "SW4",
+          "pin": "3"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "R3",
+          "pin": "2"
+        },
+        {
+          "ref": "LED1",
+          "pin": "1"
+        }
+      ],
+      "kind": "ground"
+    },
+    {
+      "name": "V33",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "2"
+        },
+        {
+          "ref": "U3",
+          "pin": "4"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "16"
+        },
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "R4",
+          "pin": "2"
+        },
+        {
+          "ref": "R6",
+          "pin": "1"
+        },
+        {
+          "ref": "R7",
+          "pin": "1"
+        },
+        {
+          "ref": "R8",
+          "pin": "1"
+        },
+        {
+          "ref": "J2",
+          "pin": "1"
+        },
+        {
+          "ref": "J3",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "CC1",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "A5"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CC2",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "B5"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "UDP",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "A6"
+        },
+        {
+          "ref": "J1",
+          "pin": "B6"
+        },
+        {
+          "ref": "U2",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "UDM",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "A7"
+        },
+        {
+          "ref": "J1",
+          "pin": "B7"
+        },
+        {
+          "ref": "U2",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "UTX",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "17"
+        },
+        {
+          "ref": "U2",
+          "pin": "3"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "URX",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "18"
+        },
+        {
+          "ref": "U2",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "V3U",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "4"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "SCL",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "11"
+        },
+        {
+          "ref": "J2",
+          "pin": "3"
+        },
+        {
+          "ref": "R6",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "SDA",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "12"
+        },
+        {
+          "ref": "J2",
+          "pin": "4"
+        },
+        {
+          "ref": "R7",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "K1",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "6"
+        },
+        {
+          "ref": "SW1",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "K2",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "7"
+        },
+        {
+          "ref": "SW2",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "K3",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "8"
+        },
+        {
+          "ref": "SW3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "K4",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "9"
+        },
+        {
+          "ref": "SW4",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "RLY",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "10"
+        },
+        {
+          "ref": "R5",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "QB",
+      "endpoints": [
+        {
+          "ref": "R5",
+          "pin": "2"
+        },
+        {
+          "ref": "Q1",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "COIL",
+      "endpoints": [
+        {
+          "ref": "Q1",
+          "pin": "3"
+        },
+        {
+          "ref": "K1",
+          "pin": "1"
+        },
+        {
+          "ref": "D1",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "COM",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "3"
+        },
+        {
+          "ref": "J4",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "NO",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "4"
+        },
+        {
+          "ref": "J4",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "BOOT",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "1"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "RST",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "4"
+        },
+        {
+          "ref": "R4",
+          "pin": "1"
+        },
+        {
+          "ref": "C5",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "SWD",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "19"
+        },
+        {
+          "ref": "J3",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "SWC",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "20"
+        },
+        {
+          "ref": "J3",
+          "pin": "3"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "LEDA",
+      "endpoints": [
+        {
+          "ref": "R8",
+          "pin": "2"
+        },
+        {
+          "ref": "LED1",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "NC_J1_A8",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "A8"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_J1_B8",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "B8"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_J1_13",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "13"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_J1_14",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "14"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U1_2",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "2"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U1_3",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "3"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U1_13",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "13"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U1_14",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "14"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_7",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "7"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_8",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "8"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_9",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "9"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_10",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "10"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_11",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "11"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_12",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "12"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_13",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "13"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_14",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "14"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_U2_15",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "15"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_K1_5",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "5"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW1_2",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "2"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW1_4",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "4"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW1_5",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "5"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW1_6",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "6"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW1_7",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "7"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW2_2",
+      "endpoints": [
+        {
+          "ref": "SW2",
+          "pin": "2"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW2_4",
+      "endpoints": [
+        {
+          "ref": "SW2",
+          "pin": "4"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW2_5",
+      "endpoints": [
+        {
+          "ref": "SW2",
+          "pin": "5"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW2_6",
+      "endpoints": [
+        {
+          "ref": "SW2",
+          "pin": "6"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW2_7",
+      "endpoints": [
+        {
+          "ref": "SW2",
+          "pin": "7"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW3_2",
+      "endpoints": [
+        {
+          "ref": "SW3",
+          "pin": "2"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW3_4",
+      "endpoints": [
+        {
+          "ref": "SW3",
+          "pin": "4"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW3_5",
+      "endpoints": [
+        {
+          "ref": "SW3",
+          "pin": "5"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW3_6",
+      "endpoints": [
+        {
+          "ref": "SW3",
+          "pin": "6"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW3_7",
+      "endpoints": [
+        {
+          "ref": "SW3",
+          "pin": "7"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW4_2",
+      "endpoints": [
+        {
+          "ref": "SW4",
+          "pin": "2"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW4_4",
+      "endpoints": [
+        {
+          "ref": "SW4",
+          "pin": "4"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW4_5",
+      "endpoints": [
+        {
+          "ref": "SW4",
+          "pin": "5"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW4_6",
+      "endpoints": [
+        {
+          "ref": "SW4",
+          "pin": "6"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SW4_7",
+      "endpoints": [
+        {
+          "ref": "SW4",
+          "pin": "7"
+        }
+      ],
+      "kind": "noconnect"
+    }
+  ]
+}

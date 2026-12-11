@@ -1,0 +1,61 @@
+{
+  "title": "基于 STM32F030F4P6 的电子密码锁",
+  "summary": "4 键输入、OLED 显示、继电器开锁、密码存内置 Flash、CH340 串口通信",
+  "functions": [
+    "4 个独立按键输入密码",
+    "0.96 寸 I2C OLED 显示提示与状态",
+    "继电器控制锁体通断（NO 触点串在锁体回路）",
+    "密码存 STM32 内置 Flash，掉电不丢",
+    "CH340C 转 USB 串口，可上位机改密码/看日志",
+    "Type-C 5V 供电，AMS1117-3.3 稳压"
+  ],
+  "interfaces": [
+    "USB-C（供电+串口）",
+    "XH2.54-4P OLED",
+    "XH2.54-4P SWD",
+    "KF5.08-2P 锁体"
+  ],
+  "budget_cny": 25.0,
+  "board_mm": [
+    80.0,
+    60.0
+  ],
+  "acceptance": [
+    {
+      "id": "A1",
+      "statement": "上电后 OLED 显示待输入界面",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A2",
+      "statement": "输入正确密码后继电器吸合，锁体导通",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A3",
+      "statement": "断电 10 秒后重新上电，密码仍为修改后的值",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A4",
+      "statement": "上位机通过串口可读到按键日志",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A5",
+      "statement": "连续输错 3 次锁定 30 秒",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    }
+  ],
+  "missing": []
+}

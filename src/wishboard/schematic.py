@@ -49,17 +49,32 @@ const rotOf = function (side) {
   if (side === 'top') return 90;
   return 270;
 };
+const NC = __NC_PLAN__;
+const ncDone = [], ncFailed = [];
+for (const item of NC) {
+  try {
+    await ensure(item.ref);
+    const p = geo[item.ref][String(item.pin)];
+    if (!p) { ncFailed.push({ ref: item.ref, pin: item.pin, err: 'PIN_NOT_FOUND' }); continue; }
+    const r = await eda.sch_SourcePin.setNoConnect({ projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__', primitiveId: ids[item.ref], pinId: p.pinId, noConnect: true });
+    if (r.ok) ncDone.push(item); else ncFailed.push({ ref: item.ref, pin: item.pin, err: r.error && r.error.code });
+  } catch (e) { ncFailed.push({ ref: item.ref, pin: item.pin, err: String(e && e.message || e).slice(0, 60) }); }
+}
+
 const placed = [], failed = [];
 for (const item of PLAN) {
   try {
     await ensure(item.ref);
     const p = geo[item.ref][String(item.pin)];
     if (!p) { failed.push({ net: item.net, ref: item.ref, pin: item.pin, err: 'PIN_NOT_FOUND' }); continue; }
-    const res = await eda.sch_SourcePrimitiveAttribute.addNetLabel({
-      projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
-      net: item.net, x: p.x, y: p.y, rotation: rotOf(p.side),
-    });
-    if (res.ok) { placed.push(item); continue; }
+    const forceWire = __FORCE_WIRE__;
+    if (!forceWire) {
+      const res = await eda.sch_SourcePrimitiveAttribute.addNetLabel({
+        projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
+        net: item.net, x: p.x, y: p.y, rotation: rotOf(p.side),
+      });
+      if (res.ok) { placed.push(item); continue; }
+    }
     // 标签落不上（多半是与已有导线组冲突）时退化为"从引脚画一小段带网络名的线"
     const dx = p.side === 'left' ? -60 : (p.side === 'right' ? 60 : 0);
     const dy = p.side === 'top' ? 60 : (p.side === 'bottom' ? -60 : 0);
@@ -74,7 +89,7 @@ for (const item of PLAN) {
   }
 }
 const pf = await eda.sch_SourceDocument.waitForPersistReady({ projectId: '__PROJECT__', timeoutMs: 90000 });
-return { placed: placed.length, failed: failed, persist: pf.ok ? 'ready' : 'fail' };
+return { placed: placed.length, failed: failed, noConnect: ncDone.length, noConnectFailed: ncFailed, persist: pf.ok ? 'ready' : 'fail' };
 """
 
 
@@ -147,13 +162,25 @@ def _export_netlist(session: str, project_dir: Path, timeout_ms: int) -> tuple[P
     return project_dir / name, info
 
 
-def _place_labels(session: str, plan: list[dict], project_id: str, schematic: str, page: str, timeout_ms: int) -> dict:
+def _place_labels(
+    session: str,
+    plan: list[dict],
+    project_id: str,
+    schematic: str,
+    page: str,
+    timeout_ms: int,
+    *,
+    force_wire: bool = False,
+    nc_plan: list[dict] | None = None,
+) -> dict:
     code = (
         PLACE_JS
         .replace("__PLAN__", json.dumps(plan, ensure_ascii=False))
         .replace("__PROJECT__", project_id)
         .replace("__SCHEMATIC__", schematic)
         .replace("__PAGE__", page)
+        .replace("__FORCE_WIRE__", "true" if force_wire else "false")
+        .replace("__NC_PLAN__", json.dumps(nc_plan or [], ensure_ascii=False))
     )
     return run_invoke(session, code, timeout_ms=timeout_ms)
 
@@ -181,9 +208,10 @@ def run(
 
     placed = {"placed": 0, "failed": []}
     final = first
-    if not verify_only and not first["pass"]:
+    need_nc = bool(noconnect)
+    if not verify_only and (not first["pass"] or need_nc):
         plan = [{"net": item["want"], "ref": item["ref"], "pin": item["pin"]} for item in first["missing"]]
-        if plan:
+        if plan or need_nc:
             project_id = info.get("projectId") or ""
             # projectId 由第一段拿不到时，从工程清单里取
             if not project_id:
@@ -191,15 +219,29 @@ def run(
                 if manifest is not None:
                     project_id = json.loads(manifest.read_text(encoding="utf-8")).get("uuid") or ""
             if project_id:
-                placed = _place_labels(session, plan, project_id, info.get("schematic") or "Schematic1", info.get("page") or "P1", timeout_ms)
+                nc_plan = [{"ref": ref, "pin": pin} for ref, pin in sorted(noconnect)]
+                placed = _place_labels(session, plan, project_id, info.get("schematic") or "Schematic1",
+                                       info.get("page") or "P1", timeout_ms, nc_plan=nc_plan)
         netlist_path2, _ = _export_netlist(session, target_dir, timeout_ms)
         if netlist_path2.exists():
             final = diff_netlist(expected, noconnect, load_actual(netlist_path2))
+
+        # 第二轮兜底：标签"放上了但没连上"的引脚，改用带网络名的短线
+        if not final["pass"] and final["missing"]:
+            retry = [{"net": m["want"], "ref": m["ref"], "pin": m["pin"]} for m in final["missing"]]
+            again = _place_labels(session, retry, project_id, info.get("schematic") or "Schematic1",
+                                  info.get("page") or "P1", timeout_ms, force_wire=True)
+            placed = {"placed": placed.get("placed", 0) + again.get("placed", 0),
+                      "failed": placed.get("failed", []) + again.get("failed", [])}
+            netlist_path3, _ = _export_netlist(session, target_dir, timeout_ms)
+            if netlist_path3.exists():
+                final = diff_netlist(expected, noconnect, load_actual(netlist_path3))
 
     report = {
         "case": case.name,
         "verifyOnly": verify_only,
         "placed": placed.get("placed", 0),
+        "noConnect": placed.get("noConnect", 0),
         "placeFailed": placed.get("failed", []),
         "total": final["total"],
         "matched": final["matched"],

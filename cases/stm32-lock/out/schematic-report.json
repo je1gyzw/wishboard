@@ -1,0 +1,14 @@
+{
+  "case": "stm32-lock",
+  "verifyOnly": false,
+  "placed": 0,
+  "noConnect": 38,
+  "placeFailed": [],
+  "total": 136,
+  "matched": 136,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true
+}

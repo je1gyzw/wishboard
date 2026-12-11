@@ -123,6 +123,21 @@ class IR(BaseModel):
                     Issue("POWER_ARITY", f"电源/地网络 {net.name} 至少要有 2 个端点", net.name)
                 )
 
+        # 同一引脚出现在两条网络里：单看每条网都合法，但合起来是矛盾网表
+        seen: dict[tuple[str, str], str] = {}
+        for net in self.nets:
+            for endpoint in net.endpoints:
+                key = (endpoint.ref, endpoint.pin)
+                if key in seen and seen[key] != net.name:
+                    issues.append(
+                        Issue(
+                            "PIN_IN_MULTIPLE_NETS",
+                            f"同一引脚同时属于 {seen[key]} 和 {net.name}",
+                            f"{endpoint.ref}.{endpoint.pin}",
+                        )
+                    )
+                seen.setdefault(key, net.name)
+
         connected_refs = {endpoint.ref for net in self.nets for endpoint in net.endpoints}
         for item in self.components:
             if item.ref not in connected_refs:

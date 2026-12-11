@@ -1,0 +1,265 @@
+{
+  "rows": [
+    {
+      "ref": "J1",
+      "lcsc": "C000000",
+      "name": "TYPE-C16P USB-C 供电与串口",
+      "footprint": "USB-C-SMD_C9900295942",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "U1",
+      "lcsc": "C000000",
+      "name": "STM32F030F4P6 主控",
+      "footprint": "TSSOP-20",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "U2",
+      "lcsc": "C000000",
+      "name": "CH340C USB 转串口",
+      "footprint": "SOP-16",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "U3",
+      "lcsc": "C000000",
+      "name": "AMS1117-3.3 3.3V LDO",
+      "footprint": "SOT-223",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "K1",
+      "lcsc": "C000000",
+      "name": "SRD-05VDC-SL-C 5V 继电器",
+      "footprint": "RELAY-TH_SRD-XXVDC-XL-C",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "Q1",
+      "lcsc": "C000000",
+      "name": "S8050 继电器驱动",
+      "footprint": "SOT-23",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "D1",
+      "lcsc": "C000000",
+      "name": "1N4148 续流二极管",
+      "footprint": "SOD-123",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "J2",
+      "lcsc": "C000000",
+      "name": "XH2.54_4P_直插 OLED 接口",
+      "footprint": "CONN-TH_4P-P2.50",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "J3",
+      "lcsc": "C000000",
+      "name": "XH2.54_4P_直插 SWD 调试口",
+      "footprint": "CONN-TH_4P-P2.50",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "J4",
+      "lcsc": "C000000",
+      "name": "KF2EDGK-5.08-2P 锁体接线端子",
+      "footprint": "CONN-TH_2P-P5.08",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "SW1",
+      "lcsc": "C000000",
+      "name": "TS24C351006B 按键 1",
+      "footprint": "SW-SMD_TS24C351006B",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "SW2",
+      "lcsc": "C000000",
+      "name": "TS24C351006B 按键 2",
+      "footprint": "SW-SMD_TS24C351006B",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "SW3",
+      "lcsc": "C000000",
+      "name": "TS24C351006B 按键 3",
+      "footprint": "SW-SMD_TS24C351006B",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "SW4",
+      "lcsc": "C000000",
+      "name": "TS24C351006B 按键 4",
+      "footprint": "SW-SMD_TS24C351006B",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "LED1",
+      "lcsc": "C000000",
+      "name": "KO-0805_C9900066563 电源指示",
+      "footprint": "LED0805-RD",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R1",
+      "lcsc": "C000000",
+      "name": "Res_0805 5.1k CC1",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R2",
+      "lcsc": "C000000",
+      "name": "Res_0805 5.1k CC2",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R3",
+      "lcsc": "C000000",
+      "name": "Res_0805 10k BOOT0 下拉",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R4",
+      "lcsc": "C000000",
+      "name": "Res_0805 10k NRST 上拉",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R5",
+      "lcsc": "C000000",
+      "name": "Res_0805 1k 基极电阻",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R6",
+      "lcsc": "C000000",
+      "name": "Res_0805 4.7k SCL 上拉",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R7",
+      "lcsc": "C000000",
+      "name": "Res_0805 4.7k SDA 上拉",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "R8",
+      "lcsc": "C000000",
+      "name": "Res_0805 1k LED 限流",
+      "footprint": "R0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "C1",
+      "lcsc": "C000000",
+      "name": "CAP_0805 10uF 输入",
+      "footprint": "C0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "C2",
+      "lcsc": "C000000",
+      "name": "CAP_0805 10uF 输出",
+      "footprint": "C0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "C3",
+      "lcsc": "C000000",
+      "name": "CAP_0805 100nF 输出",
+      "footprint": "C0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "C4",
+      "lcsc": "C000000",
+      "name": "CAP_0805 100nF CH340 V3",
+      "footprint": "C0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "C5",
+      "lcsc": "C000000",
+      "name": "CAP_0805 100nF NRST",
+      "footprint": "C0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    },
+    {
+      "ref": "C6",
+      "lcsc": "C000000",
+      "name": "CAP_0805 100nF VDD 去耦",
+      "footprint": "C0805",
+      "qty": 1,
+      "unit_price_cny": null,
+      "note": "料号待选型确认"
+    }
+  ]
+}

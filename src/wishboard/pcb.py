@@ -47,6 +47,17 @@ for (var j = 0; j < vias.length; j++) { await eda.pcb_PrimitiveVia.delete(vias[j
 await eda.pcb_Document.clearRouting();
 
 const W = __BOARD_W__;
+const H = __BOARD_H__;
+
+// 板框：11 = Board Outline Layer。
+// getPrimitiveBoardLine() 在 4.1.126 上即使有板框也返回 undefined，
+// 靠它判断"有没有"会每次叠一层，所以改成"先清后画"。
+try {
+  var olds = await eda.pcb_PrimitivePolyline.getAllPrimitiveId() || [];
+  for (var oi = 0; oi < olds.length; oi++) { await eda.pcb_PrimitivePolyline.delete(olds[oi]); }
+} catch (e) { /* 没有折线时忽略 */ }
+const poly = eda.pcb_MathPolygon.createPolygon([0, 0, 'L', W, 0, W, H, 0, H, 0, 0]);
+await eda.pcb_PrimitivePolyline.create('', 11, poly, 10, true);
 const ids = await eda.pcb_PrimitiveComponent.getAllPrimitiveId() || [];
 const comps = [];
 for (const id of ids) {
@@ -169,11 +180,49 @@ def power_nets(case_dir: Path) -> list[str]:
     return [net.name for net in ir.nets if net.kind in ("power", "ground")]
 
 
+def _declared_project(case: Path) -> Path | None:
+    """案例 eda.json 里声明的工程目录（没有就是 None）。"""
+    config = case / "eda.json"
+    if not config.exists():
+        return None
+    eprj3 = json.loads(config.read_text(encoding="utf-8")).get("eprj3")
+    if not eprj3:
+        return None
+    path = Path(eprj3)
+    if not path.is_absolute():
+        path = Path(__file__).resolve().parents[2] / path
+    return path.parent.resolve()
+
+
+def _assert_project_matches(case: Path, session: str) -> None:
+    """会话打开的工程必须就是这个案例的工程，否则宁可报错也不要去改别人的板子。"""
+    from .session import list_sessions
+
+    declared = _declared_project(case)
+    if declared is None:
+        return
+    try:
+        sessions = {s.session_id: s for s in list_sessions()}
+    except Exception:  # noqa: BLE001 - 列不出来就不拦
+        return
+    found = sessions.get(session)
+    if found is None or not found.path:
+        return
+    actual = Path(found.path).parent.resolve()
+    if actual != declared:
+        raise ValueError(
+            f"会话 {session[:8]}… 打开的是 {actual.name}，不是本案例的 {declared.name}。"
+            f"请在客户端切换到 {declared.name} 后重试。"
+        )
+
+
 def _prepare_js(board_mm: tuple[float, float]) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
+    height_mil = round(board_mm[1] * MM_TO_MIL, 1)
     return (
         PREPARE_JS
         .replace("__BOARD_W__", repr(width_mil))
+        .replace("__BOARD_H__", repr(height_mil))
         .replace("__MARGIN__", str(MARGIN_MIL))
         .replace("__GAP__", str(GAP_MIL))
     )
@@ -205,7 +254,8 @@ def run(
     size = board_mm or board_from_ir(case)
     target = Path(out_dir) if out_dir else case / "out"
     target.mkdir(parents=True, exist_ok=True)
-    session = resolve_session(session)
+    session = resolve_session(session, _declared_project(case))
+    _assert_project_matches(case, session)
 
     stages: list[StageResult] = []
 

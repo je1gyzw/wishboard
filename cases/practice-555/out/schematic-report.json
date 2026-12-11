@@ -2,6 +2,7 @@
   "case": "practice-555",
   "verifyOnly": true,
   "placed": 0,
+  "noConnect": 0,
   "placeFailed": [],
   "total": 82,
   "matched": 81,

@@ -4,29 +4,34 @@
     40.0,
     30.0
   ],
-  "components": 27,
-  "tracks": 341,
-  "vias": 69,
-  "ratlines": 0,
+  "components": 29,
+  "tracks": 185,
+  "vias": 30,
+  "ratlines": 41,
   "routeState": "completed",
-  "drc": 0,
-  "drcByType": {},
+  "drc": 62,
+  "drcByType": {
+    "Board Outline-TH Pad": 2,
+    "SMD Pad-": 51,
+    "Via-": 2,
+    "TH Pad-": 7
+  },
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 44330
+      "size": 52719
     },
     "BOM.csv": {
       "saved": true,
-      "size": 1586
+      "size": 2328
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 7998
+      "size": 9262
     },
     "Netlist.net": {
       "saved": true,
-      "size": 43565
+      "size": 57770
     }
   },
   "stages": [
@@ -43,5 +48,5 @@
       "ok": true
     }
   ],
-  "pass": true
+  "pass": false
 }

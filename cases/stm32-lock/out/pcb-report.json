@@ -1,0 +1,54 @@
+{
+  "case": "stm32-lock",
+  "boardMm": [
+    90.0,
+    70.0
+  ],
+  "components": 29,
+  "usedHeightMm": 26.1,
+  "tracks": 424,
+  "vias": 76,
+  "ratlines": 4,
+  "routeState": "completed",
+  "drc": 7,
+  "drcByType": {
+    "SMD Pad-": 7
+  },
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 56026
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 2328
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 9284
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 57770
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "route-retry",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": false
+}

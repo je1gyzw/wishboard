@@ -116,3 +116,17 @@ def test_save_load_roundtrip(tmp_path) -> None:
     assert again.stats() == ir.stats()
     assert again.project == "demo"
     assert again.pins_of("R1") == ["1", "2"]
+
+
+def test_pin_in_two_nets_is_rejected() -> None:
+    """同一引脚出现在两条网络里：单看每条网合法，合起来是矛盾网表。"""
+    ir = make_ir(
+        nets=[
+            Net(name="VCC", kind="power", endpoints=[Endpoint(ref="R1", pin="1"), Endpoint(ref="R2", pin="1")]),
+            Net(name="N1", endpoints=[Endpoint(ref="R1", pin="2"), Endpoint(ref="D1", pin="1")]),
+            Net(name="N2", endpoints=[Endpoint(ref="R1", pin="2"), Endpoint(ref="D2", pin="1")]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref="D1", pin="2"), Endpoint(ref="D2", pin="2")]),
+        ]
+    )
+    codes = issue_codes(ir)
+    assert "PIN_IN_MULTIPLE_NETS" in codes
