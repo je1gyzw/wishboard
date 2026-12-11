@@ -155,8 +155,16 @@ var usedArea = 0;
 for (var ua = 0; ua < comps.length; ua++) usedArea += comps[ua].w * comps[ua].h;
 out.utilization = Math.round(usedArea / (W * H) * 1000) / 10;
 
+// 按功能模块排序：同一模块的器件在布局里挨在一起（modules.json 由 wishboard group 生成）
+var ORDER = __ORDER__;
+var orderIndex = {};
+for (var oi2 = 0; oi2 < ORDER.length; oi2++) orderIndex[ORDER[oi2]] = oi2;
 const prio = ['J1', 'J2', 'U3', 'U1', 'U2', 'SW1'];
 comps.sort(function (a, b) {
+  var oa = orderIndex[a.ref], ob = orderIndex[b.ref];
+  var hasA = typeof oa === 'number', hasB = typeof ob === 'number';
+  if (hasA && hasB && oa !== ob) return oa - ob;
+  if (hasA !== hasB) return hasA ? -1 : 1;
   var pa = prio.indexOf(a.ref), pb = prio.indexOf(b.ref);
   if (pa !== pb) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
   return (b.w * b.h) - (a.w * a.h);
@@ -367,14 +375,14 @@ def _assert_project_matches(case: Path, session: str) -> None:
         )
 
 
-def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int, gap: int | None = None) -> dict:
+def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int, gap: int | None = None, order: list[str] | None = None) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
 
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -384,6 +392,19 @@ def _prepare_with_retry(session: str, size: tuple[float, float], timeout_ms: int
                 continue
             raise
     raise last_error  # pragma: no cover
+
+
+def _module_order(case: Path) -> list[str]:
+    """案例的 modules.json（由 wishboard group 生成）；没有就返回空。"""
+    config = case / "modules.json"
+    if not config.exists():
+        return []
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+        order = data.get("order") or []
+        return [str(x) for x in order]
+    except (OSError, json.JSONDecodeError):
+        return []
 
 
 def _case_gap(case: Path) -> int:
@@ -399,7 +420,7 @@ def _case_gap(case: Path) -> int:
     return GAP_MIL
 
 
-def _prepare_js(board_mm: tuple[float, float], gap: int | None = None) -> str:
+def _prepare_js(board_mm: tuple[float, float], gap: int | None = None, order: list[str] | None = None) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
     return (
@@ -408,6 +429,7 @@ def _prepare_js(board_mm: tuple[float, float], gap: int | None = None) -> str:
         .replace("__BOARD_H__", repr(height_mil))
         .replace("__MARGIN__", str(MARGIN_MIL))
         .replace("__GAP__", str(gap if gap is not None else GAP_MIL))
+        .replace("__ORDER__", json.dumps(order or [], ensure_ascii=False))
     )
 
 
@@ -442,7 +464,7 @@ def run(
 
     stages: list[StageResult] = []
 
-    prepared = _prepare_with_retry(session, size, timeout_ms, _case_gap(case))
+    prepared = _prepare_with_retry(session, size, timeout_ms, _case_gap(case), _module_order(case))
     stages.append(StageResult("prepare", True, prepared))
 
     routed = run_invoke(session, _route_js(power_nets(case)), timeout_ms=timeout_ms)

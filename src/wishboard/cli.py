@@ -12,6 +12,7 @@ from rich.table import Table
 from . import __version__
 from .env import detect
 from .pcb import run as run_pcb
+from . import grouping as grouping_mod
 from . import openapi as jlc
 from .schematic import run as run_schematic
 
@@ -174,6 +175,40 @@ def mcp() -> None:
     from .mcp_server import serve
 
     raise typer.Exit(code=serve())
+
+
+@app.command()
+def group(
+    case: str = typer.Argument(..., help="案例目录，例如 cases/practice-555"),
+    as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
+) -> None:
+    """按网表把器件聚成功能块，写 cases/<案例>/modules.json（PCB 与原理图共用）。"""
+    from .ir import IR
+
+    case_dir = Path(case)
+    ir_path = case_dir / "ir.json"
+    if not ir_path.exists():
+        console.print(f"[red]找不到 {ir_path}[/red]")
+        raise typer.Exit(code=2)
+    modules = grouping_mod.build(IR.load(ir_path))
+    payload = {
+        "case": case_dir.name,
+        "modules": [m.as_dict() for m in modules],
+        "order": grouping_mod.order_refs(modules),
+    }
+    target = case_dir / "modules.json"
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    if as_json:
+        console.print_json(json.dumps(payload, ensure_ascii=False))
+    else:
+        table = Table(title=f"功能分块 · {case_dir.name}（{len(modules)} 块）")
+        table.add_column("模块")
+        table.add_column("器件")
+        for m in modules:
+            table.add_row(m.name, "、".join(m.refs))
+        console.print(table)
+        console.print(f"[dim]已写入 {target}[/dim]")
 
 
 def _project_dir_from_case(case: Path) -> Path | None:

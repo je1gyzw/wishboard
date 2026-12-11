@@ -3,40 +3,43 @@
   "projectName": "WishBoard-Lock",
   "pcbName": "PCB2",
   "pcbUuid": "fe5edf063bd1fc7e",
-  "sessionId": "20326ea2-76e0-4b5d-83f9-dc64f6f8c13a",
+  "sessionId": "67f1f61a-e09b-4c2f-ac03-1501cba5bf98",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
     "cols": 1,
     "rows": 29,
-    "cellW": 2182,
-    "cellH": 55,
+    "cellW": 2576,
+    "cellH": 64,
     "maxW": 766,
     "maxH": 624
   },
   "justified": {
     "rows": 4,
-    "gapY": 92,
-    "lastRowCount": 10
+    "gapY": 150,
+    "lastRowCount": 4
   },
   "boardMm": [
-    60.0,
-    45.0
+    70.0,
+    52.0
   ],
   "components": 29,
-  "utilizationPct": 37.1,
-  "tracks": 414,
-  "vias": 87,
+  "utilizationPct": 27.5,
+  "tracks": 373,
+  "vias": 71,
   "ratlines": 4,
   "routeState": "completed",
-  "drc": 6,
+  "drc": 8,
   "drcByType": {
-    "SMD Pad-": 6
+    "Board Outline-SMD Pad": 1,
+    "Board Outline-TH Pad": 1,
+    "Board Outline-Hole": 1,
+    "SMD Pad-": 5
   },
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 56377
+      "size": 55495
     },
     "BOM.csv": {
       "saved": true,
@@ -44,7 +47,7 @@
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 9182
+      "size": 9278
     },
     "Netlist.net": {
       "saved": true,
