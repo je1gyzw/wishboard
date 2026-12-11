@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# 本地环境与密钥
+.env
+.env.*
+!.env.example
+
+# 编辑器
+.vscode/
+.idea/
+
+# 临时与日志
+.agent-tmp/
+*.log
+*.tmp
+*.bak
+
+# EDA 临时文件
+*.autosave
+*.epro2
+
+# 参考副本（上一阶段代码，仅本地参考，不入库）
+_ref-wishboard/
