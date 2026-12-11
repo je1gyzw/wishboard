@@ -15,13 +15,23 @@ from .ir import IR
 from .session import resolve as resolve_session
 
 NETFLOW_JS = """
-const info = await eda.dmt_Project.getCurrentProjectInfo();
+var info = null;
+for (var wi = 0; wi < 25; wi++) {
+  info = await eda.dmt_Project.getCurrentProjectInfo();
+  if (info && info.uuid) break;
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wp' + Math.random(), 1000, r); });
+}
 if (!info || !info.uuid) throw new Error('PROJECT_NOT_OPEN：请先在客户端里打开工程');
-const schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
+// 新窗口的文档树可能还没就绪，等一会儿再取
+var schs = [], pageList = [];
+for (var si = 0; si < 20; si++) {
+  schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
+  pageList = await eda.dmt_Schematic.getAllSchematicPagesInfo() || [];
+  if (schs.length && pageList.length) break;
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('ws' + Math.random(), 1000, r); });
+}
 if (!schs.length) throw new Error('NO_SCH_PAGE：工程里没有原理图');
 const sch = schs[0];
-// 重建过的工程里 sch.page 可能是旧快照，以页面列表为准
-const pageList = await eda.dmt_Schematic.getAllSchematicPagesInfo() || [];
 if (!pageList.length) throw new Error('NO_SCH_PAGE：工程里没有原理图图页');
 const page = pageList[0];
 await eda.dmt_EditorControl.openDocument(page.uuid);

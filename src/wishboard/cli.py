@@ -14,6 +14,7 @@ from .env import detect
 from .pcb import run as run_pcb
 from . import grouping as grouping_mod
 from . import mapping as mapping_mod
+from . import place as place_mod
 from . import spec_agent
 from . import openapi as jlc
 from .schematic import run as run_schematic
@@ -211,6 +212,38 @@ def plan(
         console.print(table)
         if out:
             console.print(f"[dim]已写入 {out}/spec.json 与 {out}/ir.json[/dim]")
+
+
+@app.command()
+def place(
+    case: str = typer.Argument(..., help="案例目录，读 ir.json + devices.json"),
+    session: str = typer.Option(..., "--session", "-s", help="EDA 会话 id（会用它在 EDA 里新建工程）"),
+    cols: int = typer.Option(6, "--cols", help="摆放列数"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """在 EDA 里建工程并按 devices.json 摆放器件。"""
+    try:
+        report = place_mod.place(case, session, cols=cols)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]摆放失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        table = Table(title=f"摆放 · {report['case']}")
+        table.add_column("项")
+        table.add_column("值")
+        table.add_row("工程", str(report["projectName"]))
+        table.add_row("原理图 / 页", f"{report['schematic']} / {report['page']}")
+        table.add_row("已放置", str(report["placed"]))
+        table.add_row("失败", str(len(report["failed"] or [])))
+        console.print(table)
+        for item in (report["failed"] or [])[:6]:
+            console.print(f"[yellow]  · {item['ref']} {item.get('device')} {item.get('err')}[/yellow]")
+        console.print("[green]通过[/green]" if report["pass"] else "[red]未通过[/red]")
+    if not report["pass"]:
+        raise typer.Exit(code=1)
 
 
 @app.command("map")

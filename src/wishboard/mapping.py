@@ -65,6 +65,7 @@ class Resolution:
     device: str | None = None
     footprint: str | None = None
     uuid: str | None = None
+    library_uuid: str | None = None
     confidence: float = 0.0
     candidates: list[str] = field(default_factory=list)
     rejected: list[str] = field(default_factory=list)
@@ -76,7 +77,7 @@ class Resolution:
     def as_dict(self) -> dict:
         return {
             "ref": self.ref, "part": self.part, "device": self.device, "footprint": self.footprint,
-            "uuid": self.uuid, "confidence": round(self.confidence, 2),
+            "uuid": self.uuid, "libraryUuid": self.library_uuid, "confidence": round(self.confidence, 2),
             "candidates": self.candidates, "rejected": self.rejected, "ok": self.ok,
         }
 
@@ -205,7 +206,7 @@ def resolve(ir: IR, *, session: str | None = None, search: dict | None = None, l
             if best_score >= 0.7:
                 res = Resolution(ref="", part=comp.part, device=str(best.get("name")),
                                  footprint=str(best.get("footprint") or ""), uuid=str(best.get("uuid") or ""),
-                                 confidence=best_score, candidates=top)
+                                 library_uuid=str(best.get("libraryUuid") or ""), confidence=best_score, candidates=top)
             else:
                 res = Resolution(ref="", part=comp.part, confidence=best_score, candidates=top)
                 res.rejected = rejected[:3]

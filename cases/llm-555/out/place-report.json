@@ -1,0 +1,11 @@
+{
+  "case": "llm-555",
+  "projectName": "555-breathing-led-charger",
+  "projectId": "c801f48645fb55ff7acb6752b7a0ffbd99f8ef7b44c81005dd4fb41095d332b9",
+  "schematic": "Schematic1",
+  "page": "P1",
+  "placed": 27,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}

@@ -1,0 +1,118 @@
+{
+  "case": "llm-555",
+  "verifyOnly": false,
+  "placed": 73,
+  "noConnect": 0,
+  "placeFailed": [
+    {
+      "net": "VBUS",
+      "ref": "J1",
+      "pin": "1",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "VBUS",
+      "ref": "J1",
+      "pin": "2",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "GND",
+      "ref": "J1",
+      "pin": "3",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "GND",
+      "ref": "J1",
+      "pin": "4",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "CC1",
+      "ref": "J1",
+      "pin": "5",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "CC2",
+      "ref": "J1",
+      "pin": "6",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "VBUS",
+      "ref": "J1",
+      "pin": "1",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "VBUS",
+      "ref": "J1",
+      "pin": "2",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "GND",
+      "ref": "J1",
+      "pin": "3",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "GND",
+      "ref": "J1",
+      "pin": "4",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "CC1",
+      "ref": "J1",
+      "pin": "5",
+      "err": "PIN_NOT_FOUND"
+    },
+    {
+      "net": "CC2",
+      "ref": "J1",
+      "pin": "6",
+      "err": "PIN_NOT_FOUND"
+    }
+  ],
+  "total": 89,
+  "matched": 83,
+  "missing": [
+    {
+      "ref": "J1",
+      "pin": "1",
+      "want": "VBUS"
+    },
+    {
+      "ref": "J1",
+      "pin": "2",
+      "want": "VBUS"
+    },
+    {
+      "ref": "J1",
+      "pin": "3",
+      "want": "GND"
+    },
+    {
+      "ref": "J1",
+      "pin": "4",
+      "want": "GND"
+    },
+    {
+      "ref": "J1",
+      "pin": "5",
+      "want": "CC1"
+    },
+    {
+      "ref": "J1",
+      "pin": "6",
+      "want": "CC2"
+    }
+  ],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": false
+}
