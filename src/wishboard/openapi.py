@@ -16,7 +16,14 @@ from pathlib import Path
 
 CLI_NAME = "jlc-openapi-cli"
 ENV_KEYS = ("JLC_OPENAPI_APP_ID", "JLC_OPENAPI_ACCESS_KEY", "JLC_OPENAPI_SECRET_KEY")
-CONFIG_PATHS = (Path("jlc-openapi-config.json"), Path.home() / ".jlc-openapi-config.json")
+# CLI 默认只找 ./jlc-openapi-config.json 和 ~/.jlc-openapi-config.json；
+# 实测 init 可能写成不带点的那份，所以三种都试。
+CONFIG_PATHS = (
+    Path("jlc-openapi-config.json"),
+    Path.home() / ".jlc-openapi-config.json",
+    Path.home() / "jlc-openapi-config.json",
+)
+REQUIRED_FIELDS = ("appId", "ak", "sk")
 
 
 class OpenApiError(RuntimeError):
@@ -43,9 +50,19 @@ def config_file() -> Path | None:
     return None
 
 
+def config_credentials(path: Path) -> bool:
+    """只判断必需字段是否非空，不返回、不打印任何值。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return all(str(data.get(name, "")).strip() for name in REQUIRED_FIELDS)
+
+
 def credentials_present() -> bool:
     """配置文件或环境变量任一齐全即可；不读取、不打印密钥内容。"""
-    if config_file() is not None:
+    path = config_file()
+    if path is not None and config_credentials(path):
         return True
     return all(os.environ.get(key) for key in ENV_KEYS)
 
@@ -84,7 +101,11 @@ def call(path: str, body: dict, *, timeout: int = 60) -> dict:
     with tempfile.TemporaryDirectory(prefix="jlc-body-") as tmp:
         body_file = Path(tmp) / "body.json"
         body_file.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
-        code, out = _run([path, "--json-file", str(body_file), "--compact"], timeout=timeout)
+        args = [path, "--json-file", str(body_file), "--compact"]
+        config = config_file()
+        if config is not None:
+            args = ["--config", str(config), *args]
+        code, out = _run(args, timeout=timeout)
     text = out.strip()
     if code == 0:
         try:
