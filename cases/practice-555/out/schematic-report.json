@@ -1,0 +1,19 @@
+{
+  "case": "practice-555",
+  "verifyOnly": true,
+  "placed": 0,
+  "placeFailed": [],
+  "total": 82,
+  "matched": 81,
+  "missing": [
+    {
+      "ref": "C1",
+      "pin": "1",
+      "want": "TH1"
+    }
+  ],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": false
+}

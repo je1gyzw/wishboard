@@ -1,0 +1,213 @@
+"""原理图流水线：落连接 + 逐引脚回读。
+
+与 pcb 子命令同一套路：先量现状，再只补缺的，最后用网表给出结论。
+这样重复执行是安全的（已连对的引脚不会被重复落标签）。
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+from .eda import run_invoke
+from .ir import IR
+
+NETFLOW_JS = """
+const info = await eda.dmt_Project.getCurrentProjectInfo();
+if (!info || !info.uuid) throw new Error('PROJECT_NOT_OPEN：请先在客户端里打开工程');
+const schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
+if (!schs.length || !schs[0].page || !schs[0].page.length) throw new Error('NO_SCH_PAGE：工程里没有原理图图页');
+const sch = schs[0];
+const page = sch.page[0];
+await eda.dmt_EditorControl.openDocument(page.uuid);
+await eda.dmt_EditorControl.waitForDocumentReady(page.uuid, 30000);
+const nl = await eda.sch_Netlist.getNetlist();
+const blob = new Blob([nl], { type: 'application/json' });
+const saved = await eda.sys_FileSystem.saveFileToFileSystem('__DIR__', blob, '__NAME__');
+return { projectId: info.uuid, schematic: sch.name, page: page.name, saved: saved, len: nl.length, file: '__NAME__' };
+"""
+
+PLACE_JS = """
+const PLAN = __PLAN__;
+const ids = {}, geo = {};
+const ensure = async function (ref) {
+  if (ids[ref]) return;
+  const g = await eda.sch_SourcePrimitiveComponent.get({ projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__', designator: ref });
+  if (!g.ok) throw new Error('get ' + ref + ': ' + g.error.code);
+  ids[ref] = g.value.primitiveId;
+  const gg = await eda.sch_SourcePin.getGeometry({ projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__', primitiveId: ids[ref] });
+  if (!gg.ok) throw new Error('geometry ' + ref + ': ' + gg.error.code);
+  const map = {};
+  for (const p of gg.value) map[String(p.pinNumber)] = p;
+  geo[ref] = map;
+};
+const rotOf = function (side) {
+  if (side === 'left') return 180;
+  if (side === 'right') return 0;
+  if (side === 'top') return 90;
+  return 270;
+};
+const placed = [], failed = [];
+for (const item of PLAN) {
+  try {
+    await ensure(item.ref);
+    const p = geo[item.ref][String(item.pin)];
+    if (!p) { failed.push({ net: item.net, ref: item.ref, pin: item.pin, err: 'PIN_NOT_FOUND' }); continue; }
+    const res = await eda.sch_SourcePrimitiveAttribute.addNetLabel({
+      projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
+      net: item.net, x: p.x, y: p.y, rotation: rotOf(p.side),
+    });
+    if (res.ok) { placed.push(item); continue; }
+    // 标签落不上（多半是与已有导线组冲突）时退化为"从引脚画一小段带网络名的线"
+    const dx = p.side === 'left' ? -60 : (p.side === 'right' ? 60 : 0);
+    const dy = p.side === 'top' ? 60 : (p.side === 'bottom' ? -60 : 0);
+    const w = await eda.sch_SourcePrimitiveWire.add({
+      projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
+      line: [[p.x, p.y], [p.x + dx, p.y + dy]], net: item.net,
+    });
+    if (w.ok) placed.push(Object.assign({ via: 'wire' }, item));
+    else failed.push({ net: item.net, ref: item.ref, pin: item.pin, err: (res.error && res.error.code) + ' / wire:' + (w.error && w.error.code) });
+  } catch (e) {
+    failed.push({ net: item.net, ref: item.ref, pin: item.pin, err: String(e && e.message || e).slice(0, 100) });
+  }
+}
+const pf = await eda.sch_SourceDocument.waitForPersistReady({ projectId: '__PROJECT__', timeoutMs: 90000 });
+return { placed: placed.length, failed: failed, persist: pf.ok ? 'ready' : 'fail' };
+"""
+
+
+def load_actual(path: Path) -> dict[tuple[str, str], str]:
+    """从 EDA 导出的网表 JSON 里取出 每个 (位号, 引脚) 归属的网络。"""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    actual: dict[tuple[str, str], str] = {}
+    for _uid, comp in (data.get("components") or {}).items():
+        ref = (comp.get("props") or {}).get("Designator") or ""
+        for pin, info in (comp.get("pinInfoMap") or {}).items():
+            actual[(ref, str(pin))] = (info.get("net") or "").strip()
+    return actual
+
+
+def load_expected(case_dir: Path) -> tuple[dict[tuple[str, str], str], set[tuple[str, str]]]:
+    """IR 的期望：返回 (应连的网络, 应保持悬空的引脚)。"""
+    ir = IR.load(Path(case_dir) / "ir.json")
+    expected: dict[tuple[str, str], str] = {}
+    noconnect: set[tuple[str, str]] = set()
+    for net in ir.nets:
+        for endpoint in net.endpoints:
+            key = (endpoint.ref, endpoint.pin)
+            if net.kind == "noconnect":
+                noconnect.add(key)
+            else:
+                expected[key] = net.name
+    return expected, noconnect
+
+
+def diff_netlist(
+    expected: dict[tuple[str, str], str],
+    noconnect: set[tuple[str, str]],
+    actual: dict[tuple[str, str], str],
+) -> dict:
+    """逐引脚比对，四类问题分开报。"""
+    missing, wrong = [], []
+    for key, want in sorted(expected.items()):
+        got = actual.get(key, "")
+        if got == "":
+            missing.append({"ref": key[0], "pin": key[1], "want": want})
+        elif got != want:
+            wrong.append({"ref": key[0], "pin": key[1], "want": want, "got": got})
+    bad_nc = [
+        {"ref": ref, "pin": pin, "got": actual.get((ref, pin), "")}
+        for ref, pin in sorted(noconnect)
+        if actual.get((ref, pin), "")
+    ]
+    extra = [
+        {"ref": ref, "pin": pin, "got": got}
+        for (ref, pin), got in sorted(actual.items())
+        if got and (ref, pin) not in expected
+    ]
+    total = len(expected) + len(noconnect)
+    matched = total - len(missing) - len(wrong) - len(bad_nc)
+    return {
+        "total": total,
+        "matched": matched,
+        "missing": missing,
+        "wrong": wrong,
+        "badNoConnect": bad_nc,
+        "extra": extra,
+        "pass": not (missing or wrong or bad_nc),
+    }
+
+
+def _export_netlist(session: str, project_dir: Path, timeout_ms: int) -> tuple[Path, dict]:
+    name = f"wb-netlist-{int(time.time() * 1000)}.json"
+    code = NETFLOW_JS.replace("__DIR__", project_dir.as_posix() + "/").replace("__NAME__", name)
+    info = run_invoke(session, code, timeout_ms=timeout_ms)
+    return project_dir / name, info
+
+
+def _place_labels(session: str, plan: list[dict], project_id: str, schematic: str, page: str, timeout_ms: int) -> dict:
+    code = (
+        PLACE_JS
+        .replace("__PLAN__", json.dumps(plan, ensure_ascii=False))
+        .replace("__PROJECT__", project_id)
+        .replace("__SCHEMATIC__", schematic)
+        .replace("__PAGE__", page)
+    )
+    return run_invoke(session, code, timeout_ms=timeout_ms)
+
+
+def run(
+    case_dir: str | Path,
+    session: str,
+    *,
+    project_dir: str | Path | None = None,
+    verify_only: bool = False,
+    timeout_ms: int = 300_000,
+) -> dict:
+    """落连接 + 回读。返回汇总，并写 cases/<case>/out/schematic-report.json。"""
+    case = Path(case_dir).resolve()
+    if project_dir is None:
+        raise ValueError("需要 project_dir（.eprj3 所在目录），或提供 cases/<case>/eda.json")
+    target_dir = Path(project_dir).resolve()
+    expected, noconnect = load_expected(case)
+
+    netlist_path, info = _export_netlist(session, target_dir, timeout_ms)
+    if not netlist_path.exists():
+        raise FileNotFoundError(f"网表没有落盘：{netlist_path}（saveFileToFileSystem 返回 {info.get('saved')}）")
+    first = diff_netlist(expected, noconnect, load_actual(netlist_path))
+
+    placed = {"placed": 0, "failed": []}
+    final = first
+    if not verify_only and not first["pass"]:
+        plan = [{"net": item["want"], "ref": item["ref"], "pin": item["pin"]} for item in first["missing"]]
+        if plan:
+            project_id = info.get("projectId") or ""
+            # projectId 由第一段拿不到时，从工程清单里取
+            if not project_id:
+                manifest = next(iter(target_dir.glob("*.eprj3")), None)
+                if manifest is not None:
+                    project_id = json.loads(manifest.read_text(encoding="utf-8")).get("uuid") or ""
+            if project_id:
+                placed = _place_labels(session, plan, project_id, info.get("schematic") or "Schematic1", info.get("page") or "P1", timeout_ms)
+        netlist_path2, _ = _export_netlist(session, target_dir, timeout_ms)
+        if netlist_path2.exists():
+            final = diff_netlist(expected, noconnect, load_actual(netlist_path2))
+
+    report = {
+        "case": case.name,
+        "verifyOnly": verify_only,
+        "placed": placed.get("placed", 0),
+        "placeFailed": placed.get("failed", []),
+        "total": final["total"],
+        "matched": final["matched"],
+        "missing": final["missing"],
+        "wrong": final["wrong"],
+        "badNoConnect": final["badNoConnect"],
+        "extra": final["extra"],
+        "pass": final["pass"],
+    }
+    out = case / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "schematic-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return report

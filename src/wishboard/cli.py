@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import typer
 from rich.console import Console
@@ -11,6 +12,7 @@ from rich.table import Table
 from . import __version__
 from .env import detect
 from .pcb import run as run_pcb
+from .schematic import run as run_schematic
 
 app = typer.Typer(add_completion=False, help="WishBoard：一句话到一块能下厂的板")
 console = Console()
@@ -85,6 +87,61 @@ def pcb(
 
     if not report["pass"]:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def schematic(
+    case: str = typer.Argument(..., help="案例目录，例如 cases/practice-555"),
+    session: str = typer.Option(..., "--session", "-s", help="EDA 会话 id"),
+    project_dir: str = typer.Option("", "--project-dir", help=".eprj3 所在目录；不填则读 <案例>/eda.json"),
+    verify_only: bool = typer.Option(False, "--verify-only", help="只回读比对，不补连"),
+    as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
+) -> None:
+    """原理图流水线：按 ir.json 补落网络标签，再逐引脚回读比对。"""
+    target = Path(project_dir) if project_dir else _project_dir_from_case(Path(case))
+    if target is None:
+        console.print("[red]找不到工程目录：给 --project-dir，或在案例目录放 eda.json[/red]")
+        raise typer.Exit(code=2)
+    try:
+        report = run_schematic(case, session, project_dir=target, verify_only=verify_only)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        table = Table(title=f"原理图流水线 · {report['case']}")
+        table.add_column("项")
+        table.add_column("值")
+        table.add_row("IR 端点", str(report["total"]))
+        table.add_row("网表一致", str(report["matched"]))
+        table.add_row("本次补连", str(report["placed"]))
+        table.add_row("未连", str(len(report["missing"])))
+        table.add_row("名字不符", str(len(report["wrong"])))
+        table.add_row("悬空脚被误连", str(len(report["badNoConnect"])))
+        console.print(table)
+        for item in report["missing"][:5]:
+            console.print(f"[yellow]  未连 {item['ref']}.{item['pin']} 期望 {item['want']}[/yellow]")
+        console.print("[green]通过（逐引脚一致）[/green]" if report["pass"] else "[red]未通过：见上表[/red]")
+
+    if not report["pass"]:
+        raise typer.Exit(code=1)
+
+
+def _project_dir_from_case(case: Path) -> Path | None:
+    """案例目录下的 eda.json 记录 .eprj3 路径，据此推出工程目录。"""
+    config = case / "eda.json"
+    if not config.exists():
+        return None
+    data = json.loads(config.read_text(encoding="utf-8"))
+    eprj3 = data.get("eprj3")
+    if not eprj3:
+        return None
+    path = Path(eprj3)
+    if not path.is_absolute():
+        path = Path(__file__).resolve().parents[2] / path
+    return path.parent
 
 
 if __name__ == "__main__":
