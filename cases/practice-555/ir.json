@@ -228,7 +228,11 @@
       "endpoints": [
         {
           "ref": "J1",
-          "pin": "VBUS"
+          "pin": "A4B9"
+        },
+        {
+          "ref": "J1",
+          "pin": "B4A9"
         },
         {
           "ref": "U3",
@@ -262,7 +266,11 @@
       "endpoints": [
         {
           "ref": "J1",
-          "pin": "GND"
+          "pin": "A1B12"
+        },
+        {
+          "ref": "J1",
+          "pin": "B1A12"
         },
         {
           "ref": "J2",
@@ -275,6 +283,10 @@
         {
           "ref": "U3",
           "pin": "3"
+        },
+        {
+          "ref": "U3",
+          "pin": "9"
         },
         {
           "ref": "C4",
@@ -306,7 +318,7 @@
         },
         {
           "ref": "D1",
-          "pin": "2"
+          "pin": "1"
         },
         {
           "ref": "R8",
@@ -328,7 +340,7 @@
       "endpoints": [
         {
           "ref": "J1",
-          "pin": "CC1"
+          "pin": "A5"
         },
         {
           "ref": "R9",
@@ -342,7 +354,7 @@
       "endpoints": [
         {
           "ref": "J1",
-          "pin": "CC2"
+          "pin": "B5"
         },
         {
           "ref": "R10",
@@ -368,7 +380,7 @@
         },
         {
           "ref": "SW1",
-          "pin": "1"
+          "pin": "2"
         }
       ],
       "kind": "power"
@@ -378,7 +390,7 @@
       "endpoints": [
         {
           "ref": "SW1",
-          "pin": "2"
+          "pin": "1"
         },
         {
           "ref": "U1",
@@ -422,7 +434,7 @@
       "kind": "signal"
     },
     {
-      "name": "CHRG_LED",
+      "name": "CHRG_LED_A",
       "endpoints": [
         {
           "ref": "R11",
@@ -430,7 +442,7 @@
         },
         {
           "ref": "D2",
-          "pin": "1"
+          "pin": "2"
         }
       ],
       "kind": "signal"
@@ -440,7 +452,7 @@
       "endpoints": [
         {
           "ref": "D2",
-          "pin": "2"
+          "pin": "1"
         },
         {
           "ref": "U3",
@@ -450,7 +462,7 @@
       "kind": "signal"
     },
     {
-      "name": "STDBY_LED",
+      "name": "STDBY_LED_A",
       "endpoints": [
         {
           "ref": "R12",
@@ -458,7 +470,7 @@
         },
         {
           "ref": "D3",
-          "pin": "1"
+          "pin": "2"
         }
       ],
       "kind": "signal"
@@ -468,7 +480,7 @@
       "endpoints": [
         {
           "ref": "D3",
-          "pin": "2"
+          "pin": "1"
         },
         {
           "ref": "U3",
@@ -626,10 +638,20 @@
         },
         {
           "ref": "D1",
-          "pin": "1"
+          "pin": "2"
         }
       ],
       "kind": "signal"
+    },
+    {
+      "name": "NC_SW1_3",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "3"
+        }
+      ],
+      "kind": "noconnect"
     }
   ]
 }

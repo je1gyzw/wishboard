@@ -12,7 +12,7 @@ def test_ir_is_structurally_valid() -> None:
     assert ir.check() == []
     stats = ir.stats()
     assert stats["components"] == 27
-    assert stats["nets"] == 20
+    assert stats["nets"] == 21
     assert stats["power_nets"] == 4
 
 
