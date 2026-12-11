@@ -29,3 +29,8 @@ dist/
 
 # 参考副本（上一阶段代码，仅本地参考，不入库）
 _ref-wishboard/
+
+# EDA 运行时导出的临时网表 / 截图
+design/**/wb-netlist-*.json
+design/**/nl-check*.json
+design/**/*.png

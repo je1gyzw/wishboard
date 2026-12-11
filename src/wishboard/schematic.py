@@ -18,12 +18,24 @@ NETFLOW_JS = """
 const info = await eda.dmt_Project.getCurrentProjectInfo();
 if (!info || !info.uuid) throw new Error('PROJECT_NOT_OPEN：请先在客户端里打开工程');
 const schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
-if (!schs.length || !schs[0].page || !schs[0].page.length) throw new Error('NO_SCH_PAGE：工程里没有原理图图页');
+if (!schs.length) throw new Error('NO_SCH_PAGE：工程里没有原理图');
 const sch = schs[0];
-const page = sch.page[0];
+// 重建过的工程里 sch.page 可能是旧快照，以页面列表为准
+const pageList = await eda.dmt_Schematic.getAllSchematicPagesInfo() || [];
+if (!pageList.length) throw new Error('NO_SCH_PAGE：工程里没有原理图图页');
+const page = pageList[0];
 await eda.dmt_EditorControl.openDocument(page.uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(page.uuid, 30000);
-const nl = await eda.sch_Netlist.getNetlist();
+
+// 刚重建过的图页，网表可能还没生成完：等一下再读，读不到就重试
+try { await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 30000 }); } catch (e) { /* 继续尝试 */ }
+var nl = '';
+for (var ni = 0; ni < 8; ni++) {
+  try { nl = await eda.sch_Netlist.getNetlist(); } catch (e) { nl = ''; }
+  if (nl && nl.length > 100) break;
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('nl' + Math.random(), 1500, r); });
+}
+if (!nl || nl.length <= 100) throw new Error('EMPTY_NETLIST：网表为空，图页可能还没就绪');
 const blob = new Blob([nl], { type: 'application/json' });
 const saved = await eda.sys_FileSystem.saveFileToFileSystem('__DIR__', blob, '__NAME__');
 return { projectId: info.uuid, schematic: sch.name, page: page.name, saved: saved, len: nl.length, file: '__NAME__' };
