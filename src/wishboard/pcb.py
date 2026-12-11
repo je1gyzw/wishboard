@@ -218,8 +218,9 @@ if (gridFits) {
   for (var ri = 0; ri < rowsData.length; ri++) totalH += rowsData[ri].height;
   var freeY = INNER_H - totalH - __GAP__ * (rowsData.length - 1);
   // 行距不做上限：上限会让器件挤在中间一条带，四周留下大片空白
-  var gapY = rowsData.length > 1 ? Math.max(0, freeY / (rowsData.length - 1)) : 0;
-  if (gapY > 150) gapY = 150;
+  // 不设上限：空余就是要摊开，否则器件挤在下面、上面留白
+  var gapY = rowsData.length > 1 ? Math.max(__GAP__, freeY / (rowsData.length - 1)) : 0;
+
 
   var yCursor = __MARGIN__;
   for (var rj = 0; rj < rowsData.length; rj++) {
@@ -228,7 +229,7 @@ if (gridFits) {
     for (var wi2 = 0; wi2 < rd.items.length; wi2++) sumW += rd.items[wi2].w;
     var freeX = INNER_W - sumW;
     var gapX = rd.items.length > 1 ? Math.max(__GAP__, freeX / (rd.items.length + 1)) : Math.max(0, freeX / 2);
-    if (gapX > 150) gapX = 150;  // 间距封顶：铺得太开只会让走线变长、看起来更散
+
     var xCursor = __MARGIN__ + gapX;
     for (var wk = 0; wk < rd.items.length; wk++) {
       var it2 = rd.items[wk];
