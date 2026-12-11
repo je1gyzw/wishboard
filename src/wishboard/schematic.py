@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .eda import run_invoke
 from .ir import IR
+from .session import resolve as resolve_session
 
 NETFLOW_JS = """
 const info = await eda.dmt_Project.getCurrentProjectInfo();
@@ -159,7 +160,7 @@ def _place_labels(session: str, plan: list[dict], project_id: str, schematic: st
 
 def run(
     case_dir: str | Path,
-    session: str,
+    session: str | None = None,
     *,
     project_dir: str | Path | None = None,
     verify_only: bool = False,
@@ -170,6 +171,7 @@ def run(
     if project_dir is None:
         raise ValueError("需要 project_dir（.eprj3 所在目录），或提供 cases/<case>/eda.json")
     target_dir = Path(project_dir).resolve()
+    session = resolve_session(session, target_dir)
     expected, noconnect = load_expected(case)
 
     netlist_path, info = _export_netlist(session, target_dir, timeout_ms)

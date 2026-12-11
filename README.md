@@ -32,9 +32,12 @@ python -m venv .venv
 ### PCB 流水线
 
 ```powershell
-lceda-pro session list                                   # 拿到会话 id（先在客户端打开工程）
-.\\.venv\\Scripts\\wishboard.exe pcb cases/practice-555 --session <id>
+.\\.venv\\Scripts\\wishboard.exe pcb cases/practice-555          # 会话自动发现
+.\\.venv\\Scripts\\wishboard.exe pcb cases/practice-555 -s <id>    # 也可显式指定
 ```
+
+> 会话自动发现：优先匹配 `eda.json` 里工程路径的**用户窗口**，其次任意活着的会话；
+> 都找不到时明确告诉你"先在客户端打开工程"。
 
 一条命令跑完 **导入变更 → 布局 → 布线 → DRC → 导出**，产出 `cases/<案例>/out/` 下的
 Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出码：0 = 0 飞线且 0 DRC。

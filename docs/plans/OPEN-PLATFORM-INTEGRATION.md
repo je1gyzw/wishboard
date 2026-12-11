@@ -49,3 +49,35 @@ jlc-openapi-cli init
 扩展广场 `jlc-ext.com` 是"工具生态赛道"的形态：把工具做成编辑器内插件（`.eext`，
 高级 → 扩展管理器导入）。WishBoard 报的是 **AI Agent 赛道**，扩展不是必需；
 但发布一个扩展对"社区影响力"有帮助，属于赛后或有余量时再做，优先级低于 M3 的案例。
+
+---
+
+## 六、技能包已到手（2026-12-11 晚），请求体不用再猜
+
+用户提供了官方技能包 zip（24 个文件：`references/` 下 19 份接口文档 + `scripts/jlc.js` + `SKILL.md`）。
+下面是**文档里写的真实请求体**，与之前靠错误信息试探的结论对照：
+
+| 接口 | 真实 body | 之前我猜的 | 差异 |
+| --- | --- | --- | --- |
+| `/lcsc/openapi/product/get/price/by/code` | `{"productCodeList":["C1001","C1002"]}` | `{"openPubPriceReqVO":{"productCodeList":[...]}}` | **不用套壳**，文档示例是平铺的 |
+| `/lcsc/openapi/bom/search` | `{"querys":["smt","未知"]}` | `{"querys":[...]}` | 一致（querys 是字符串数组） |
+
+价格响应结构（文档给的）：
+
+```json
+{"code":200,"successful":true,"data":[{"productId":100123,"productCode":"C12345",
+  "priceList":[{"startStep":1,"originPrice":10.50,"discountedPrice":8.80},
+               {"startStep":10,"originPrice":9.80,"discountedPrice":8.20}]}]}
+```
+
+BOM 型号搜索响应里对选型有用的是：`productCode`(C 号) / `productModel`(型号) / `standard`(封装) /
+`gdStockNum`(广东仓库存) / `priceList`(阶梯价) / `brandName`。
+
+**另一个重要发现**：技能包 SKILL.md 里写明 BOM 配单 `bom/submit` **当前平台额度未配置（实测 429）**，
+需要联系开放平台开通。所以 `parts` 的第一版先做 **型号搜索 + 价格**，BOM 配单等额度。
+
+### 剩下的实现顺序（等审核通过）
+
+1. `wishboard parts <case>`：`bom/search` 按器件名匹配 → 回填 C 号/封装/库存/阶梯价，写 `sourcing.json`；
+2. `wishboard quote <case>`：`pcb/onlinePrice/get`（57 字段，文档在 `references/pcb/066_onlinePrice.txt`）；
+3. 失败降级不变：401/403/429 一律标"无法自动判定"，不伪造。

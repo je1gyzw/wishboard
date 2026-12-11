@@ -32,11 +32,11 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": _schema(
             {
                 "case": {"type": "string", "description": "案例目录，例如 cases/practice-555"},
-                "session": {"type": "string", "description": "EDA 会话 id（lceda-pro session list）"},
+                "session": {"type": "string", "description": "EDA 会话 id；不填自动发现（优先用户窗口）"},
                 "projectDir": {"type": "string", "description": ".eprj3 所在目录；缺省读 <案例>/eda.json"},
                 "verifyOnly": {"type": "boolean", "description": "只回读比对，不补连"},
             },
-            ["case", "session"],
+            ["case"],
         ),
     },
     {
@@ -45,11 +45,11 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": _schema(
             {
                 "case": {"type": "string", "description": "案例目录"},
-                "session": {"type": "string", "description": "EDA 会话 id"},
+                "session": {"type": "string", "description": "EDA 会话 id；不填自动发现"},
                 "board": {"type": "string", "description": "板框 mm，例如 40x30；缺省取 ir.json"},
                 "out": {"type": "string", "description": "制造文件导出目录；缺省 <案例>/out"},
             },
-            ["case", "session"],
+            ["case"],
         ),
     },
     {
@@ -80,7 +80,7 @@ def _run_schematic(args: dict[str, Any]) -> str:
 
     report = run(
         args["case"],
-        args["session"],
+        args.get("session"),
         project_dir=args.get("projectDir") or None,
         verify_only=bool(args.get("verifyOnly", False)),
     )
@@ -95,7 +95,7 @@ def _run_pcb(args: dict[str, Any]) -> str:
     if raw:
         width, height = raw.lower().replace("*", "x").split("x")
         size = (float(width), float(height))
-    report = run(args["case"], args["session"], board_mm=size, out_dir=args.get("out") or None)
+    report = run(args["case"], args.get("session"), board_mm=size, out_dir=args.get("out") or None)
     return json.dumps(report, ensure_ascii=False, indent=2)
 
 

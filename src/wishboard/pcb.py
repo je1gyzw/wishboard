@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .eda import run_invoke
 from .ir import IR
+from .session import resolve as resolve_session
 
 MM_TO_MIL = 39.3701
 MARGIN_MIL = 90
@@ -193,7 +194,7 @@ def _finish_js(out_dir: Path) -> str:
 
 def run(
     case_dir: str | Path,
-    session: str,
+    session: str | None = None,
     *,
     board_mm: tuple[float, float] | None = None,
     out_dir: str | Path | None = None,
@@ -204,6 +205,7 @@ def run(
     size = board_mm or board_from_ir(case)
     target = Path(out_dir) if out_dir else case / "out"
     target.mkdir(parents=True, exist_ok=True)
+    session = resolve_session(session)
 
     stages: list[StageResult] = []
 

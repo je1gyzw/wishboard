@@ -52,7 +52,7 @@ def doctor() -> None:
 @app.command()
 def pcb(
     case: str = typer.Argument(..., help="案例目录，例如 cases/practice-555"),
-    session: str = typer.Option(..., "--session", "-s", help="EDA 会话 id（lceda-pro session list 获取）"),
+    session: str = typer.Option("", "--session", "-s", help="EDA 会话 id；不填则自动发现（优先用户窗口、其次 CLI 窗口）"),
     board: str = typer.Option("", "--board", help="板框尺寸 mm，例如 40x30；不填则取 ir.json 的 board_mm"),
     out: str = typer.Option("", "--out", help="制造文件导出目录；缺省为 <案例>/out"),
     as_json: bool = typer.Option(False, "--json", help="只打印 JSON，便于脚本调用"),
@@ -68,7 +68,7 @@ def pcb(
             raise typer.Exit(code=2)
 
     try:
-        report = run_pcb(case, session, board_mm=size, out_dir=out or None)
+        report = run_pcb(case, session or None, board_mm=size, out_dir=out or None)
     except Exception as exc:  # noqa: BLE001 - 直接把 CLI 的错误原样给人看
         console.print(f"[red]失败：{exc}[/red]")
         raise typer.Exit(code=1)
@@ -99,7 +99,7 @@ def pcb(
 @app.command()
 def schematic(
     case: str = typer.Argument(..., help="案例目录，例如 cases/practice-555"),
-    session: str = typer.Option(..., "--session", "-s", help="EDA 会话 id"),
+    session: str = typer.Option("", "--session", "-s", help="EDA 会话 id；不填则自动发现"),
     project_dir: str = typer.Option("", "--project-dir", help=".eprj3 所在目录；不填则读 <案例>/eda.json"),
     verify_only: bool = typer.Option(False, "--verify-only", help="只回读比对，不补连"),
     as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
@@ -110,7 +110,7 @@ def schematic(
         console.print("[red]找不到工程目录：给 --project-dir，或在案例目录放 eda.json[/red]")
         raise typer.Exit(code=2)
     try:
-        report = run_schematic(case, session, project_dir=target, verify_only=verify_only)
+        report = run_schematic(case, session or None, project_dir=target, verify_only=verify_only)
     except Exception as exc:  # noqa: BLE001
         console.print(f"[red]失败：{exc}[/red]")
         raise typer.Exit(code=1)
