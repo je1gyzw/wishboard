@@ -13,6 +13,7 @@ from . import __version__
 from .env import detect
 from .pcb import run as run_pcb
 from . import grouping as grouping_mod
+from . import mapping as mapping_mod
 from . import spec_agent
 from . import openapi as jlc
 from .schematic import run as run_schematic
@@ -210,6 +211,54 @@ def plan(
         console.print(table)
         if out:
             console.print(f"[dim]已写入 {out}/spec.json 与 {out}/ir.json[/dim]")
+
+
+@app.command("map")
+def map_devices(
+    case: str = typer.Argument(..., help="案例目录，读其中的 ir.json"),
+    session: str = typer.Option("", "--session", help="EDA 会话 id；不填自动发现（需要一个开着编辑器的会话）"),
+    limit: int = typer.Option(5, "--limit", help="每个器件取几个候选"),
+    as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
+) -> None:
+    """把 IR 里的器件名映射到立创系统库的真实器件，写 devices.json。"""
+    from .ir import IR
+
+    case_dir = Path(case)
+    ir_path = case_dir / "ir.json"
+    if not ir_path.exists():
+        console.print(f"[red]找不到 {ir_path}[/red]")
+        raise typer.Exit(code=2)
+    ir = IR.load(ir_path)
+    try:
+        results, summary = mapping_mod.resolve(ir, session=session or None, limit=limit)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]库检索失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+    target = mapping_mod.save(results, summary, case_dir / "devices.json")
+
+    if as_json:
+        console.print_json(json.dumps({"summary": summary, "devices": [r.as_dict() for r in results]}, ensure_ascii=False))
+    else:
+        table = Table(title=f"器件映射 · {case_dir.name}")
+        table.add_column("位号")
+        table.add_column("IR 器件名")
+        table.add_column("库器件")
+        table.add_column("封装")
+        table.add_column("置信度")
+        for res in results:
+            mark = "" if res.ok else "[red]✗[/red] "
+            table.add_row(res.ref, res.part, mark + str(res.device or "—"),
+                          str(res.footprint or "—"), f"{res.confidence:.2f}")
+        console.print(table)
+        if summary["unmatched"]:
+            console.print(f"[yellow]未匹配 {len(summary['unmatched'])} 个：[/yellow]")
+            for item in summary["unmatched"][:8]:
+                console.print(f"  · {item['ref']} {item['part']}  候选：{'、'.join(item['candidates']) or '无'}")
+        for item in summary.get("warnings") or []:
+            console.print(f"[yellow]提示：{'、'.join(item['parts'])} 都匹配到同一个器件 {item['device']}，语义可能丢失[/yellow]")
+        console.print(f"[dim]已写入 {target}[/dim]")
+    if not summary["pass"]:
+        raise typer.Exit(code=1)
 
 
 @app.command()
