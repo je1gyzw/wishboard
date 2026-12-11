@@ -155,6 +155,22 @@ wishboard pcb   cases/llm-555 --board 60x45
 > 我另外写过的手工几何脚本给出"89–90 段走线两端不落焊盘"，两个口径互相矛盾，
 > 说明脚本的坐标/容差假设有误，**该数字不作为结论**，也不据此改板。
 
+### 案例：汽车尾灯控制器（纯 74LS 数字逻辑，双面板）
+
+按课程任务书做的一块尾灯演示板：左 3 右 3 共 6 只灯，正向全灭、右/左流水、刹车全闪，数码管显示 0~3。
+**不用单片机**，全部由 555 + 74LS160/138/47/00/08 实现，设计说明见
+[cases/car-taillight/DESIGN.md](cases/car-taillight/DESIGN.md)。
+
+```powershell
+wishboard map       cases/car-taillight --session <id>   # 48 器件全匹配立创库
+wishboard place     cases/car-taillight --session <id>
+wishboard schematic cases/car-taillight --session <id>   # 208 端点逐引脚核对
+wishboard pcb       cases/car-taillight --session <id> --board 100x80
+```
+
+实测：映射 48/48、摆放 48/48、原理图 **208/208**、PCB **100×80 / 827 走线 / 176 过孔 / 0 飞线 / DRC 0**，
+Gerber / BOM / 贴片坐标 / 网表全部导出，工程源文件（`.esch2` / `.epcb2`）已落盘可继续编辑。
+
 ### 案例状态（2026-12-12 复核，当前代码）
 
 | 案例 | 来源 | 原理图逐引脚 | PCB | ERC |
@@ -162,6 +178,7 @@ wishboard pcb   cases/llm-555 --board 60x45
 | `cases/practice-555` | 手写 IR | 82/82 | 40×30，383 走线 / 84 过孔 / **0 飞线 / DRC 0** | **未验证** |
 | `cases/stm32-lock` | 手写 IR | 136/136 | 60×45，438 走线 / 84 过孔 / **0 飞线 / DRC 0** | **未验证** |
 | `cases/llm-555` | **AI 生成**（deepseek-flash） | 94/94 | 60×45，298 走线（回读）/ 78 过孔 / **0 飞线 / DRC 0** | **未验证** |
+| `cases/car-taillight` | 手写 IR（按课程任务书） | 208/208 | 100×80，827 走线 / 176 过孔 / **0 飞线 / DRC 0** | **未验证** |
 
 > 原理图列均为当前代码重跑读数，且**幂等**：stm32-lock 首次跑落了 98 个标签，复核时「本次补连」为 0、
 > 仍 136/136；practice-555 复核同样补连 0、82/82。说明图上连接已完整，命令没有重复落标签。原始报告在 `cases/<案例>/out/schematic-report.json`、

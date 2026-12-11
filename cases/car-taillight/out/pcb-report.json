@@ -1,0 +1,64 @@
+{
+  "case": "car-taillight",
+  "projectName": "car-taillight",
+  "pcbName": "PCB1",
+  "pcbUuid": "7467ca862081df74",
+  "sessionId": "cbc22d85-b0eb-4b26-81ef-2e1ef478c7a9",
+  "sourceSchematic": "Schematic1",
+  "grid": {
+    "used": false,
+    "cols": 1,
+    "rows": 48,
+    "cellW": 3757,
+    "cellH": 62
+  },
+  "justified": {
+    "rows": 5,
+    "gapY": 317
+  },
+  "boardMm": [
+    100.0,
+    80.0
+  ],
+  "components": 48,
+  "utilizationPct": 21,
+  "tracks": 827,
+  "vias": 176,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 0,
+  "drcByType": {},
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 62417
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 5478
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 16582
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 95610
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": true
+}

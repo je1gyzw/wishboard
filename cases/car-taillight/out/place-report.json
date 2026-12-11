@@ -1,0 +1,11 @@
+{
+  "case": "car-taillight",
+  "projectName": "car-taillight",
+  "projectId": "1a2146179692dad61f6ac46ede559e43d1a1df72ef5f8d488e79bb045637907c",
+  "schematic": "Schematic1",
+  "page": "P1",
+  "placed": 45,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}

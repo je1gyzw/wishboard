@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
@@ -146,22 +147,35 @@ def diff_netlist(
     noconnect: set[tuple[str, str]],
     actual: dict[tuple[str, str], str],
 ) -> dict:
-    """逐引脚比对，四类问题分开报。"""
+    """逐引脚比对，四类问题分开报。
+
+    EDA 会给"全页只有一个引脚"的孤立节点自动起网名（形如 $1N75），那**不是连接**。
+    只按自动网名的固定形态识别，不按出现次数猜——单端网络在别处可能有真实含义。
+    """
+    AUTO_NET = re.compile(r"^\$\d+N\d+$")
+
+    def connected(ref: str, pin: str) -> str:
+        name = actual.get((ref, pin), "")
+        if name and AUTO_NET.match(name):
+            return ""
+        return name
+
     missing, wrong = [], []
     for key, want in sorted(expected.items()):
-        got = actual.get(key, "")
+        got = connected(key[0], key[1])
         if got == "":
             missing.append({"ref": key[0], "pin": key[1], "want": want})
         elif got != want:
             wrong.append({"ref": key[0], "pin": key[1], "want": want, "got": got})
     bad_nc = [
-        {"ref": ref, "pin": pin, "got": actual.get((ref, pin), "")}
+        {"ref": ref, "pin": pin, "got": connected(ref, pin)}
         for ref, pin in sorted(noconnect)
-        if actual.get((ref, pin), "")
+        if connected(ref, pin)
     ]
     extra = [
         {"ref": ref, "pin": pin, "got": got}
-        for (ref, pin), got in sorted(actual.items())
+        for (ref, pin), _raw in sorted(actual.items())
+        for got in [connected(ref, pin)]
         if got and (ref, pin) not in expected
     ]
     total = len(expected) + len(noconnect)

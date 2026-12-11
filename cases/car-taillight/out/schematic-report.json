@@ -1,0 +1,14 @@
+{
+  "case": "car-taillight",
+  "verifyOnly": false,
+  "placed": 0,
+  "noConnect": 24,
+  "placeFailed": [],
+  "total": 208,
+  "matched": 208,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true
+}

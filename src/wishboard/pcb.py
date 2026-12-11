@@ -399,11 +399,26 @@ def _assert_project_matches(case: Path, session: str) -> None:
     if found is None or not found.path:
         return
     actual = Path(found.path).parent.resolve()
-    if actual != declared:
-        raise ValueError(
-            f"会话 {session[:8]}… 打开的是 {actual.name}，不是本案例的 {declared.name}。"
-            f"请在客户端切换到 {declared.name} 后重试。"
-        )
+    if actual == declared:
+        return
+    # 会话路径可能是"建工程之前打开的那个工程"：place 会在同一个窗口里 createProject，
+    # 而 session.path 仍指向旧工程。路径对不上时，以窗口里真正打开的工程名为准。
+    try:
+        current = run_invoke(
+            session,
+            "const i = await eda.dmt_Project.getCurrentProjectInfo();"
+            " return { name: (i && i.name) || '', uuid: (i && i.uuid) || '' };",
+            timeout_ms=30_000,
+        ) or {}
+    except Exception:  # noqa: BLE001 - 问不到就按路径判断
+        current = {}
+    opened = str(current.get("name") or "").strip("/ ").strip()
+    if opened and opened == declared.name:
+        return
+    raise ValueError(
+        f"会话 {session[:8]}… 打开的是 {actual.name}（当前工程 {opened or '未知'}），"
+        f"不是本案例的 {declared.name}。请在客户端切换到 {declared.name} 后重试。"
+    )
 
 
 def _prepare_with_retry(
