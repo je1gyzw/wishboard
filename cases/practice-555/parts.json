@@ -3,8 +3,8 @@
     {
       "ref": "J1",
       "lcsc": "C000000",
-      "name": "USB3.1TYPE-C16P Type-C 母座 16P",
-      "footprint": "USB-C-SMD_TYPE-C-16PIN",
+      "name": "TYPE-C16P Type-C 母座 16P（无槽孔）",
+      "footprint": "USB-C-SMD_C9900295942",
       "qty": 1,
       "unit_price_cny": null,
       "note": "料号待选型确认"

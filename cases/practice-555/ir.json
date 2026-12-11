@@ -7,10 +7,10 @@
   "components": [
     {
       "ref": "J1",
-      "part": "USB3.1TYPE-C16P",
-      "footprint": "USB-C-SMD_TYPE-C-16PIN",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
       "lcsc": null,
-      "value": "Type-C 母座 16P",
+      "value": "Type-C 母座 16P（无槽孔）",
       "note": null
     },
     {
@@ -228,11 +228,19 @@
       "endpoints": [
         {
           "ref": "J1",
-          "pin": "A4B9"
+          "pin": "A4"
         },
         {
           "ref": "J1",
-          "pin": "B4A9"
+          "pin": "A9"
+        },
+        {
+          "ref": "J1",
+          "pin": "B4"
+        },
+        {
+          "ref": "J1",
+          "pin": "B9"
         },
         {
           "ref": "U3",
@@ -266,11 +274,19 @@
       "endpoints": [
         {
           "ref": "J1",
-          "pin": "A1B12"
+          "pin": "A1"
         },
         {
           "ref": "J1",
-          "pin": "B1A12"
+          "pin": "A12"
+        },
+        {
+          "ref": "J1",
+          "pin": "B1"
+        },
+        {
+          "ref": "J1",
+          "pin": "B12"
         },
         {
           "ref": "J2",
@@ -649,6 +665,26 @@
         {
           "ref": "SW1",
           "pin": "3"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC2",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "13"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC3",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "14"
         }
       ],
       "kind": "noconnect"

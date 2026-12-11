@@ -460,154 +460,6 @@
       },
       "altLibs": {}
     },
-    "gge1": {
-      "props": {
-        "Footprint": "f4e4b334ea939422",
-        "Designator": "J1",
-        "LCSC Part Name": "USB3.1TYPE-C16P",
-        "Supplier Part": "C9900012665",
-        "Manufacturer": "",
-        "Manufacturer Part": "USB3.1TYPE-C16P",
-        "Supplier Footprint": "USB3.1_TYPE-C_16P",
-        "JLCPCB Part Class": "Extended Part",
-        "Datasheet": "",
-        "Supplier": "LCSC",
-        "Add into BOM": "yes",
-        "3D Model": "d9eeaf12559949358a6abfb49919ec6d",
-        "3D Model Title": "USB-C-SMD_TYPE-C-16PIN",
-        "3D Model Transform": "452.755,311.023,0,0,0,0,0,-52.52,-31.496",
-        "Name": "USB3.1TYPE-C16P",
-        "Description": "",
-        "Unique ID": "gge1",
-        "Reuse Block": "",
-        "Group ID": "",
-        "Channel ID": "$1I2",
-        "DeviceName": "USB3.1TYPE-C16P",
-        "FootprintName": "USB-C-SMD_TYPE-C-16PIN",
-        "Device": "5809c35a397c492c",
-        "PCB Layer": "TopLayer",
-        "Convert to PCB": "yes"
-      },
-      "footprintAttrKeys": [
-        "Footprint",
-        "Designator"
-      ],
-      "pinInfoMap": {
-        "8": {
-          "name": "",
-          "number": "8",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "9": {
-          "name": "",
-          "number": "9",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "10": {
-          "name": "",
-          "number": "10",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "11": {
-          "name": "",
-          "number": "11",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "A1B12": {
-          "name": "",
-          "number": "A1B12",
-          "net": "GND",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "B1A12": {
-          "name": "",
-          "number": "B1A12",
-          "net": "GND",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "A4B9": {
-          "name": "",
-          "number": "A4B9",
-          "net": "VBUS",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "B4A9": {
-          "name": "",
-          "number": "B4A9",
-          "net": "VBUS",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "B8": {
-          "name": "",
-          "number": "B8",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "A5": {
-          "name": "",
-          "number": "A5",
-          "net": "CC1",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "B7": {
-          "name": "",
-          "number": "B7",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "A6": {
-          "name": "",
-          "number": "A6",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "B5": {
-          "name": "",
-          "number": "B5",
-          "net": "CC2",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "A8": {
-          "name": "",
-          "number": "A8",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "B6": {
-          "name": "",
-          "number": "B6",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        },
-        "A7": {
-          "name": "",
-          "number": "A7",
-          "net": "",
-          "pinClass": "",
-          "pinDifferentialPairClass": ""
-        }
-      },
-      "altLibs": {}
-    },
     "gge4": {
       "props": {
         "Footprint": "28660e854afbf531",
@@ -1487,6 +1339,165 @@
         "9": {
           "name": "",
           "number": "9",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge28": {
+      "props": {
+        "Name": "TYPE-C16P",
+        "Designator": "J1",
+        "Footprint": "a76ef3e43e84a86d",
+        "LCSC Part Name": "TYPE-C16P",
+        "Supplier Part": "C9900295942",
+        "Manufacturer": "",
+        "Manufacturer Part": "TYPE-C16P",
+        "Supplier Footprint": "SMD",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Description": "",
+        "Unique ID": "gge28",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I29",
+        "DeviceName": "TYPE-C16P",
+        "FootprintName": "USB-C-SMD_C9900295942",
+        "Device": "7607d4e0312a3f8f",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Name",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "13": {
+          "name": "",
+          "number": "13",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "14": {
+          "name": "",
+          "number": "14",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A1": {
+          "name": "",
+          "number": "A1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A4": {
+          "name": "",
+          "number": "A4",
+          "net": "VBUS",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A5": {
+          "name": "",
+          "number": "A5",
+          "net": "CC1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A6": {
+          "name": "",
+          "number": "A6",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A7": {
+          "name": "",
+          "number": "A7",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A8": {
+          "name": "",
+          "number": "A8",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A9": {
+          "name": "",
+          "number": "A9",
+          "net": "VBUS",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "A12": {
+          "name": "",
+          "number": "A12",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B1": {
+          "name": "",
+          "number": "B1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B4": {
+          "name": "",
+          "number": "B4",
+          "net": "VBUS",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B5": {
+          "name": "",
+          "number": "B5",
+          "net": "CC2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B6": {
+          "name": "",
+          "number": "B6",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B7": {
+          "name": "",
+          "number": "B7",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B8": {
+          "name": "",
+          "number": "B8",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B9": {
+          "name": "",
+          "number": "B9",
+          "net": "VBUS",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "B12": {
+          "name": "",
+          "number": "B12",
           "net": "GND",
           "pinClass": "",
           "pinDifferentialPairClass": ""

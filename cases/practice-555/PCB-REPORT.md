@@ -8,9 +8,9 @@
 | --- | --- |
 | 板框层 | 11（Board Outline），用 `pcb_PrimitivePolyline` 画闭合矩形 |
 | 器件 | 27/27 从原理图导入并布局 |
-| 布线 | 463 段走线、64 个过孔，**飞线 0** |
-| DRC | **5 条**，全部是 Track ↔ Slot Region（走线穿过 Type-C 的槽孔区） |
-| 导出 | Gerber.zip（15 个条目：2 铜层 + 丝印/阻焊/钢网 + 板框 + 2 个钻孔文件）、BOM.csv、PickAndPlace.csv、Netlist.net |
+| 布线 | 354 段走线、54 个过孔，**飞线 0** |
+| DRC | **0 条**（换用无槽孔 Type-C 封装后归零，详见 SLOT-DRC-FINDINGS.md） |
+| 导出 | Gerber.zip（14 个条目：2 铜层 + 丝印/阻焊/钢网 + 板框 + 钻孔）、BOM.csv、PickAndPlace.csv、Netlist.net |
 
 ## 怎么走到这的（三轮）
 

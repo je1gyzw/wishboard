@@ -23,7 +23,7 @@ from wishboard.spec import Acceptance, WishSpec  # noqa: E402
 OUT = ROOT / "cases" / "practice-555"
 
 PARTS: dict[str, tuple[str, str, str]] = {
-    "J1": ("USB3.1TYPE-C16P", "USB-C-SMD_TYPE-C-16PIN", "Type-C 母座 16P"),
+    "J1": ("TYPE-C16P", "USB-C-SMD_C9900295942", "Type-C 母座 16P（无槽孔）"),
     "J2": ("PH2.0-2P", "CONN-TH_2P-P2.00", "锂电池接口"),
     "SW1": ("SS12D00G2", "SW-TH_SS12D00G2", "电源拨动开关"),
     "U1": ("TLC555QDRG4", "SOIC-8", "慢速振荡 555"),
@@ -54,9 +54,9 @@ PARTS: dict[str, tuple[str, str, str]] = {
 
 # 引脚号按实测符号写：LED 是 1=K、2=A；USB-C 的电源是复合焊盘名
 NETS: dict[str, tuple[str, list[tuple[str, str]]]] = {
-    "VBUS": ("power", [("J1", "A4B9"), ("J1", "B4A9"), ("U3", "4"), ("U3", "8"), ("C4", "1"), ("C5", "1"),
+    "VBUS": ("power", [("J1", "A4"), ("J1", "A9"), ("J1", "B4"), ("J1", "B9"), ("U3", "4"), ("U3", "8"), ("C4", "1"), ("C5", "1"),
                        ("R10", "1"), ("R11", "1")]),
-    "GND": ("ground", [("J1", "A1B12"), ("J1", "B1A12"), ("J2", "2"), ("U3", "1"), ("U3", "3"), ("U3", "9"),
+    "GND": ("ground", [("J1", "A1"), ("J1", "A12"), ("J1", "B1"), ("J1", "B12"), ("J2", "2"), ("U3", "1"), ("U3", "3"), ("U3", "9"),
                        ("C4", "2"), ("C5", "2"), ("C6", "2"), ("C1", "2"), ("C2", "2"), ("C3", "2"), ("C7", "2"),
                        ("D1", "1"), ("R7", "2"), ("R8", "2"), ("R9", "2")]),
     "CC1": ("signal", [("J1", "A5"), ("R8", "1")]),
@@ -78,6 +78,8 @@ NETS: dict[str, tuple[str, list[tuple[str, str]]]] = {
     "OUT2": ("signal", [("U2", "3"), ("R6", "1")]),
     "LEDA": ("signal", [("R6", "2"), ("D1", "2")]),
     "NC1": ("noconnect", [("SW1", "3")]),
+    "NC2": ("noconnect", [("J1", "13")]),
+    "NC3": ("noconnect", [("J1", "14")]),
 }
 
 
