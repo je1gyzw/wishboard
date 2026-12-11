@@ -22,16 +22,18 @@
   ],
   "components": 29,
   "utilizationPct": 37.2,
-  "tracks": 421,
-  "vias": 84,
+  "tracks": 422,
+  "vias": 88,
   "ratlines": 0,
   "routeState": "completed",
-  "drc": 0,
-  "drcByType": {},
+  "drc": 1,
+  "drcByType": {
+    "Schematic Netlist-PCB Netlist": 1
+  },
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 56351
+      "size": 56578
     },
     "BOM.csv": {
       "saved": true,
@@ -64,5 +66,5 @@
       "ok": true
     }
   ],
-  "pass": true
+  "pass": false
 }

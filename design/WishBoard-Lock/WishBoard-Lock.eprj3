@@ -19,6 +19,11 @@
   "format": "folder",
   "profile": {
     "boards": {
+      "4aca3a0114d6def3": {
+        "uuid": "4aca3a0114d6def3",
+        "title": "Board1_1",
+        "zIndex": 44
+      },
       "f3772f2b6fe9f4e3": {
         "uuid": "f3772f2b6fe9f4e3",
         "title": "Board1",
@@ -30,9 +35,7 @@
         "uuid": "52283777c7d247e0",
         "name": "Schematic1",
         "board": "f3772f2b6fe9f4e3",
-        "source": "",
-        "version": "1797004378845",
-        "updateTime": 1797004378845
+        "source": ""
       }
     },
     "sheets": {
@@ -41,9 +44,7 @@
         "title": "P1",
         "schematic_uuid": "52283777c7d247e0",
         "zIndex": 1,
-        "source": "",
-        "version": "1797004378845",
-        "updateTime": 1797004378845
+        "source": ""
       }
     },
     "pcbs": {
@@ -53,8 +54,8 @@
         "board": "f3772f2b6fe9f4e3",
         "parent_uuid": "",
         "source": "",
-        "version": "1797004374627",
-        "updateTime": 1797004374627
+        "version": "1797006189768",
+        "updateTime": 1797006189768
       }
     },
     "panels": {
