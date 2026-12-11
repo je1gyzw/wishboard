@@ -1,0 +1,58 @@
+{
+  "title": "锂电池供电的 555 呼吸灯板",
+  "summary": "Type-C 充电、单节锂电供电的双 555 呼吸灯练习板",
+  "functions": [
+    "Type-C 5V 输入，5.1k CC 下拉申请 5V/500mA",
+    "TP4056 恒流恒压给单节锂电充电，PROG=1.2k 约 1A",
+    "开关机：拨动开关切断 555 供电",
+    "双 555 呼吸：慢速振荡经 RC 积分调制快速 PWM 占空比",
+    "充电中/充满两颗指示 LED"
+  ],
+  "interfaces": [
+    "USB-C (充电输入)",
+    "PH2.0 锂电池接口"
+  ],
+  "budget_cny": 15.0,
+  "board_mm": [
+    40.0,
+    30.0
+  ],
+  "acceptance": [
+    {
+      "id": "A1",
+      "statement": "插 Type-C 后 CHRG 红灯亮，充满后 STDBY 绿灯亮",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A2",
+      "statement": "电池电压 3.7V 时 VCC 测到电池电压（开关闭合）",
+      "metric": "VCC",
+      "target": "3.0-4.2V",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A3",
+      "statement": "开关闭合后呼吸灯以约 0.5Hz 周期渐亮渐暗",
+      "metric": "呼吸周期",
+      "target": "1.5-3.0s",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A4",
+      "statement": "U1 输出方波频率落在 0.4-0.7Hz",
+      "metric": "f_U1",
+      "target": "0.4-0.7Hz",
+      "verify_by": "simulation"
+    },
+    {
+      "id": "A5",
+      "statement": "U2 PWM 频率落在 1-2kHz",
+      "metric": "f_U2",
+      "target": "1-2kHz",
+      "verify_by": "simulation"
+    }
+  ],
+  "missing": []
+}

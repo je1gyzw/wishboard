@@ -1,0 +1,635 @@
+{
+  "project": "practice-555",
+  "board_mm": [
+    40.0,
+    30.0
+  ],
+  "components": [
+    {
+      "ref": "J1",
+      "part": "USB-C-16P",
+      "footprint": "USB-C-SMD-16P",
+      "lcsc": null,
+      "value": "Type-C 母座",
+      "note": null
+    },
+    {
+      "ref": "J2",
+      "part": "BAT-CONN-2P",
+      "footprint": "PH2.0-2P",
+      "lcsc": null,
+      "value": "锂电池接口",
+      "note": null
+    },
+    {
+      "ref": "SW1",
+      "part": "SW-SPDT",
+      "footprint": "SW-SPDT-SMD",
+      "lcsc": null,
+      "value": "电源开关",
+      "note": null
+    },
+    {
+      "ref": "U1",
+      "part": "TLC555",
+      "footprint": "SOP-8",
+      "lcsc": null,
+      "value": "低功耗 CMOS 555（慢速振荡）",
+      "note": null
+    },
+    {
+      "ref": "U2",
+      "part": "TLC555",
+      "footprint": "SOP-8",
+      "lcsc": null,
+      "value": "低功耗 CMOS 555（PWM 驱动）",
+      "note": null
+    },
+    {
+      "ref": "U3",
+      "part": "TP4056",
+      "footprint": "SOP-8-EP",
+      "lcsc": null,
+      "value": "单节锂电线性充电",
+      "note": null
+    },
+    {
+      "ref": "R1",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100k",
+      "note": null
+    },
+    {
+      "ref": "R2",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100k",
+      "note": null
+    },
+    {
+      "ref": "R3",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": null
+    },
+    {
+      "ref": "R5",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": null
+    },
+    {
+      "ref": "R6",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": null
+    },
+    {
+      "ref": "R7",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "220R",
+      "note": null
+    },
+    {
+      "ref": "R8",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1.2k",
+      "note": null
+    },
+    {
+      "ref": "R9",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": null
+    },
+    {
+      "ref": "R10",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": null
+    },
+    {
+      "ref": "R11",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": null
+    },
+    {
+      "ref": "R12",
+      "part": "RES",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": null
+    },
+    {
+      "ref": "C1",
+      "part": "CAP",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C2",
+      "part": "CAP",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C3",
+      "part": "CAP",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": null
+    },
+    {
+      "ref": "C4",
+      "part": "CAP",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C5",
+      "part": "CAP",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": null
+    },
+    {
+      "ref": "C6",
+      "part": "CAP",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C7",
+      "part": "CAP",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": null
+    },
+    {
+      "ref": "D1",
+      "part": "LED",
+      "footprint": "LED0805",
+      "lcsc": null,
+      "value": "呼吸灯（暖白）",
+      "note": null
+    },
+    {
+      "ref": "D2",
+      "part": "LED",
+      "footprint": "LED0805",
+      "lcsc": null,
+      "value": "充电指示（红）",
+      "note": null
+    },
+    {
+      "ref": "D3",
+      "part": "LED",
+      "footprint": "LED0805",
+      "lcsc": null,
+      "value": "充满指示（绿）",
+      "note": null
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "VBUS"
+        },
+        {
+          "ref": "U3",
+          "pin": "4"
+        },
+        {
+          "ref": "U3",
+          "pin": "8"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        },
+        {
+          "ref": "C5",
+          "pin": "1"
+        },
+        {
+          "ref": "R11",
+          "pin": "1"
+        },
+        {
+          "ref": "R12",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "GND",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "GND"
+        },
+        {
+          "ref": "J2",
+          "pin": "2"
+        },
+        {
+          "ref": "U3",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "3"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        },
+        {
+          "ref": "C5",
+          "pin": "2"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "2"
+        },
+        {
+          "ref": "R8",
+          "pin": "2"
+        },
+        {
+          "ref": "R9",
+          "pin": "2"
+        },
+        {
+          "ref": "R10",
+          "pin": "2"
+        }
+      ],
+      "kind": "ground"
+    },
+    {
+      "name": "CC1_SINK",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "CC1"
+        },
+        {
+          "ref": "R9",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CC2_SINK",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "CC2"
+        },
+        {
+          "ref": "R10",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "BAT_P",
+      "endpoints": [
+        {
+          "ref": "J2",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "5"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        },
+        {
+          "ref": "SW1",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "VCC",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "4"
+        },
+        {
+          "ref": "U1",
+          "pin": "8"
+        },
+        {
+          "ref": "U2",
+          "pin": "4"
+        },
+        {
+          "ref": "U2",
+          "pin": "8"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        },
+        {
+          "ref": "R5",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "PROG",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "2"
+        },
+        {
+          "ref": "R8",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CHRG_LED",
+      "endpoints": [
+        {
+          "ref": "R11",
+          "pin": "2"
+        },
+        {
+          "ref": "D2",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CHRG",
+      "endpoints": [
+        {
+          "ref": "D2",
+          "pin": "2"
+        },
+        {
+          "ref": "U3",
+          "pin": "7"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "STDBY_LED",
+      "endpoints": [
+        {
+          "ref": "R12",
+          "pin": "2"
+        },
+        {
+          "ref": "D3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "STDBY",
+      "endpoints": [
+        {
+          "ref": "D3",
+          "pin": "2"
+        },
+        {
+          "ref": "U3",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "U1_DISCH",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "7"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "U1_TIMING",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "6"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "U1_CONT",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "C7",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "U1_OUT",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "3"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "RAMP",
+      "endpoints": [
+        {
+          "ref": "R3",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "U2",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "U2_DISCH",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "7"
+        },
+        {
+          "ref": "R5",
+          "pin": "2"
+        },
+        {
+          "ref": "R6",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "U2_TIMING",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "2"
+        },
+        {
+          "ref": "U2",
+          "pin": "6"
+        },
+        {
+          "ref": "R6",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "U2_OUT",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "3"
+        },
+        {
+          "ref": "R7",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "LED_A",
+      "endpoints": [
+        {
+          "ref": "R7",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    }
+  ]
+}
