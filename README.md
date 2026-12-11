@@ -60,6 +60,21 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 实测：练习板 82 端点，正常回读 82/82；把 R1 挪开 80 mil 制造断连后，命令补了 2 个引脚；
 放回原位再跑，补连 0、仍 82/82（幂等）。
 
+### MCP 服务（给外部 Agent 用）
+
+```powershell
+.\\.venv\\Scripts\\wishboard.exe mcp      # stdio 方式启动
+```
+
+在 MCP 宿主里配置：
+
+```json
+{"mcpServers": {"wishboard": {"command": "E:\\\\项目二\\\\.venv\\\\Scripts\\\\wishboard.exe", "args": ["mcp"]}}}
+```
+
+暴露 4 个工具：`wishboard_doctor` / `wishboard_schematic` / `wishboard_pcb` / `wishboard_openapi`。
+工具失败不抛给宿主，而是回 `isError: true` 加原因文本。
+
 ## 目录
 
 ```

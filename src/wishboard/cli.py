@@ -168,6 +168,14 @@ def openapi(
         raise typer.Exit(code=1)
 
 
+@app.command()
+def mcp() -> None:
+    """以 stdio 方式启动 MCP 服务端（供外部 Agent 调用）。"""
+    from .mcp_server import serve
+
+    raise typer.Exit(code=serve())
+
+
 def _project_dir_from_case(case: Path) -> Path | None:
     """案例目录下的 eda.json 记录 .eprj3 路径，据此推出工程目录。"""
     config = case / "eda.json"
