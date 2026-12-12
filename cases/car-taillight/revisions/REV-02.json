@@ -1,0 +1,45 @@
+{
+  "id": "REV-02",
+  "reason": "便于测整板电流/外接取电：加一只 2P 排针，J2.1 接 VCC、J2.2 接 GND，串电流表即可测总电流。",
+  "add": [
+    {
+      "ref": "J2",
+      "part": "PH2.0-2P",
+      "footprint": "CONN-TH_2P-P2.00",
+      "lcsc": null,
+      "value": "取电/测流排针",
+      "note": "与 J1 同型号，便于配套线材"
+    }
+  ],
+  "nets": {
+    "extend": {
+      "VCC": [
+        {
+          "ref": "J2",
+          "pin": "1"
+        }
+      ],
+      "GND": [
+        {
+          "ref": "J2",
+          "pin": "2"
+        }
+      ]
+    }
+  },
+  "locked": {
+    "refs": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "DS1"
+    ],
+    "nets": [],
+    "board_mm": true
+  }
+}

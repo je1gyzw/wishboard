@@ -388,6 +388,14 @@
       "lcsc": null,
       "value": "1k",
       "note": "模式开关下拉（LS 输入 IIL 0.4mA，1k 保证 0.4V 以下）"
+    },
+    {
+      "ref": "J2",
+      "part": "PH2.0-2P",
+      "footprint": "CONN-TH_2P-P2.00",
+      "lcsc": null,
+      "value": "取电/测流排针",
+      "note": "与 J1 同型号，便于配套线材"
     }
   ],
   "nets": [
@@ -531,6 +539,10 @@
         {
           "ref": "C4",
           "pin": "1"
+        },
+        {
+          "ref": "J2",
+          "pin": "1"
         }
       ],
       "kind": "power"
@@ -672,6 +684,10 @@
         },
         {
           "ref": "R20",
+          "pin": "2"
+        },
+        {
+          "ref": "J2",
           "pin": "2"
         }
       ],

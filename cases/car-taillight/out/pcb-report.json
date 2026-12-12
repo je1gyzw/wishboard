@@ -8,9 +8,9 @@
   "grid": {
     "used": false,
     "cols": 1,
-    "rows": 48,
+    "rows": 49,
     "cellW": 3757,
-    "cellH": 58
+    "cellH": 57
   },
   "justified": {
     "rows": 5,
@@ -20,10 +20,10 @@
     100.0,
     75.0
   ],
-  "components": 48,
-  "utilizationPct": 22.4,
-  "tracks": 852,
-  "vias": 185,
+  "components": 49,
+  "utilizationPct": 22.8,
+  "tracks": 810,
+  "vias": 158,
   "ratlines": 0,
   "routeState": "completed",
   "drc": 0,
@@ -31,19 +31,19 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 63205
+      "size": 62548
     },
     "BOM.csv": {
       "saved": true,
-      "size": 5478
+      "size": 5658
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 16630
+      "size": 16962
     },
     "Netlist.net": {
       "saved": true,
-      "size": 95610
+      "size": 97147
     }
   },
   "stages": [

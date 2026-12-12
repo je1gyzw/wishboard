@@ -5,11 +5,16 @@
 1. 改版写成一份声明式的修订文件（`revisions/REV-xx.json`），可 diff、可回放；
 2. `locked` 里列出的约束（位号的型号/参数、网络的端点集合、板框）一旦被改动就**整体拒绝**，
    不做"部分应用"；
-3. 应用前先算影响：哪些网络受影响、哪些指标必须重新验证、BOM 与板框怎么变；
+3. 应用前先算影响：哪些网络受影响、哪些指标必须重新验证；
 4. 只有显式 `--write` 才落盘，且先备份旧 `ir.json`。
 
-v1 支持的变更：改参数（Value）、换料号（replace）、改板框。增删器件需要同时改网络，
-留给 v2（见 docs/plans/DEV-PLAN-V2.md）。
+支持两类变更（v1 + v2）：
+
+- **器件**：改参数（Value）、换料号（replace）、增加器件、删除器件；
+- **连接**：新增网络、给网络加/减端点、整条删除网络；板框改尺寸。
+
+删器件会自动把它的端点从各网络里摘掉；如果摘完某条网只剩 1 个端点，
+会让自检失败——这时要求显式 `nets.drop` 或 `nets.extend`，不替你猜。
 """
 
 from __future__ import annotations
@@ -21,7 +26,27 @@ from pathlib import Path
 from pydantic import BaseModel, Field, field_validator
 
 from .eda import run_invoke
-from .ir import IR
+from .ir import Component, IR
+
+
+class EndpointPatch(BaseModel):
+    ref: str
+    pin: str
+
+
+class NewNet(BaseModel):
+    name: str
+    kind: str = "signal"
+    endpoints: list[EndpointPatch] = Field(default_factory=list)
+
+
+class NetOps(BaseModel):
+    """网络操作。add=新网络；extend=加端点；trim=减端点；drop=整条删除。"""
+
+    add: list[NewNet] = Field(default_factory=list)
+    extend: dict[str, list[EndpointPatch]] = Field(default_factory=dict)
+    trim: dict[str, list[EndpointPatch]] = Field(default_factory=dict)
+    drop: list[str] = Field(default_factory=list)
 
 
 class Locked(BaseModel):
@@ -45,6 +70,9 @@ class Revision(BaseModel):
     reason: str
     values: dict[str, str] = Field(default_factory=dict)
     parts: dict[str, PartChange] = Field(default_factory=dict)
+    add: list[Component] = Field(default_factory=list)
+    remove: list[str] = Field(default_factory=list)
+    nets: NetOps = Field(default_factory=NetOps)
     board_mm: tuple[float, float] | None = None
     locked: Locked = Field(default_factory=Locked)
 
@@ -76,6 +104,8 @@ class Impact:
     reason: str
     values: list[dict] = field(default_factory=list)
     parts: list[dict] = field(default_factory=list)
+    added: list[dict] = field(default_factory=list)
+    removed: list[dict] = field(default_factory=list)
     board: dict | None = None
     locked_violations: list[str] = field(default_factory=list)
     needs_reverify: list[str] = field(default_factory=list)
@@ -93,6 +123,8 @@ class Impact:
             "reason": self.reason,
             "valuesChanged": self.values,
             "partsChanged": self.parts,
+            "componentsAdded": self.added,
+            "componentsRemoved": self.removed,
             "board": self.board,
             "netsChanged": self.nets_changed,
             "lockedViolations": self.locked_violations,
@@ -114,11 +146,14 @@ def _endpoints(ir: IR) -> dict[str, set[tuple[str, str]]]:
 def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
     """把修订应用到内存里的 IR，返回 (新 IR, 影响报告)。不落盘。"""
     data = ir.model_dump()
-    components = {c["ref"]: c for c in data["components"]}
+    components: dict[str, dict] = {c["ref"]: c for c in data["components"]}
+    nets_by_name: dict[str, dict] = {n["name"]: n for n in data["nets"]}
     impact = Impact(id=rev.id, reason=rev.reason, stats_before=ir.stats())
     nets_before = _endpoints(ir)
-
     locked_refs = set(rev.locked.refs)
+    locked_nets = set(rev.locked.nets)
+
+    # 1) 改参数
     for ref, value in rev.values.items():
         if ref not in components:
             raise RevisionError(f"改参数失败：IR 里没有器件 {ref}")
@@ -129,6 +164,7 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
         components[ref]["value"] = value
         impact.values.append({"ref": ref, "from": old, "to": value})
 
+    # 2) 换料号
     for ref, change in rev.parts.items():
         if ref not in components:
             raise RevisionError(f"换料号失败：IR 里没有器件 {ref}")
@@ -141,6 +177,83 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
             components[ref]["footprint"] = change.footprint
         impact.parts.append({"ref": ref, "from": old_part, "to": change.name})
 
+    # 3) 删器件：先把它的端点从所有网络里摘掉
+    for ref in rev.remove:
+        if ref not in components:
+            raise RevisionError(f"删器件失败：IR 里没有器件 {ref}")
+        if ref in locked_refs:
+            impact.locked_violations.append(f"{ref} 在 locked.refs 里，不允许删除")
+            continue
+        dropped = components.pop(ref)
+        impact.removed.append(
+            {"ref": ref, "part": dropped["part"], "value": dropped.get("value") or ""}
+        )
+        for net in data["nets"]:
+            net["endpoints"] = [e for e in net["endpoints"] if e["ref"] != ref]
+
+    # 4) 增器件
+    for comp in rev.add:
+        if comp.ref in components:
+            raise RevisionError(f"增器件失败：位号 {comp.ref} 已存在")
+        components[comp.ref] = comp.model_dump()
+        impact.added.append(
+            {"ref": comp.ref, "part": comp.part, "footprint": comp.footprint, "value": comp.value or ""}
+        )
+
+    # 5) 网络操作
+
+    for name, items in rev.nets.trim.items():
+        net = nets_by_name.get(name)
+        if net is None:
+            raise RevisionError(f"减端点失败：IR 里没有网络 {name}")
+        if name in locked_nets:
+            impact.locked_violations.append(f"网络 {name} 被锁定，不允许减端点")
+            continue
+        have = {(e["ref"], e["pin"]) for e in net["endpoints"]}
+        for item in items:
+            if (item.ref, item.pin) not in have:
+                raise RevisionError(f"减端点失败：{name} 里没有 {item.ref}.{item.pin}")
+        cut = {(item.ref, item.pin) for item in items}
+        net["endpoints"] = [e for e in net["endpoints"] if (e["ref"], e["pin"]) not in cut]
+
+    for name, items in rev.nets.extend.items():
+        net = nets_by_name.get(name)
+        if net is None:
+            raise RevisionError(f"加端点失败：IR 里没有网络 {name}")
+        if name in locked_nets:
+            impact.locked_violations.append(f"网络 {name} 被锁定，不允许加端点")
+            continue
+        have = {(e["ref"], e["pin"]) for e in net["endpoints"]}
+        for item in items:
+            if (item.ref, item.pin) in have:
+                continue
+            if item.ref not in components:
+                raise RevisionError(f"加端点失败：{name} 引用了不存在的器件 {item.ref}")
+            net["endpoints"].append({"ref": item.ref, "pin": item.pin})
+
+    for new_net in rev.nets.add:
+        if new_net.name in nets_by_name:
+            raise RevisionError(f"加网络失败：网络名 {new_net.name} 已存在")
+        created = {
+            "name": new_net.name,
+            "kind": new_net.kind,
+            "endpoints": [e.model_dump() for e in new_net.endpoints],
+        }
+        data["nets"].append(created)
+        nets_by_name[new_net.name] = created
+
+    # 整条删网络放在最后：先让 trim/extend 有机会把端点调整好，再判断这条网该不该留
+    for name in rev.nets.drop:
+        if name not in nets_by_name:
+            raise RevisionError(f"删网络失败：IR 里没有网络 {name}")
+        if name in locked_nets:
+            impact.locked_violations.append(f"网络 {name} 被锁定，不允许整条删除")
+            continue
+        data["nets"].remove(nets_by_name.pop(name))
+
+    data["components"] = list(components.values())
+
+    # 6) 板框
     if rev.board_mm and tuple(rev.board_mm) != tuple(ir.board_mm):
         if rev.locked.board_mm:
             impact.locked_violations.append(
@@ -152,9 +265,9 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
 
     new_ir = IR.model_validate(data)
 
-    # 锁网络：端点集合变了就拒绝
+    # 7) 锁网络：端点集合变了就拒绝
     nets_after = _endpoints(new_ir)
-    for name in rev.locked.nets:
+    for name in locked_nets:
         if name not in nets_before:
             raise RevisionError(f"locked.nets 里的 {name} 在原 IR 里不存在")
         if nets_before[name] != nets_after.get(name, set()):
@@ -168,40 +281,114 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
 
     issues = new_ir.check()
     if issues:
-        raise RevisionError("改版后的 IR 自检不通过：\n" + "\n".join(f"  - {i}" for i in issues))
+        lines = []
+        for issue in issues:
+            line = str(issue)
+            if issue.code == "NET_ARITY":
+                line += "（删器件后剩下的单端点网络，请用 nets.drop 删掉或用 nets.extend 补端点）"
+            lines.append(f"  - {line}")
+        raise RevisionError("改版后的 IR 自检不通过：\n" + "\n".join(lines))
 
     impact.stats_after = new_ir.stats()
     if impact.values or impact.parts:
         impact.needs_reverify.append("BOM：参数/型号变了，必须重新导出并核对")
+    if impact.added or impact.removed:
+        impact.needs_reverify.append("原理图与 PCB：器件增减了，必须重新落连接、重排重布")
     if impact.board:
         impact.needs_reverify.append("PCB：板框变了，必须重新布局、布线并跑 DRC")
     if impact.nets_changed:
         impact.needs_reverify.append("原理图：网络变了，必须重新逐引脚核对")
     if not impact.needs_reverify:
-        impact.needs_reverify.append("无：本次改版没有改动参数/型号/板框/网络")
+        impact.needs_reverify.append("无：本次改版没有改动参数/型号/器件/板框/网络")
     return new_ir, impact
+
+
+def stale_pins(old_ir: IR, new_ir: IR) -> list[dict]:
+    """器件还在、但原来有网络现在没了的引脚——这些位置上的旧网标要摘掉。"""
+    before = {(e.ref, e.pin) for net in old_ir.nets for e in net.endpoints}
+    after = {(e.ref, e.pin) for net in new_ir.nets for e in net.endpoints}
+    alive = {c.ref for c in new_ir.components}
+    return [{"ref": ref, "pin": pin} for ref, pin in sorted(before - after) if ref in alive]
 
 
 SYNC_JS = """
 const ITEMS = __ITEMS__;
 const RESERVED = ['Symbol','SymbolName','Device','DeviceName','Devices','Footprint','FootprintName','Footprints','Unique ID'];
-const out = { done: [], failed: [] };
+const out = { done: [], failed: [], labelsRemoved: 0 };
+const SYS = await eda.lib_LibrariesList.getSystemLibraryUuid();
+
+const compOf = async function (ref) {
+  const g = await eda.sch_SourcePrimitiveComponent.get({ ...ID, designator: ref });
+  return g.ok ? g.value : null;
+};
+
+// 摘掉某个引脚上的网标：取离该引脚最近的那一个，避免误摘相邻引脚的标签
+const dropLabelOnPin = async function (ref, pinNumber) {
+  const comp = await compOf(ref);
+  if (!comp) return false;
+  const geo = await eda.sch_SourcePin.getGeometry({ ...ID, primitiveId: comp.primitiveId });
+  if (!geo.ok) return false;
+  const pin = (geo.value || []).find(function (p) { return String(p.pinNumber) === String(pinNumber); });
+  if (!pin) return false;
+  const labels = await eda.sch_Document.getElementsInRegion({
+    ...ID,
+    region: { minX: pin.x - 45, minY: pin.y - 45, maxX: pin.x + 45, maxY: pin.y + 45 },
+    types: ['NetLabel'],
+  });
+  if (!labels.ok) return false;
+  var best = null, bestD = Infinity, tie = false;
+  for (const lab of labels.value) {
+    if (!lab.net) continue;
+    const d = Math.hypot(lab.x - pin.x, lab.y - pin.y);
+    if (d < bestD - 0.001) { best = lab; bestD = d; tie = false; }
+    else if (Math.abs(d - bestD) <= 0.001) { tie = true; }
+  }
+  if (!best || tie) return false;
+  const r = await eda.sch_SourcePrimitiveAttribute.removeNetLabel({ ...ID, primitiveId: best.primitiveId });
+  if (r.ok) out.labelsRemoved += 1;
+  return r.ok;
+};
+
 for (const item of ITEMS) {
   try {
-    const g = await eda.sch_SourcePrimitiveComponent.get({ ...ID, designator: item.ref });
-    if (!g.ok) { out.failed.push({ ref: item.ref, err: 'GET_' + (g.error && g.error.code) }); continue; }
+    if (item.kind === 'unlabel') {
+      const ok = await dropLabelOnPin(item.ref, item.pin);
+      out.done.push({ ref: item.ref, kind: 'unlabel', pin: item.pin, ok: ok });
+      continue;
+    }
+    if (item.kind === 'remove') {
+      const comp = await compOf(item.ref);
+      if (!comp) { out.failed.push({ ref: item.ref, err: 'NOT_FOUND' }); continue; }
+      const r = await eda.sch_SourcePrimitiveComponent.remove({ ...ID, primitiveId: comp.primitiveId });
+      if (r.ok) out.done.push({ ref: item.ref, kind: 'remove' });
+      else out.failed.push({ ref: item.ref, err: 'REMOVE_' + (r.error && r.error.code) });
+      continue;
+    }
+    if (item.kind === 'add') {
+      const props = {};
+      if (item.value) props.Value = String(item.value);
+      const r = await eda.sch_SourcePrimitiveComponent.add({
+        ...ID, libraryUuid: item.libraryUuid || SYS, name: item.name || item.ref,
+        x: item.x, y: item.y, designator: item.ref, properties: props,
+      });
+      if (r.ok) out.done.push({ ref: item.ref, kind: 'add', device: item.name });
+      else out.failed.push({ ref: item.ref, err: 'ADD_' + (r.error && r.error.code) });
+      continue;
+    }
+    const comp = await compOf(item.ref);
+    if (!comp) { out.failed.push({ ref: item.ref, err: 'NOT_FOUND' }); continue; }
     if (item.kind === 'part') {
       const r = await eda.sch_SourcePrimitiveComponent.replace({
-        ...ID, primitiveId: g.value.primitiveId, libraryUuid: item.libraryUuid, name: item.name,
+        ...ID, primitiveId: comp.primitiveId, libraryUuid: item.libraryUuid, name: item.name,
       });
       if (r.ok) out.done.push({ ref: item.ref, kind: 'part', to: item.name });
       else out.failed.push({ ref: item.ref, err: 'REPLACE_' + (r.error && r.error.code) });
       continue;
     }
-    const props = Object.assign({}, (g.value && g.value.properties) || {});
+    const props = Object.assign({}, (comp && comp.properties) || {});
     for (const key of RESERVED) delete props[key];
     props['Value'] = item.value;
-    const r = await eda.sch_SourcePrimitiveComponent.update({ ...ID, primitiveId: g.value.primitiveId, properties: props });
+    const r = await eda.sch_SourcePrimitiveComponent.update({ ...ID, primitiveId: comp.primitiveId, properties: props });
     if (r.ok) out.done.push({ ref: item.ref, kind: 'value', to: item.value });
     else out.failed.push({ ref: item.ref, err: 'UPDATE_' + (r.error && r.error.code) });
   } catch (e) {
@@ -216,19 +403,7 @@ return out;
 """
 
 
-def sync_to_eda(ir: IR, rev: Revision, session: str, *, timeout_ms: int = 300_000) -> dict:
-    """把改参数/换料号写回已打开的工程（板框由 `pcb --board` 生效）。"""
-    items: list[dict] = [{"ref": ref, "kind": "value", "value": value} for ref, value in rev.values.items()]
-    for ref, change in rev.parts.items():
-        if not change.library_uuid:
-            raise RevisionError(f"{ref} 换料号需要 library_uuid，否则无法指定目标库")
-        items.append(
-            {"ref": ref, "kind": "part", "name": change.name, "libraryUuid": change.library_uuid}
-        )
-    if not items:
-        return {"done": [], "failed": [], "persist": "skip"}
-
-    identity_js = """
+IDENTITY_JS = """
 var info = null;
 for (var i = 0; i < 20; i++) {
   info = await eda.dmt_Project.getCurrentProjectInfo();
@@ -242,12 +417,85 @@ for (var j = 0; j < 20; j++) {
   if (schs.length && pages.length) break;
   await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('s' + Math.random(), 1000, r); });
 }
+const ID = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };
 """
-    code = (
-        identity_js
-        + "const ID = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };\n"
-        + SYNC_JS.replace("__ITEMS__", json.dumps(items, ensure_ascii=False))
-    )
+
+
+def _resolve_added(case: Path, rev: Revision, session: str | None) -> dict[str, dict]:
+    """新增器件要落到库器件：先查 devices.json，没有再按器件名检索。"""
+    resolved: dict[str, dict] = {}
+    devices_path = case / "devices.json"
+    if devices_path.exists():
+        payload = json.loads(devices_path.read_text(encoding="utf-8"))
+        for item in payload.get("devices") or []:
+            if item.get("device"):
+                resolved[item["ref"]] = {
+                    "device": item["device"],
+                    "libraryUuid": item.get("libraryUuid") or "",
+                }
+    missing = [comp for comp in rev.add if comp.ref not in resolved]
+    if not missing:
+        return resolved
+
+    from .library import search_batch
+    from .mapping import best_match
+
+    found = search_batch(sorted({comp.part for comp in missing}), session, limit=5) or {}
+    for comp in missing:
+        rows = found.get(comp.part)
+        if not isinstance(rows, list):
+            rows = []
+        best = best_match(comp.part, rows)
+        if best.device:
+            resolved[comp.ref] = {"device": best.device, "libraryUuid": best.library_uuid or ""}
+    return resolved
+
+
+def sync_to_eda(
+    rev: Revision,
+    session: str,
+    *,
+    case: Path | None = None,
+    stale: list[dict] | None = None,
+    timeout_ms: int = 300_000,
+) -> dict:
+    """把改参数/换料号/增删器件/摘旧网标写回已打开的工程（板框由 pcb --board 生效）。
+
+    顺序有讲究：先摘旧网标，再删器件，最后加器件与改属性——反过来会在删掉的器件上找标签。
+    """
+    items: list[dict] = []
+    for item in stale or []:
+        items.append({"ref": item["ref"], "pin": item["pin"], "kind": "unlabel"})
+    for ref in rev.remove:
+        items.append({"ref": ref, "kind": "remove"})
+
+    added = _resolve_added(case, rev, session) if (rev.add and case) else {}
+    for index, comp in enumerate(rev.add):
+        target = added.get(comp.ref)
+        if not target:
+            items.append(
+                {"ref": comp.ref, "kind": "add", "name": comp.part, "libraryUuid": "", "value": comp.value}
+            )
+            continue
+        items.append({
+            "ref": comp.ref,
+            "kind": "add",
+            "name": target["device"],
+            "libraryUuid": target.get("libraryUuid") or "",
+            "value": comp.value,
+            "x": 200 + index * 220,
+            "y": 1000,
+        })
+    for ref, change in rev.parts.items():
+        if not change.library_uuid:
+            raise RevisionError(f"{ref} 换料号需要 library_uuid，否则无法指定目标库")
+        items.append({"ref": ref, "kind": "part", "name": change.name, "libraryUuid": change.library_uuid})
+    for ref, value in rev.values.items():
+        items.append({"ref": ref, "kind": "value", "value": value})
+    if not items:
+        return {"done": [], "failed": [], "persist": "skip"}
+
+    code = IDENTITY_JS + SYNC_JS.replace("__ITEMS__", json.dumps(items, ensure_ascii=False))
     return run_invoke(session, code, timeout_ms=timeout_ms) or {}
 
 
@@ -267,7 +515,7 @@ def run(
 
     sync = None
     if impact.ok and session:
-        sync = sync_to_eda(new_ir, rev, session)
+        sync = sync_to_eda(rev, session, case=case, stale=stale_pins(ir, new_ir))
 
     if impact.ok and write:
         backup_dir = case / "revisions"

@@ -1,54 +1,44 @@
 {
-  "revision": "REV-01",
-  "reason": "尾灯偏暗：470Ω 时单灯 6.4mA，改为 390Ω 得 7.7mA（仍在 74LS08 的 IOL 8mA 以内）；同时外壳限高，板框 100×80 收到 100×75。",
-  "valuesChanged": [
+  "revision": "REV-02",
+  "reason": "便于测整板电流/外接取电：加一只 2P 排针，J2.1 接 VCC、J2.2 接 GND，串电流表即可测总电流。",
+  "valuesChanged": [],
+  "partsChanged": [],
+  "componentsAdded": [
     {
-      "ref": "R1",
-      "from": "470R",
-      "to": "390R"
-    },
-    {
-      "ref": "R2",
-      "from": "470R",
-      "to": "390R"
-    },
-    {
-      "ref": "R3",
-      "from": "470R",
-      "to": "390R"
-    },
-    {
-      "ref": "R4",
-      "from": "470R",
-      "to": "390R"
-    },
-    {
-      "ref": "R5",
-      "from": "470R",
-      "to": "390R"
-    },
-    {
-      "ref": "R6",
-      "from": "470R",
-      "to": "390R"
+      "ref": "J2",
+      "part": "PH2.0-2P",
+      "footprint": "CONN-TH_2P-P2.00",
+      "value": "取电/测流排针"
     }
   ],
-  "partsChanged": [],
-  "board": {
-    "from": [
-      100.0,
-      80.0
-    ],
-    "to": [
-      100.0,
-      75.0
-    ]
-  },
-  "netsChanged": [],
+  "componentsRemoved": [],
+  "board": null,
+  "netsChanged": [
+    {
+      "net": "GND",
+      "added": [
+        [
+          "J2",
+          "2"
+        ]
+      ],
+      "removed": []
+    },
+    {
+      "net": "VCC",
+      "added": [
+        [
+          "J2",
+          "1"
+        ]
+      ],
+      "removed": []
+    }
+  ],
   "lockedViolations": [],
   "needsReverify": [
-    "BOM：参数/型号变了，必须重新导出并核对",
-    "PCB：板框变了，必须重新布局、布线并跑 DRC"
+    "原理图与 PCB：器件增减了，必须重新落连接、重排重布",
+    "原理图：网络变了，必须重新逐引脚核对"
   ],
   "statsBefore": {
     "components": 48,
@@ -57,47 +47,23 @@
     "power_nets": 3
   },
   "statsAfter": {
-    "components": 48,
+    "components": 49,
     "nets": 73,
-    "endpoints": 208,
+    "endpoints": 210,
     "power_nets": 3
   },
   "pass": true,
+  "written": true,
   "edaSync": {
     "done": [
       {
-        "ref": "R1",
-        "kind": "value",
-        "to": "390R"
-      },
-      {
-        "ref": "R2",
-        "kind": "value",
-        "to": "390R"
-      },
-      {
-        "ref": "R3",
-        "kind": "value",
-        "to": "390R"
-      },
-      {
-        "ref": "R4",
-        "kind": "value",
-        "to": "390R"
-      },
-      {
-        "ref": "R5",
-        "kind": "value",
-        "to": "390R"
-      },
-      {
-        "ref": "R6",
-        "kind": "value",
-        "to": "390R"
+        "ref": "J2",
+        "kind": "add",
+        "device": "PH2.0-2P"
       }
     ],
     "failed": [],
+    "labelsRemoved": 0,
     "persist": "ready"
-  },
-  "written": true
+  }
 }

@@ -3177,6 +3177,57 @@
         }
       },
       "altLibs": {}
+    },
+    "gge49": {
+      "props": {
+        "Footprint": "30ffbcf997f2d502",
+        "Designator": "J2",
+        "LCSC Part Name": "PH2.0-2P",
+        "Supplier Part": "C9900095162",
+        "Manufacturer": "",
+        "Manufacturer Part": "PH2.0-2P",
+        "Supplier Footprint": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "d36e580ea2964da0aea981f13f36722f",
+        "3D Model Title": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ",
+        "3D Model Transform": "236.22,185.4327,0,0,0,0,-0.591,-22.244,-137.795",
+        "Name": "PH2.0-2P",
+        "Description": "",
+        "Unique ID": "gge49",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I50",
+        "Value": "取电/测流排针",
+        "DeviceName": "PH2.0-2P",
+        "FootprintName": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ",
+        "Device": "0284e8871b9fed6d",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
     }
   },
   "designRule": {

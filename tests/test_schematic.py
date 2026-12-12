@@ -10,6 +10,22 @@ from wishboard.ir import IR
 CASE = Path(__file__).resolve().parents[1] / "cases" / "practice-555"
 
 
+@pytest.fixture
+def isolated_case(tmp_path: Path) -> Path:
+    """把案例的 ir.json 复制到临时目录。
+
+    run() 会把报告写进 <case>/out/schematic-report.json，直接传真实案例目录会把仓库里
+    已实测的报告覆盖成测试的合成数据（曾经就这么把 82/82 刷成了 81/82）。
+    """
+    target = tmp_path / "case"
+    (target / "out").mkdir(parents=True)
+    for name in ("ir.json", "eda.json"):
+        source = CASE / name
+        if source.exists():
+            (target / name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    return target
+
+
 def netlist_json(actual: dict, refs_override: dict | None = None) -> str:
     """把 (ref, pin) -> net 的表拼成 EDA 网表结构。"""
     comps: dict[str, dict] = {}
@@ -61,7 +77,7 @@ def test_diff_detects_wrong_and_bad_noconnect() -> None:
     assert result["pass"] is False
 
 
-def test_run_places_only_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_places_only_missing(isolated_case: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     expected, _nc = sch.load_expected(CASE)
     missing_key = sorted(expected)[0]
     state = {"round": 0, "placed_plan": None}
@@ -82,14 +98,14 @@ def test_run_places_only_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         raise AssertionError("未预期的 invoke")
 
     monkeypatch.setattr(sch, "run_invoke", fake_invoke)
-    report = sch.run(CASE, "session-x", project_dir=tmp_path)
+    report = sch.run(isolated_case, "session-x", project_dir=tmp_path)
     assert report["placed"] == 1
     assert state["placed_plan"][0]["ref"] == missing_key[0]
     assert state["placed_plan"][0]["pin"] == missing_key[1]
     assert report["pass"] is True
 
 
-def test_run_verify_only_skips_placing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_verify_only_skips_placing(isolated_case: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     expected, _nc = sch.load_expected(CASE)
     calls = []
 
@@ -102,7 +118,7 @@ def test_run_verify_only_skips_placing(tmp_path: Path, monkeypatch: pytest.Monke
         return {"projectId": "pid", "schematic": "Schematic1", "page": "P1", "saved": True, "file": name}
 
     monkeypatch.setattr(sch, "run_invoke", fake_invoke)
-    report = sch.run(CASE, "session-x", project_dir=tmp_path, verify_only=True)
+    report = sch.run(isolated_case, "session-x", project_dir=tmp_path, verify_only=True)
     assert all("addNetLabel" not in c for c in calls)
     assert report["placed"] == 0
     assert report["pass"] is False

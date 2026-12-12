@@ -2,7 +2,16 @@ import pytest
 from pydantic import ValidationError
 
 from wishboard.ir import Component, Endpoint, IR, Net
-from wishboard.revise import Locked, PartChange, Revision, RevisionError, apply_revision
+from wishboard.revise import (
+    EndpointPatch,
+    Locked,
+    NetOps,
+    NewNet,
+    PartChange,
+    Revision,
+    RevisionError,
+    apply_revision,
+)
 
 
 def make_ir() -> IR:
@@ -108,7 +117,7 @@ def test_locked_net_must_exist() -> None:
 
 def test_no_change_reports_nothing_to_verify() -> None:
     _, impact = apply_revision(make_ir(), Revision(id="REV-09", reason="空改版"))
-    assert impact.needs_reverify == ["无：本次改版没有改动参数/型号/板框/网络"]
+    assert impact.needs_reverify == ["无：本次改版没有改动参数/型号/器件/板框/网络"]
 
 
 def test_revision_id_is_required() -> None:
@@ -116,22 +125,30 @@ def test_revision_id_is_required() -> None:
         Revision(id="   ", reason="x")
 
 
-def test_car_taillight_rev01_reproduces_current_ir() -> None:
-    """案例里的 REV-01 可重放：对改版前备份应用修订，应当得到当前 ir.json。"""
+def test_car_taillight_revision_chain_replays_to_current_ir() -> None:
+    """案例的修订链可重放：REV-01 → REV-02 逐步应用，应当得到当前 ir.json。"""
     from pathlib import Path
 
     from wishboard.ir import IR
     from wishboard.revise import load_revision
 
     case = Path(__file__).resolve().parents[1] / "cases" / "car-taillight"
-    before_path = case / "revisions" / "REV-01-ir-before.json"
-    if not before_path.exists():
+    before1 = case / "revisions" / "REV-01-ir-before.json"
+    if not before1.exists():
         pytest.skip("案例改版备份不存在")
 
-    before = IR.load(before_path)
-    current = IR.load(case / "ir.json")
-    after, impact = apply_revision(before, load_revision(case / "revisions" / "REV-01.json"))
+    ir = IR.load(before1)
+    for name in ("REV-01", "REV-02"):
+        ir, impact = apply_revision(ir, load_revision(case / "revisions" / f"{name}.json"))
+        assert impact.ok, impact.locked_violations
 
-    assert impact.ok
-    assert after.components == current.components
-    assert tuple(after.board_mm) == tuple(current.board_mm)
+    current = IR.load(case / "ir.json")
+
+    def endpoints(model: IR) -> dict[str, set[tuple[str, str]]]:
+        return {net.name: {(e.ref, e.pin) for e in net.endpoints} for net in model.nets}
+
+    assert ir.components == current.components
+    assert tuple(ir.board_mm) == tuple(current.board_mm)
+    assert endpoints(ir) == endpoints(current)
+    assert ir.stats() == current.stats()
+    assert ir.stats()["endpoints"] == 210
