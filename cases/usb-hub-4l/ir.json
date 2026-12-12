@@ -1,0 +1,338 @@
+{
+  "project": "usb-hub-4l",
+  "board_mm": [
+    95,
+    45
+  ],
+  "components": [
+    {
+      "ref": "USB-C1",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
+      "lcsc": null,
+      "value": "USB-C 16P 上行口（仅 USB2.0）",
+      "note": null
+    },
+    {
+      "ref": "U1",
+      "part": "SL2.1A",
+      "footprint": "SOP-16_L10.0-W3.9-P1.27-LS6.0-BL",
+      "lcsc": null,
+      "value": "USB2.0 四口 HUB 主控",
+      "note": null
+    },
+    {
+      "ref": "X1",
+      "part": "ABM8AIG-12.000MHZ-12-D2Z-T",
+      "footprint": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+      "lcsc": null,
+      "value": "12MHz 无源晶振",
+      "note": "紧邻 XIN/XOUT，包地"
+    },
+    {
+      "ref": "USB1",
+      "part": "USB-AF-180-13.7",
+      "footprint": "USB-A-TH_USB-AF-180-13.7",
+      "lcsc": null,
+      "value": "USB-A 下行口 1",
+      "note": null
+    },
+    {
+      "ref": "USB2",
+      "part": "USB-AF-180-13.7",
+      "footprint": "USB-A-TH_USB-AF-180-13.7",
+      "lcsc": null,
+      "value": "USB-A 下行口 2",
+      "note": null
+    },
+    {
+      "ref": "USB3",
+      "part": "USB-AF-180-13.7",
+      "footprint": "USB-A-TH_USB-AF-180-13.7",
+      "lcsc": null,
+      "value": "USB-A 下行口 3",
+      "note": null
+    },
+    {
+      "ref": "USB4",
+      "part": "USB-AF-180-13.7",
+      "footprint": "USB-A-TH_USB-AF-180-13.7",
+      "lcsc": null,
+      "value": "USB-A 下行口 4",
+      "note": null
+    },
+    {
+      "ref": "D15",
+      "part": "USBLC6-2SC6",
+      "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "lcsc": null,
+      "value": "上行 D+/D- ESD",
+      "note": null
+    },
+    {
+      "ref": "D1",
+      "part": "USBLC6-2SC6",
+      "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "lcsc": null,
+      "value": "下行口 1 ESD",
+      "note": null
+    },
+    {
+      "ref": "D2",
+      "part": "USBLC6-2SC6",
+      "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "lcsc": null,
+      "value": "下行口 2 ESD",
+      "note": null
+    },
+    {
+      "ref": "D3",
+      "part": "USBLC6-2SC6",
+      "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "lcsc": null,
+      "value": "下行口 3 ESD",
+      "note": null
+    },
+    {
+      "ref": "D4",
+      "part": "USBLC6-2SC6",
+      "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "lcsc": null,
+      "value": "下行口 4 ESD",
+      "note": null
+    },
+    {
+      "ref": "TVS1",
+      "part": "SMF5.0CA",
+      "footprint": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+      "lcsc": null,
+      "value": "VBUS 双向 TVS 口1",
+      "note": null
+    },
+    {
+      "ref": "TVS2",
+      "part": "SMF5.0CA",
+      "footprint": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+      "lcsc": null,
+      "value": "VBUS 双向 TVS 口2",
+      "note": null
+    },
+    {
+      "ref": "TVS3",
+      "part": "SMF5.0CA",
+      "footprint": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+      "lcsc": null,
+      "value": "VBUS 双向 TVS 口3",
+      "note": null
+    },
+    {
+      "ref": "TVS4",
+      "part": "SMF5.0CA",
+      "footprint": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+      "lcsc": null,
+      "value": "VBUS 双向 TVS 口4",
+      "note": null
+    },
+    {
+      "ref": "TVS5",
+      "part": "SMF5.0CA",
+      "footprint": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+      "lcsc": null,
+      "value": "VBUS 双向 TVS 输入",
+      "note": null
+    },
+    {
+      "ref": "F1",
+      "part": "mSMD200",
+      "footprint": "F1812",
+      "lcsc": null,
+      "value": "输入侧 2A 自恢复保险丝",
+      "note": "型号待映射确认，失败则换 mSMD150"
+    },
+    {
+      "ref": "F2",
+      "part": "mSMD075",
+      "footprint": "F1812",
+      "lcsc": null,
+      "value": "口 1 0.75A 自恢复保险丝",
+      "note": null
+    },
+    {
+      "ref": "F3",
+      "part": "mSMD075",
+      "footprint": "F1812",
+      "lcsc": null,
+      "value": "口 2 0.75A 自恢复保险丝",
+      "note": null
+    },
+    {
+      "ref": "F4",
+      "part": "mSMD075",
+      "footprint": "F1812",
+      "lcsc": null,
+      "value": "口 3 0.75A 自恢复保险丝",
+      "note": null
+    },
+    {
+      "ref": "F5",
+      "part": "mSMD075",
+      "footprint": "F1812",
+      "lcsc": null,
+      "value": "口 4 0.75A 自恢复保险丝",
+      "note": null
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": "CC1 下拉"
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": "CC2 下拉"
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "4.7uF/16V",
+      "note": "输入滤波"
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "输入高频"
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": "VDDO 储能 1"
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": "VDDO 储能 2"
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "VDDO 高频"
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "VDD33 去耦"
+    },
+    {
+      "ref": "C7",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "VDD18 去耦"
+    },
+    {
+      "ref": "C16",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "18pF",
+      "note": "晶振负载电容 1"
+    },
+    {
+      "ref": "C17",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "18pF",
+      "note": "晶振负载电容 2"
+    },
+    {
+      "ref": "C8",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "4.7uF/16V",
+      "note": "口 1 VBUS 储能"
+    },
+    {
+      "ref": "C9",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "4.7uF/16V",
+      "note": "口 2 VBUS 储能"
+    },
+    {
+      "ref": "C10",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "4.7uF/16V",
+      "note": "口 3 VBUS 储能"
+    },
+    {
+      "ref": "C11",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "4.7uF/16V",
+      "note": "口 4 VBUS 储能"
+    },
+    {
+      "ref": "C12",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "口 1 VBUS 高频"
+    },
+    {
+      "ref": "C13",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "口 2 VBUS 高频"
+    },
+    {
+      "ref": "C14",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "口 3 VBUS 高频"
+    },
+    {
+      "ref": "C15",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "口 4 VBUS 高频"
+    }
+  ],
+  "nets": []
+}

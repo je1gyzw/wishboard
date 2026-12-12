@@ -1,0 +1,67 @@
+{
+  "title": "SL2.1A 四口 USB2.0 HUB（4 层板验证工程）",
+  "summary": "上行 Type-C、下行 4 路 USB-A 的 USB2.0 HUB；全 TVS 防护，4 层板，用于验证流水线的 4 层能力。",
+  "functions": [
+    "上行 USB-C 16P，仅用 USB2.0 D+/D-，CC1/CC2 各 5.1k 下拉声明 UFP",
+    "SL2.1A 单芯片四口 HUB，内置 3.3V/1.8V 稳压，外接 12MHz 晶振",
+    "4 路 USB-A 一字排布，每口 VBUS 串 0.75A 自恢复保险丝 + SMF5.0CA 双向 TVS",
+    "上行 D+/D- 与四组下行差分对均配 USBLC6-2SC6 做 ESD 防护（共 5 颗）",
+    "5V 总线直通供电，输入侧 2A 保险丝 + 4.7uF/100nF 滤波 + TVS 钳位",
+    "4 层板：完整地平面与电源平面，差分对按 90Ω 设计"
+  ],
+  "interfaces": [
+    "USB-C 上行（USB2.0）",
+    "4× USB-A 下行",
+    "5V 总线供电"
+  ],
+  "budget_cny": 20,
+  "board_mm": [
+    95,
+    45
+  ],
+  "acceptance": [
+    {
+      "id": "A1",
+      "statement": "C-to-C 线接主机可枚举为 4 口 HUB",
+      "metric": "枚举设备数",
+      "target": "1 个 HUB / 4 个下游口",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A2",
+      "statement": "4 个口同时接 U 盘，系统各识别为一个独立设备",
+      "metric": "识别设备数",
+      "target": "4",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A3",
+      "statement": "单口拉超过 0.75A 时该口 PTC 跳闸，其余口不掉电",
+      "metric": "Ihold",
+      "target": "0.75A",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A4",
+      "statement": "每口 VBUS 在满载时不低于 4.75V",
+      "metric": "V_BUS",
+      "target": "4.75-5.25V",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A5",
+      "statement": "PCB 为 4 层且 Gerber 含 4 个铜层",
+      "metric": "铜层数",
+      "target": "4",
+      "verify_by": "automated"
+    },
+    {
+      "id": "A6",
+      "statement": "USB 差分对按 90Ω 差分阻抗设计（未做阻抗控制则如实标注）",
+      "metric": "Zdiff",
+      "target": "90Ω±15%",
+      "verify_by": "manual"
+    }
+  ],
+  "missing": []
+}

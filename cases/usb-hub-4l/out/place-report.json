@@ -1,0 +1,11 @@
+{
+  "case": "usb-hub-4l",
+  "projectName": "usb-hub-4l",
+  "projectId": "6d3bf016267927046a65c6ddc3a10dda2f8e509185abbfb68657e2adbf4d40bf",
+  "schematic": "Schematic1",
+  "page": "P1",
+  "placed": 41,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}
