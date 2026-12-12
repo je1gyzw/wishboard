@@ -57,19 +57,17 @@ ERC 四例 0/0（人工在客户端点“检查DRC”，CLI 取不到该数字�
 | **G6-3 第二案例** | 另一个案例也走 6 层 | 同上 |
 | **G6-4 如实记录** | 叠层、阻抗、平面 | 做不到阻抗控制就不写；写清“未做阻抗控制” |
 
-**G4-1 实测结果（2026-12-12）：不通过。** 详见 [../probes/LAYER-PROBE-G4-1.md](../probes/LAYER-PROBE-G4-1.md)：
+**G4-1 实测结果（2026-12-12）：通过（初版结论有误，已更正）。** 详见 [../probes/LAYER-PROBE-G4-1.md](../probes/LAYER-PROBE-G4-1.md)：
 
-- `pcb_Layer.setTheNumberOfCopperLayers(6/4/2)` 都返回 `true`，但 `getStackup()` 的铜层始终是 Top/Bottom；
-- 设 4 层 + `save()` + 关闭重开文档后，叠层依然 2 层 → 接口在本版本是空操作；
-- `pcb_PrimitivePour.create`（内层）抛 `reading 'getSource'`，两个 rebuild 都返回 0 个；
-- `dmt_Pcb.createPcb(boardName)` 不接受层数参数。
+- `pcb_Layer.setTheNumberOfCopperLayers(4)` **生效**：`getAllLayers()` 的 `layerStatus` 从
+  Top/Bottom 两层启用变成 4 层启用；对照 practice-555（2 层）与 usb-hub-4l（4 层）可复现；
+- 我第一版判据用错（拿 `getStackup()` 数铜层，它不随层数设置更新），因此误报「不通过」；
+- 内层**能放铜**：`pcb_PrimitiveLine.create` 对 `layer=15` 建线成功；
+- Gerber **会出内层**：内层有铜时多出 `Gerber_InnerLayer1.G1`，空内层被跳过；
+- 仍未验证：整板在 4 层上布通、内层覆铜（`create` 报 `getSource`，疑似参数形状）、6 层、阻抗控制。
 
-处理（按原计划的退路）：
-
-1. **先把"界面手工设 4 层"这条路线验掉**——一次点击的成本，能立刻分清是接口空操作还是层数本来只能靠界面；
-2. 若界面能设 4 层且流水线能在 4 层板上正常布线，G4-2 照跑，只是第 0 步变成人工设置；
-3. 若界面也设不了，四层/六层标为"受工具限制、暂不可达"，写进 README 能力边界，不写成已完成；
-4. 在此之前，M5-3/M5-4 的六层阶段**继续留在计划里但不启动**。
+下一步（G4-2）：把 usb-hub-4l 的网表写完，在 4 层上跑 `wishboard pcb`，看是否 0 飞线 / DRC 0，
+并核对 Gerber 是否含 4 个铜层。
 
 **若 G4-1/G6-1 不通过**：停在能做的层数上，README 的能力边界同步更新，不把更高层数写成已完成能力。
 

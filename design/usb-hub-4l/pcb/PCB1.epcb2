@@ -1,4 +1,4 @@
-{"type":"DOCHEAD","ticket":4}||{"docType":"PCB","client":"fa6146a8d0880f81","uuid":"b80d2e2a89d95738","updateTime":1797047745760,"version":"1797047745760","editVersion":"4.1.126","user":{"uuid":"0819f05c4eef4c71ace90d822a990e87","nickname":"LCSC","username":"LCSC","avatar":""}}|
+{"type":"DOCHEAD","ticket":4}||{"docType":"PCB","client":"fa6146a8d0880f81","uuid":"b80d2e2a89d95738","updateTime":1797048534333,"version":"1797048534333","editVersion":"4.1.126","user":{"uuid":"0819f05c4eef4c71ace90d822a990e87","nickname":"LCSC","username":"LCSC","avatar":""}}|
 {"type":"META","ticket":4,"id":"META"}||{"title":"PCB1","parent":"","source":"","board":"bc3e32653e31e393","zIndex":null}|
 {"type":"PRIMITIVE","ticket":312,"id":"[\"PRIMITIVE\",\"ALL\"]"}||{"display":true,"pick":false,"transparency":null,"viewMode":null}|
 {"type":"PRIMITIVE","ticket":313,"id":"[\"PRIMITIVE\",\"COMPONENT\"]"}||{"display":true,"pick":true,"transparency":null,"viewMode":null}|
@@ -106,7 +106,7 @@
 {"type":"LAYER_PHYS","ticket":415,"id":"[\"LAYER_PHYS\",6]"}||{"material":"","thickness":0.394,"permittivity":3.3,"lossTangent":0.02,"isKeepIsland":true,"zIndex":10000}|
 {"type":"LAYER_PHYS","ticket":416,"id":"[\"LAYER_PHYS\",8]"}||{"material":null,"thickness":0,"permittivity":null,"lossTangent":null,"isKeepIsland":true,"zIndex":10001}|
 {"type":"LAYER_PHYS","ticket":417,"id":"[\"LAYER_PHYS\",4]"}||{"material":null,"thickness":0,"permittivity":null,"lossTangent":null,"isKeepIsland":true,"zIndex":10002}|
-{"type":"ACTIVE_LAYER","ticket":418,"id":"ACTIVE_LAYER"}||{"layerId":1}|
+{"type":"ACTIVE_LAYER","ticket":418,"id":"ACTIVE_LAYER"}||{"layerId":15}|
 {"type":"RULE_TEMPLATE","ticket":419,"id":"RULE_TEMPLATE"}||{"name":"JLCPCB Capability(Two Layers Board)"}|
 {"type":"RULE","ticket":420,"id":"[\"RULE\",\"SAFE\",\"copperThickness1oz\"]"}||{"ruleState":"DEFAULT","ruleContext":{"unit":"mm","isForAll":"ALL","safeSpacing":[{"layerId":1,"isOpen":true,"content":[[4.0157],[5.9843,5.9843],[5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843,5.9843,5.9843],[10,10,10,10,10,10,10,10],[11.811,6,6,6,6,6,6,10,6],[6,6,6,6,6,6,6,10,11.811,6],[6,6,6,6,6,6,6,10,6,6,6],[11.8,11.8,11.8,11.8,11.8,11.8,11.8,10,11.8,11.8,11.8],[6.929,6.929,6.929,6.929,6.929,6.929,6.929,10,6.929,6.929,6.929,6.929]],"columnNames":[]}]}}|
 {"type":"RULE","ticket":421,"id":"[\"RULE\",\"SAFE\",\"copperThickness2oz\"]"}||{"ruleState":"NORMAL","ruleContext":{"unit":"mm","isForAll":"ALL","safeSpacing":[{"layerId":1,"isOpen":true,"content":[[7.9921],[5.9843,5.9843],[5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843,5.9843,5.9843],[10,10,10,10,10,10,10,10],[11.811,5.9843,5.9843,5.9843,5.9843,5.9843,5.9843,10,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843,5.9843,5.9843,10,5.9843,5.9843],[5.9843,5.9843,5.9843,5.9843,5.9843,5.9843,5.9843,10,5.9843,5.9843,5.9843],[11.811,11.811,11.811,11.811,11.811,11.811,11.811,10,11.811,11.811,11.811],[6.929,6.929,6.929,6.929,6.929,6.929,6.929,10,6.929,6.929,6.929,6.929]],"columnNames":[]}]}}|
@@ -145,4 +145,7 @@
 {"type":"PRIMITIVE","ticket":539,"id":"[\"PRIMITIVE\",\"GRID\"]"}||{"display":true,"color":"#ffffff"}|
 {"type":"PRIMITIVE","ticket":540,"id":"[\"PRIMITIVE\",\"BOLDGRID\"]"}||{"display":true,"color":"#ffffff"}|
 {"type":"PRIMITIVE","ticket":541,"id":"[\"PRIMITIVE\",\"COORDINATEAXIS\"]"}||{"display":true,"color":"#ffffff"}|
-{"type":"PRIMITIVE","ticket":542,"id":"[\"PRIMITIVE\",\"SELECTBOX\"]"}||{"display":true,"color":"#00ffff"}
+{"type":"PRIMITIVE","ticket":542,"id":"[\"PRIMITIVE\",\"SELECTBOX\"]"}||{"display":true,"color":"#00ffff"}|
+{"type":"NET","ticket":666,"id":"[\"NET\",\"\"]"}|||
+{"type":"LINE","ticket":667,"id":"c66491adec42b28c"}|||
+{"type":"RULE_SELECTOR","ticket":669,"id":"[\"RULE_SELECTOR\",[\"NET\",\"\"]]"}||
