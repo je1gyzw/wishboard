@@ -1,0 +1,2818 @@
+{
+  "version": "2.0.0",
+  "projectId": "6d3bf016267927046a65c6ddc3a10dda2f8e509185abbfb68657e2adbf4d40bf",
+  "components": {
+    "gge25": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C1",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "4.7uF/16V",
+        "Name": "4.7uF/16V",
+        "Description": "",
+        "Unique ID": "gge25",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I26",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge26": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C2",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge26",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I27",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge27": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C3",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "10uF/16V",
+        "Name": "10uF/16V",
+        "Description": "",
+        "Unique ID": "gge27",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I28",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge28": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C4",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "10uF/16V",
+        "Name": "10uF/16V",
+        "Description": "",
+        "Unique ID": "gge28",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I29",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge29": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C5",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge29",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I30",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge30": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C6",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge30",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I31",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VDD33",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge31": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C7",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge31",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I32",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VDD18",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge34": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C8",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "4.7uF/16V",
+        "Name": "4.7uF/16V",
+        "Description": "",
+        "Unique ID": "gge34",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I35",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge35": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C9",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "4.7uF/16V",
+        "Name": "4.7uF/16V",
+        "Description": "",
+        "Unique ID": "gge35",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I36",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge36": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C10",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "4.7uF/16V",
+        "Name": "4.7uF/16V",
+        "Description": "",
+        "Unique ID": "gge36",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I37",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge37": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C11",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "4.7uF/16V",
+        "Name": "4.7uF/16V",
+        "Description": "",
+        "Unique ID": "gge37",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I38",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge38": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C12",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge38",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I39",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge39": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C13",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge39",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I40",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge40": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C14",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge40",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I41",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge41": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C15",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "100nF",
+        "Name": "100nF",
+        "Description": "",
+        "Unique ID": "gge41",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I42",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge32": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C16",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "18pF",
+        "Name": "18pF",
+        "Description": "",
+        "Unique ID": "gge32",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I33",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "XIN",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge33": {
+      "props": {
+        "Footprint": "ead7d4c67e67e0ae",
+        "Designator": "C17",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "3D Model": "1ba041120af144c991958decab20d241",
+        "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+        "Value": "18pF",
+        "Name": "18pF",
+        "Description": "",
+        "Unique ID": "gge33",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I34",
+        "DeviceName": "CAP_0805",
+        "FootprintName": "C0805",
+        "Device": "4468340002889910",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "XOUT",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge9": {
+      "props": {
+        "Footprint": "fb977048a42f3e07",
+        "Designator": "D1",
+        "LCSC Part Name": "5V截止 峰值浪涌电流：9A@8/20us",
+        "Supplier Part": "C5310974",
+        "Manufacturer": "TECH PUBLIC(台舟)",
+        "Manufacturer Part": "USBLC6-2SC6Y",
+        "Supplier Footprint": "SOT-23-6",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USBLC6-2SC6Y/6066830.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "18da8f6c14a34920b3e136b5c401a119",
+        "3D Model Title": "SOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95",
+        "3D Model Transform": "110.236,113.364,0,90,0,0,0.0005,0.0005,0",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "12V",
+        "Peak Pulse Current (Ipp)": "9A@8/20us",
+        "Peak Pulse Power Dissipation (Ppp)": "150W@8/20us",
+        "Voltage - Breakdown": "6.5V",
+        "Reverse Leakage Current (Ir)": "80nA",
+        "Operating Temperature": "-55℃~+125℃",
+        "level of protection": "IEC 61000-4-4；IEC 61000-4-5；IEC 61000-4-2",
+        "Junction Capacitance": "0.6pF；1pF",
+        "Name": "USBLC6-2SC6Y",
+        "Description": "反向截止电压(Vrwm):5V;钳位电压:12V;峰值脉冲电流(Ipp):9A@8/20us;峰值脉冲功率(Ppp):150W@8/20us;击穿电压(VBR):6.5V;",
+        "Unique ID": "gge9",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I10",
+        "Value": "下行口 1 ESD",
+        "DeviceName": "USBLC6-2SC6Y",
+        "FootprintName": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+        "Device": "7fede3b818a98dca",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "DP1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DN1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "DN1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "VBUS1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "DP1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge10": {
+      "props": {
+        "Footprint": "fb977048a42f3e07",
+        "Designator": "D2",
+        "LCSC Part Name": "5V截止 峰值浪涌电流：9A@8/20us",
+        "Supplier Part": "C5310974",
+        "Manufacturer": "TECH PUBLIC(台舟)",
+        "Manufacturer Part": "USBLC6-2SC6Y",
+        "Supplier Footprint": "SOT-23-6",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USBLC6-2SC6Y/6066830.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "18da8f6c14a34920b3e136b5c401a119",
+        "3D Model Title": "SOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95",
+        "3D Model Transform": "110.236,113.364,0,90,0,0,0.0005,0.0005,0",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "12V",
+        "Peak Pulse Current (Ipp)": "9A@8/20us",
+        "Peak Pulse Power Dissipation (Ppp)": "150W@8/20us",
+        "Voltage - Breakdown": "6.5V",
+        "Reverse Leakage Current (Ir)": "80nA",
+        "Operating Temperature": "-55℃~+125℃",
+        "level of protection": "IEC 61000-4-4；IEC 61000-4-5；IEC 61000-4-2",
+        "Junction Capacitance": "0.6pF；1pF",
+        "Name": "USBLC6-2SC6Y",
+        "Description": "反向截止电压(Vrwm):5V;钳位电压:12V;峰值脉冲电流(Ipp):9A@8/20us;峰值脉冲功率(Ppp):150W@8/20us;击穿电压(VBR):6.5V;",
+        "Unique ID": "gge10",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I11",
+        "Value": "下行口 2 ESD",
+        "DeviceName": "USBLC6-2SC6Y",
+        "FootprintName": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+        "Device": "7fede3b818a98dca",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "DP2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DN2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "DN2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "VBUS2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "DP2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge11": {
+      "props": {
+        "Footprint": "fb977048a42f3e07",
+        "Designator": "D3",
+        "LCSC Part Name": "5V截止 峰值浪涌电流：9A@8/20us",
+        "Supplier Part": "C5310974",
+        "Manufacturer": "TECH PUBLIC(台舟)",
+        "Manufacturer Part": "USBLC6-2SC6Y",
+        "Supplier Footprint": "SOT-23-6",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USBLC6-2SC6Y/6066830.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "18da8f6c14a34920b3e136b5c401a119",
+        "3D Model Title": "SOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95",
+        "3D Model Transform": "110.236,113.364,0,90,0,0,0.0005,0.0005,0",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "12V",
+        "Peak Pulse Current (Ipp)": "9A@8/20us",
+        "Peak Pulse Power Dissipation (Ppp)": "150W@8/20us",
+        "Voltage - Breakdown": "6.5V",
+        "Reverse Leakage Current (Ir)": "80nA",
+        "Operating Temperature": "-55℃~+125℃",
+        "level of protection": "IEC 61000-4-4；IEC 61000-4-5；IEC 61000-4-2",
+        "Junction Capacitance": "0.6pF；1pF",
+        "Name": "USBLC6-2SC6Y",
+        "Description": "反向截止电压(Vrwm):5V;钳位电压:12V;峰值脉冲电流(Ipp):9A@8/20us;峰值脉冲功率(Ppp):150W@8/20us;击穿电压(VBR):6.5V;",
+        "Unique ID": "gge11",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I12",
+        "Value": "下行口 3 ESD",
+        "DeviceName": "USBLC6-2SC6Y",
+        "FootprintName": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+        "Device": "7fede3b818a98dca",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "DP3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DN3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "DN3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "VBUS3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "DP3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge12": {
+      "props": {
+        "Footprint": "fb977048a42f3e07",
+        "Designator": "D4",
+        "LCSC Part Name": "5V截止 峰值浪涌电流：9A@8/20us",
+        "Supplier Part": "C5310974",
+        "Manufacturer": "TECH PUBLIC(台舟)",
+        "Manufacturer Part": "USBLC6-2SC6Y",
+        "Supplier Footprint": "SOT-23-6",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USBLC6-2SC6Y/6066830.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "18da8f6c14a34920b3e136b5c401a119",
+        "3D Model Title": "SOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95",
+        "3D Model Transform": "110.236,113.364,0,90,0,0,0.0005,0.0005,0",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "12V",
+        "Peak Pulse Current (Ipp)": "9A@8/20us",
+        "Peak Pulse Power Dissipation (Ppp)": "150W@8/20us",
+        "Voltage - Breakdown": "6.5V",
+        "Reverse Leakage Current (Ir)": "80nA",
+        "Operating Temperature": "-55℃~+125℃",
+        "level of protection": "IEC 61000-4-4；IEC 61000-4-5；IEC 61000-4-2",
+        "Junction Capacitance": "0.6pF；1pF",
+        "Name": "USBLC6-2SC6Y",
+        "Description": "反向截止电压(Vrwm):5V;钳位电压:12V;峰值脉冲电流(Ipp):9A@8/20us;峰值脉冲功率(Ppp):150W@8/20us;击穿电压(VBR):6.5V;",
+        "Unique ID": "gge12",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I13",
+        "Value": "下行口 4 ESD",
+        "DeviceName": "USBLC6-2SC6Y",
+        "FootprintName": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+        "Device": "7fede3b818a98dca",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "DP4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DN4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "DN4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "VBUS4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "DP4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge8": {
+      "props": {
+        "Footprint": "fb977048a42f3e07",
+        "Designator": "D15",
+        "LCSC Part Name": "5V截止 峰值浪涌电流：9A@8/20us",
+        "Supplier Part": "C5310974",
+        "Manufacturer": "TECH PUBLIC(台舟)",
+        "Manufacturer Part": "USBLC6-2SC6Y",
+        "Supplier Footprint": "SOT-23-6",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USBLC6-2SC6Y/6066830.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "18da8f6c14a34920b3e136b5c401a119",
+        "3D Model Title": "SOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95",
+        "3D Model Transform": "110.236,113.364,0,90,0,0,0.0005,0.0005,0",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "12V",
+        "Peak Pulse Current (Ipp)": "9A@8/20us",
+        "Peak Pulse Power Dissipation (Ppp)": "150W@8/20us",
+        "Voltage - Breakdown": "6.5V",
+        "Reverse Leakage Current (Ir)": "80nA",
+        "Operating Temperature": "-55℃~+125℃",
+        "level of protection": "IEC 61000-4-4；IEC 61000-4-5；IEC 61000-4-2",
+        "Junction Capacitance": "0.6pF；1pF",
+        "Name": "USBLC6-2SC6Y",
+        "Description": "反向截止电压(Vrwm):5V;钳位电压:12V;峰值脉冲电流(Ipp):9A@8/20us;峰值脉冲功率(Ppp):150W@8/20us;击穿电压(VBR):6.5V;",
+        "Unique ID": "gge8",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I9",
+        "Value": "上行 D+/D- ESD",
+        "DeviceName": "USBLC6-2SC6Y",
+        "FootprintName": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+        "Device": "7fede3b818a98dca",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "DP_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DN_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "DN_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "DP_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge18": {
+      "props": {
+        "Footprint": "b191c176c665ffa7",
+        "Designator": "F1",
+        "LCSC Part Name": "8V 2A 1812自恢复",
+        "Supplier Part": "C70124",
+        "Manufacturer": "台湾陆海",
+        "Manufacturer Part": "mSMD200",
+        "Supplier Footprint": "1812",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/mSMD200/71219.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "bca21e458c564d38b781621ca22e660b",
+        "3D Model Title": "F1812_L4.5-W3.2-H1.0",
+        "3D Model Transform": "177.165,125.984,0,0,0,0,0.0005,0,0",
+        "Voltage - Max": "8V",
+        "Current - Max": "100A",
+        "Hold Current": "2A",
+        "Trip Current": "4A",
+        "Power Dissipation": "800mW",
+        "Resistance - Initial (Ri) (Min)": "20mΩ",
+        "Resistance - Post Trip (R1) (Max)": "100mΩ",
+        "Time to Trip(Max)": "8s",
+        "Operating Temperature": "-40℃~+85℃",
+        "Length": "-",
+        "Width": "-",
+        "Height": "-",
+        "Pitch": "-",
+        "Name": "mSMD200",
+        "Description": "耐压(Vmax):8V;最大电流(Imax):100A;保持电流(Ihold):2A;跳闸电流(Itrip):4A;",
+        "Unique ID": "gge18",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I19",
+        "Value": "输入侧 2A 自恢复保险丝",
+        "DeviceName": "mSMD200",
+        "FootprintName": "F1812",
+        "Device": "6ec3c6339ab19bd8",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VIN5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge19": {
+      "props": {
+        "Footprint": "b191c176c665ffa7",
+        "Designator": "F2",
+        "LCSC Part Name": "0.75A  13.2V 自恢复保险丝",
+        "Supplier Part": "C70114",
+        "Manufacturer": "台湾陆海",
+        "Manufacturer Part": "mSMD075",
+        "Supplier Footprint": "1812",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/mSMD075/71209.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "bca21e458c564d38b781621ca22e660b",
+        "3D Model Title": "F1812_L4.5-W3.2-H1.0",
+        "3D Model Transform": "177.165,125.984,0,0,0,0,0.0005,0,0",
+        "Voltage - Max": "13.2V",
+        "Current - Max": "100A",
+        "Hold Current": "750mA",
+        "Trip Current": "1.5A",
+        "Power Dissipation": "800mW",
+        "Resistance - Initial (Ri) (Min)": "90mΩ",
+        "Resistance - Post Trip (R1) (Max)": "450mΩ",
+        "Time to Trip(Max)": "200ms",
+        "Operating Temperature": "-40℃~+85℃",
+        "Length": "-",
+        "Width": "-",
+        "Height": "-",
+        "Pitch": "-",
+        "Name": "mSMD075",
+        "Description": "耐压(Vmax):13.2V;最大电流(Imax):100A;保持电流(Ihold):750mA;跳闸电流(Itrip):1.5A;",
+        "Unique ID": "gge19",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I20",
+        "Value": "口 1 0.75A 自恢复保险丝",
+        "DeviceName": "mSMD075",
+        "FootprintName": "F1812",
+        "Device": "30964fab7345e3be",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge20": {
+      "props": {
+        "Footprint": "b191c176c665ffa7",
+        "Designator": "F3",
+        "LCSC Part Name": "0.75A  13.2V 自恢复保险丝",
+        "Supplier Part": "C70114",
+        "Manufacturer": "台湾陆海",
+        "Manufacturer Part": "mSMD075",
+        "Supplier Footprint": "1812",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/mSMD075/71209.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "bca21e458c564d38b781621ca22e660b",
+        "3D Model Title": "F1812_L4.5-W3.2-H1.0",
+        "3D Model Transform": "177.165,125.984,0,0,0,0,0.0005,0,0",
+        "Voltage - Max": "13.2V",
+        "Current - Max": "100A",
+        "Hold Current": "750mA",
+        "Trip Current": "1.5A",
+        "Power Dissipation": "800mW",
+        "Resistance - Initial (Ri) (Min)": "90mΩ",
+        "Resistance - Post Trip (R1) (Max)": "450mΩ",
+        "Time to Trip(Max)": "200ms",
+        "Operating Temperature": "-40℃~+85℃",
+        "Length": "-",
+        "Width": "-",
+        "Height": "-",
+        "Pitch": "-",
+        "Name": "mSMD075",
+        "Description": "耐压(Vmax):13.2V;最大电流(Imax):100A;保持电流(Ihold):750mA;跳闸电流(Itrip):1.5A;",
+        "Unique ID": "gge20",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I21",
+        "Value": "口 2 0.75A 自恢复保险丝",
+        "DeviceName": "mSMD075",
+        "FootprintName": "F1812",
+        "Device": "30964fab7345e3be",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge21": {
+      "props": {
+        "Footprint": "b191c176c665ffa7",
+        "Designator": "F4",
+        "LCSC Part Name": "0.75A  13.2V 自恢复保险丝",
+        "Supplier Part": "C70114",
+        "Manufacturer": "台湾陆海",
+        "Manufacturer Part": "mSMD075",
+        "Supplier Footprint": "1812",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/mSMD075/71209.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "bca21e458c564d38b781621ca22e660b",
+        "3D Model Title": "F1812_L4.5-W3.2-H1.0",
+        "3D Model Transform": "177.165,125.984,0,0,0,0,0.0005,0,0",
+        "Voltage - Max": "13.2V",
+        "Current - Max": "100A",
+        "Hold Current": "750mA",
+        "Trip Current": "1.5A",
+        "Power Dissipation": "800mW",
+        "Resistance - Initial (Ri) (Min)": "90mΩ",
+        "Resistance - Post Trip (R1) (Max)": "450mΩ",
+        "Time to Trip(Max)": "200ms",
+        "Operating Temperature": "-40℃~+85℃",
+        "Length": "-",
+        "Width": "-",
+        "Height": "-",
+        "Pitch": "-",
+        "Name": "mSMD075",
+        "Description": "耐压(Vmax):13.2V;最大电流(Imax):100A;保持电流(Ihold):750mA;跳闸电流(Itrip):1.5A;",
+        "Unique ID": "gge21",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I22",
+        "Value": "口 3 0.75A 自恢复保险丝",
+        "DeviceName": "mSMD075",
+        "FootprintName": "F1812",
+        "Device": "30964fab7345e3be",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge22": {
+      "props": {
+        "Footprint": "b191c176c665ffa7",
+        "Designator": "F5",
+        "LCSC Part Name": "0.75A  13.2V 自恢复保险丝",
+        "Supplier Part": "C70114",
+        "Manufacturer": "台湾陆海",
+        "Manufacturer Part": "mSMD075",
+        "Supplier Footprint": "1812",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/mSMD075/71209.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "bca21e458c564d38b781621ca22e660b",
+        "3D Model Title": "F1812_L4.5-W3.2-H1.0",
+        "3D Model Transform": "177.165,125.984,0,0,0,0,0.0005,0,0",
+        "Voltage - Max": "13.2V",
+        "Current - Max": "100A",
+        "Hold Current": "750mA",
+        "Trip Current": "1.5A",
+        "Power Dissipation": "800mW",
+        "Resistance - Initial (Ri) (Min)": "90mΩ",
+        "Resistance - Post Trip (R1) (Max)": "450mΩ",
+        "Time to Trip(Max)": "200ms",
+        "Operating Temperature": "-40℃~+85℃",
+        "Length": "-",
+        "Width": "-",
+        "Height": "-",
+        "Pitch": "-",
+        "Name": "mSMD075",
+        "Description": "耐压(Vmax):13.2V;最大电流(Imax):100A;保持电流(Ihold):750mA;跳闸电流(Itrip):1.5A;",
+        "Unique ID": "gge22",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I23",
+        "Value": "口 4 0.75A 自恢复保险丝",
+        "DeviceName": "mSMD075",
+        "FootprintName": "F1812",
+        "Device": "30964fab7345e3be",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge23": {
+      "props": {
+        "Name": "5.1k",
+        "Designator": "R2",
+        "Footprint": "5f5dcabc8f736592",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "Value": "5.1k",
+        "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
+        "3D Model Title": "R0805_L2.0-W1.3-H0.6",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
+        "Description": "",
+        "Unique ID": "gge23",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I24",
+        "DeviceName": "Res_0805",
+        "FootprintName": "R0805",
+        "Device": "210f2464ec4018bc",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Name",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "CC1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge24": {
+      "props": {
+        "Name": "5.1k",
+        "Designator": "R3",
+        "Footprint": "5f5dcabc8f736592",
+        "Add into BOM": "yes",
+        "Supplier Footprint": "0805",
+        "Value": "5.1k",
+        "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
+        "3D Model Title": "R0805_L2.0-W1.3-H0.6",
+        "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
+        "Description": "",
+        "Unique ID": "gge24",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I25",
+        "DeviceName": "Res_0805",
+        "FootprintName": "R0805",
+        "Device": "210f2464ec4018bc",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Name",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "CC2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge13": {
+      "props": {
+        "Footprint": "dd26738e7cdd3490",
+        "Designator": "TVS1",
+        "LCSC Part Name": "双向TVS 5V截止 峰值浪涌电流：21.7A@10/1000us",
+        "Supplier Part": "C7473196",
+        "Manufacturer": "MSKSEMI(美森科)",
+        "Manufacturer Part": "SMF5.0CA-MS",
+        "Supplier Footprint": "SOD-123FL",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/SMF5.0CA-MS/8533570.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "d105299b3871451c86f679efef28ff8f",
+        "3D Model Title": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "3D Model Transform": "145.669,70.866,0,0,0,0,0,0,0",
+        "Polarity": "双向",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "9.2V",
+        "Peak Pulse Current (Ipp)": "21.7A@10/1000us",
+        "Peak Pulse Power Dissipation (Ppp)": "200W@10/1000us",
+        "Voltage - Breakdown": "6.4V",
+        "Reverse Leakage Current (Ir)": "400uA",
+        "Number of Channels": "单路",
+        "Operating Temperature": "-55℃~+150℃",
+        "level of protection": "-",
+        "Type": "TVS",
+        "Junction Capacitance": "-",
+        "Name": "SMF5.0CA-MS",
+        "Description": "极性:双向;反向工作电压(Vrwm):5V;钳位电压:9.2V;峰值脉冲电流(Ipp):21.7A@10/1000us;峰值脉冲功率(Ppp):200W@10/1000us;击穿电压(VBR):6.4V;",
+        "Unique ID": "gge13",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I14",
+        "Value": "VBUS 双向 TVS 口1",
+        "DeviceName": "SMF5.0CA-MS",
+        "FootprintName": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "Device": "314e4f9f239119b9",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge14": {
+      "props": {
+        "Footprint": "dd26738e7cdd3490",
+        "Designator": "TVS2",
+        "LCSC Part Name": "双向TVS 5V截止 峰值浪涌电流：21.7A@10/1000us",
+        "Supplier Part": "C7473196",
+        "Manufacturer": "MSKSEMI(美森科)",
+        "Manufacturer Part": "SMF5.0CA-MS",
+        "Supplier Footprint": "SOD-123FL",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/SMF5.0CA-MS/8533570.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "d105299b3871451c86f679efef28ff8f",
+        "3D Model Title": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "3D Model Transform": "145.669,70.866,0,0,0,0,0,0,0",
+        "Polarity": "双向",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "9.2V",
+        "Peak Pulse Current (Ipp)": "21.7A@10/1000us",
+        "Peak Pulse Power Dissipation (Ppp)": "200W@10/1000us",
+        "Voltage - Breakdown": "6.4V",
+        "Reverse Leakage Current (Ir)": "400uA",
+        "Number of Channels": "单路",
+        "Operating Temperature": "-55℃~+150℃",
+        "level of protection": "-",
+        "Type": "TVS",
+        "Junction Capacitance": "-",
+        "Name": "SMF5.0CA-MS",
+        "Description": "极性:双向;反向工作电压(Vrwm):5V;钳位电压:9.2V;峰值脉冲电流(Ipp):21.7A@10/1000us;峰值脉冲功率(Ppp):200W@10/1000us;击穿电压(VBR):6.4V;",
+        "Unique ID": "gge14",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I15",
+        "Value": "VBUS 双向 TVS 口2",
+        "DeviceName": "SMF5.0CA-MS",
+        "FootprintName": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "Device": "314e4f9f239119b9",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge15": {
+      "props": {
+        "Footprint": "dd26738e7cdd3490",
+        "Designator": "TVS3",
+        "LCSC Part Name": "双向TVS 5V截止 峰值浪涌电流：21.7A@10/1000us",
+        "Supplier Part": "C7473196",
+        "Manufacturer": "MSKSEMI(美森科)",
+        "Manufacturer Part": "SMF5.0CA-MS",
+        "Supplier Footprint": "SOD-123FL",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/SMF5.0CA-MS/8533570.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "d105299b3871451c86f679efef28ff8f",
+        "3D Model Title": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "3D Model Transform": "145.669,70.866,0,0,0,0,0,0,0",
+        "Polarity": "双向",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "9.2V",
+        "Peak Pulse Current (Ipp)": "21.7A@10/1000us",
+        "Peak Pulse Power Dissipation (Ppp)": "200W@10/1000us",
+        "Voltage - Breakdown": "6.4V",
+        "Reverse Leakage Current (Ir)": "400uA",
+        "Number of Channels": "单路",
+        "Operating Temperature": "-55℃~+150℃",
+        "level of protection": "-",
+        "Type": "TVS",
+        "Junction Capacitance": "-",
+        "Name": "SMF5.0CA-MS",
+        "Description": "极性:双向;反向工作电压(Vrwm):5V;钳位电压:9.2V;峰值脉冲电流(Ipp):21.7A@10/1000us;峰值脉冲功率(Ppp):200W@10/1000us;击穿电压(VBR):6.4V;",
+        "Unique ID": "gge15",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I16",
+        "Value": "VBUS 双向 TVS 口3",
+        "DeviceName": "SMF5.0CA-MS",
+        "FootprintName": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "Device": "314e4f9f239119b9",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge16": {
+      "props": {
+        "Footprint": "dd26738e7cdd3490",
+        "Designator": "TVS4",
+        "LCSC Part Name": "双向TVS 5V截止 峰值浪涌电流：21.7A@10/1000us",
+        "Supplier Part": "C7473196",
+        "Manufacturer": "MSKSEMI(美森科)",
+        "Manufacturer Part": "SMF5.0CA-MS",
+        "Supplier Footprint": "SOD-123FL",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/SMF5.0CA-MS/8533570.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "d105299b3871451c86f679efef28ff8f",
+        "3D Model Title": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "3D Model Transform": "145.669,70.866,0,0,0,0,0,0,0",
+        "Polarity": "双向",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "9.2V",
+        "Peak Pulse Current (Ipp)": "21.7A@10/1000us",
+        "Peak Pulse Power Dissipation (Ppp)": "200W@10/1000us",
+        "Voltage - Breakdown": "6.4V",
+        "Reverse Leakage Current (Ir)": "400uA",
+        "Number of Channels": "单路",
+        "Operating Temperature": "-55℃~+150℃",
+        "level of protection": "-",
+        "Type": "TVS",
+        "Junction Capacitance": "-",
+        "Name": "SMF5.0CA-MS",
+        "Description": "极性:双向;反向工作电压(Vrwm):5V;钳位电压:9.2V;峰值脉冲电流(Ipp):21.7A@10/1000us;峰值脉冲功率(Ppp):200W@10/1000us;击穿电压(VBR):6.4V;",
+        "Unique ID": "gge16",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I17",
+        "Value": "VBUS 双向 TVS 口4",
+        "DeviceName": "SMF5.0CA-MS",
+        "FootprintName": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "Device": "314e4f9f239119b9",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VBUS4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge17": {
+      "props": {
+        "Footprint": "dd26738e7cdd3490",
+        "Designator": "TVS5",
+        "LCSC Part Name": "双向TVS 5V截止 峰值浪涌电流：21.7A@10/1000us",
+        "Supplier Part": "C7473196",
+        "Manufacturer": "MSKSEMI(美森科)",
+        "Manufacturer Part": "SMF5.0CA-MS",
+        "Supplier Footprint": "SOD-123FL",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/SMF5.0CA-MS/8533570.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "d105299b3871451c86f679efef28ff8f",
+        "3D Model Title": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "3D Model Transform": "145.669,70.866,0,0,0,0,0,0,0",
+        "Polarity": "双向",
+        "Reverse Stand-Off Voltage (Vrwm)": "5V",
+        "Clamping Voltage": "9.2V",
+        "Peak Pulse Current (Ipp)": "21.7A@10/1000us",
+        "Peak Pulse Power Dissipation (Ppp)": "200W@10/1000us",
+        "Voltage - Breakdown": "6.4V",
+        "Reverse Leakage Current (Ir)": "400uA",
+        "Number of Channels": "单路",
+        "Operating Temperature": "-55℃~+150℃",
+        "level of protection": "-",
+        "Type": "TVS",
+        "Junction Capacitance": "-",
+        "Name": "SMF5.0CA-MS",
+        "Description": "极性:双向;反向工作电压(Vrwm):5V;钳位电压:9.2V;峰值脉冲电流(Ipp):21.7A@10/1000us;峰值脉冲功率(Ppp):200W@10/1000us;击穿电压(VBR):6.4V;",
+        "Unique ID": "gge17",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I18",
+        "Value": "VBUS 双向 TVS 输入",
+        "DeviceName": "SMF5.0CA-MS",
+        "FootprintName": "SOD-123FL_L2.8-W1.8-LS3.7-BI",
+        "Device": "314e4f9f239119b9",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge2": {
+      "props": {
+        "Footprint": "8dab93c394478213",
+        "Designator": "U1",
+        "LCSC Part Name": "USB2.0高速4端口HUB控制器 停产",
+        "Supplier Part": "C192893",
+        "Manufacturer": "CoreChips(和芯润德)",
+        "Manufacturer Part": "SL2.1A",
+        "Supplier Footprint": "SOP-16",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/SL2.1A/225853.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "3361a6792abf4a8f8fbca4f1924a67ee",
+        "3D Model Title": "SOP-16_L9.9-W3.9-H1.5-LS6.0-P1.27",
+        "3D Model Transform": "240.39054,393.7,0,90,0,0,0,0,0",
+        "type": "集线器",
+        "USB Protocol": "USB 2.0",
+        "Data Rate": "480Mbps",
+        "Voltage - Supply": "4V~5.25V",
+        "Operating Temperature": "0℃~+70℃",
+        "Current - Supply": "120mA",
+        "Quiescent Supply Current": "2.5mA",
+        "Number of Channels": "4",
+        "Features": "内部稳压器；ESD保护；低功耗模式；上电复位；BC1.2协议支持",
+        "Name": "SL2.1A",
+        "Description": "SL2.1A是一颗高集成度,高性能,低功耗的USB2.0集线器主控芯片，支持USB2.0高速(480MHz),全速(12MHz)和低速模式(1.5MHz)，内置12MHz晶体振荡器。",
+        "Unique ID": "gge2",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I2",
+        "Value": "USB2.0 四口 HUB 主控",
+        "DeviceName": "SL2.1A",
+        "FootprintName": "SOP-16_L10.0-W3.9-P1.27-LS6.0-BL",
+        "Device": "e99a722fb6eb85fc",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "DN4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "DP4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DN3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "DP3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "DN2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "DP2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "7": {
+          "name": "",
+          "number": "7",
+          "net": "DN1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "8": {
+          "name": "",
+          "number": "8",
+          "net": "DP1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "9": {
+          "name": "",
+          "number": "9",
+          "net": "DN_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "10": {
+          "name": "",
+          "number": "10",
+          "net": "DP_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "11": {
+          "name": "",
+          "number": "11",
+          "net": "VCC5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "12": {
+          "name": "",
+          "number": "12",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "13": {
+          "name": "",
+          "number": "13",
+          "net": "VDD33",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "14": {
+          "name": "",
+          "number": "14",
+          "net": "VDD18",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "15": {
+          "name": "",
+          "number": "15",
+          "net": "XOUT",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "16": {
+          "name": "",
+          "number": "16",
+          "net": "XIN",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge4": {
+      "props": {
+        "Footprint": "c5c0e0f4c34e23d3",
+        "Designator": "USB1",
+        "LCSC Part Name": "Type-A 母 直插",
+        "Supplier Part": "C53207142",
+        "Manufacturer": "BXCONN(宝讯)",
+        "Manufacturer Part": "USB-AF-180-13.7",
+        "Supplier Footprint": "插件",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USB-AF-180-13.7/56243046.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Connector Type": "Type-A",
+        "Protocol Standard": "USB 2.0",
+        "Gender": "母",
+        "Mounting Type": "直插",
+        "Number of Contacts": "4P",
+        "Number of Ports": "1",
+        "Current Rating-Power": "1.5A",
+        "Voltage Rating": "-",
+        "Length": "13.7mm",
+        "Detection color": "黑色",
+        "Operating Temperature": "-20℃~+70℃",
+        "Name": "USB-AF-180-13.7",
+        "Description": "连接器类型:Type-A;协议标准:USB 2.0;公母:母;安装方式:直插;触点数量:4P;端口数量:1;额定电流 - 电源:1.5A;工作温度:-20℃~+70℃;",
+        "Unique ID": "gge4",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I5",
+        "Value": "USB-A 下行口 1",
+        "DeviceName": "USB-AF-180-13.7",
+        "FootprintName": "USB-A-TH_USB-AF-180-13.7",
+        "Device": "325c1da9b693bcff",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "DN1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DP1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge5": {
+      "props": {
+        "Footprint": "c5c0e0f4c34e23d3",
+        "Designator": "USB2",
+        "LCSC Part Name": "Type-A 母 直插",
+        "Supplier Part": "C53207142",
+        "Manufacturer": "BXCONN(宝讯)",
+        "Manufacturer Part": "USB-AF-180-13.7",
+        "Supplier Footprint": "插件",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USB-AF-180-13.7/56243046.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Connector Type": "Type-A",
+        "Protocol Standard": "USB 2.0",
+        "Gender": "母",
+        "Mounting Type": "直插",
+        "Number of Contacts": "4P",
+        "Number of Ports": "1",
+        "Current Rating-Power": "1.5A",
+        "Voltage Rating": "-",
+        "Length": "13.7mm",
+        "Detection color": "黑色",
+        "Operating Temperature": "-20℃~+70℃",
+        "Name": "USB-AF-180-13.7",
+        "Description": "连接器类型:Type-A;协议标准:USB 2.0;公母:母;安装方式:直插;触点数量:4P;端口数量:1;额定电流 - 电源:1.5A;工作温度:-20℃~+70℃;",
+        "Unique ID": "gge5",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I6",
+        "Value": "USB-A 下行口 2",
+        "DeviceName": "USB-AF-180-13.7",
+        "FootprintName": "USB-A-TH_USB-AF-180-13.7",
+        "Device": "325c1da9b693bcff",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "DN2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DP2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge6": {
+      "props": {
+        "Footprint": "c5c0e0f4c34e23d3",
+        "Designator": "USB3",
+        "LCSC Part Name": "Type-A 母 直插",
+        "Supplier Part": "C53207142",
+        "Manufacturer": "BXCONN(宝讯)",
+        "Manufacturer Part": "USB-AF-180-13.7",
+        "Supplier Footprint": "插件",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USB-AF-180-13.7/56243046.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Connector Type": "Type-A",
+        "Protocol Standard": "USB 2.0",
+        "Gender": "母",
+        "Mounting Type": "直插",
+        "Number of Contacts": "4P",
+        "Number of Ports": "1",
+        "Current Rating-Power": "1.5A",
+        "Voltage Rating": "-",
+        "Length": "13.7mm",
+        "Detection color": "黑色",
+        "Operating Temperature": "-20℃~+70℃",
+        "Name": "USB-AF-180-13.7",
+        "Description": "连接器类型:Type-A;协议标准:USB 2.0;公母:母;安装方式:直插;触点数量:4P;端口数量:1;额定电流 - 电源:1.5A;工作温度:-20℃~+70℃;",
+        "Unique ID": "gge6",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I7",
+        "Value": "USB-A 下行口 3",
+        "DeviceName": "USB-AF-180-13.7",
+        "FootprintName": "USB-A-TH_USB-AF-180-13.7",
+        "Device": "325c1da9b693bcff",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "DN3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DP3",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge7": {
+      "props": {
+        "Footprint": "c5c0e0f4c34e23d3",
+        "Designator": "USB4",
+        "LCSC Part Name": "Type-A 母 直插",
+        "Supplier Part": "C53207142",
+        "Manufacturer": "BXCONN(宝讯)",
+        "Manufacturer Part": "USB-AF-180-13.7",
+        "Supplier Footprint": "插件",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/USB-AF-180-13.7/56243046.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Connector Type": "Type-A",
+        "Protocol Standard": "USB 2.0",
+        "Gender": "母",
+        "Mounting Type": "直插",
+        "Number of Contacts": "4P",
+        "Number of Ports": "1",
+        "Current Rating-Power": "1.5A",
+        "Voltage Rating": "-",
+        "Length": "13.7mm",
+        "Detection color": "黑色",
+        "Operating Temperature": "-20℃~+70℃",
+        "Name": "USB-AF-180-13.7",
+        "Description": "连接器类型:Type-A;协议标准:USB 2.0;公母:母;安装方式:直插;触点数量:4P;端口数量:1;额定电流 - 电源:1.5A;工作温度:-20℃~+70℃;",
+        "Unique ID": "gge7",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I8",
+        "Value": "USB-A 下行口 4",
+        "DeviceName": "USB-AF-180-13.7",
+        "FootprintName": "USB-A-TH_USB-AF-180-13.7",
+        "Device": "325c1da9b693bcff",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "VBUS4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "DN4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "DP4",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge1": {
+      "props": {
+        "Footprint": "465e13cba01891b6",
+        "Designator": "USB-C1",
+        "LCSC Part Name": "TYPE-C-16PIN",
+        "Supplier Part": "C9900062935",
+        "Manufacturer": "",
+        "Manufacturer Part": "TYPE-C-16PIN",
+        "Supplier Footprint": "立贴TYPE-C-16P",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Name": "TYPE-C-16PIN",
+        "Description": "",
+        "Unique ID": "gge1",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I1",
+        "Value": "USB-C 16P 上行口（仅 USB2.0）",
+        "DeviceName": "TYPE-C-16PIN",
+        "FootprintName": "USB-TYPE-C-SMD_C9900062935",
+        "Device": "a47f96bce68b5c6d",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "VIN5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "CC1",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "DP_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "5": {
+          "name": "",
+          "number": "5",
+          "net": "DN_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "6": {
+          "name": "",
+          "number": "6",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "7": {
+          "name": "",
+          "number": "7",
+          "net": "VIN5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "8": {
+          "name": "",
+          "number": "8",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "9": {
+          "name": "",
+          "number": "9",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "10": {
+          "name": "",
+          "number": "10",
+          "net": "VIN5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "11": {
+          "name": "",
+          "number": "11",
+          "net": "CC2",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "12": {
+          "name": "",
+          "number": "12",
+          "net": "DP_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "13": {
+          "name": "",
+          "number": "13",
+          "net": "DN_UP",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "14": {
+          "name": "",
+          "number": "14",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "15": {
+          "name": "",
+          "number": "15",
+          "net": "VIN5V",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "16": {
+          "name": "",
+          "number": "16",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "17": {
+          "name": "",
+          "number": "17",
+          "net": "",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    },
+    "gge3": {
+      "props": {
+        "Footprint": "c9049f428ecc63d8",
+        "Designator": "X1",
+        "LCSC Part Name": "12MHz ±20ppm 12pF",
+        "Supplier Part": "C1986775",
+        "Manufacturer": "ABRACON",
+        "Manufacturer Part": "ABM8AIG-12.000MHZ-12-D2Z-T",
+        "Supplier Footprint": "SMD3225-4P",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://item.szlcsc.com/datasheet/ABM8AIG-12.000MHZ-12-D2Z-T/2078320.html",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "3D Model": "ff2dfd5650294453a14147960efe1838",
+        "3D Model Title": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+        "3D Model Transform": "125.984,98.425,0,0,0,0,0,0,0",
+        "Value": "12MHz 无源晶振",
+        "Normal temperature Frequency Tolerance": "±20ppm",
+        "Load Capacitance": "12pF",
+        "Frequency Stability": "±50ppm",
+        "Equivalent Series Resistance(ESR)": "100Ω",
+        "Operating Temperature": "-40℃~+85℃",
+        "Name": "12MHz 无源晶振",
+        "Description": "频率:12MHz;常温频差:±20ppm;负载电容:12pF;频率稳定度:±50ppm;",
+        "Unique ID": "gge3",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I3",
+        "DeviceName": "ABM8AIG-12.000MHZ-12-D2Z-T",
+        "FootprintName": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+        "Device": "9496fda619484e3f",
+        "PCB Layer": "TopLayer",
+        "Convert to PCB": "yes"
+      },
+      "footprintAttrKeys": [
+        "Footprint",
+        "Designator"
+      ],
+      "pinInfoMap": {
+        "1": {
+          "name": "",
+          "number": "1",
+          "net": "XIN",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "2": {
+          "name": "",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "3": {
+          "name": "",
+          "number": "3",
+          "net": "XOUT",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        },
+        "4": {
+          "name": "",
+          "number": "4",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": ""
+        }
+      },
+      "altLibs": {}
+    }
+  },
+  "designRule": {
+    "trackPhysics": {
+      "copperThickness1oz": {
+        "name": "copperThickness1oz",
+        "isDefault": true,
+        "unit": "mm",
+        "strokeValue": {
+          "1": {
+            "default": 0.254,
+            "min": 0.127,
+            "max": 2.54
+          }
+        }
+      },
+      "copperThickness2oz": {
+        "name": "copperThickness2oz",
+        "isDefault": false,
+        "unit": "mm",
+        "strokeValue": {
+          "1": {
+            "default": 0.254,
+            "min": 0.20299934,
+            "max": 2.54
+          }
+        }
+      }
+    },
+    "netRule": {
+      "GND": {
+        "net": "GND",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VCC5V": {
+        "net": "VCC5V",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VDD33": {
+        "net": "VDD33",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VDD18": {
+        "net": "VDD18",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VBUS1": {
+        "net": "VBUS1",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VBUS2": {
+        "net": "VBUS2",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VBUS3": {
+        "net": "VBUS3",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VBUS4": {
+        "net": "VBUS4",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "XIN": {
+        "net": "XIN",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "XOUT": {
+        "net": "XOUT",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DP1": {
+        "net": "DP1",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DN1": {
+        "net": "DN1",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DP2": {
+        "net": "DP2",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DN2": {
+        "net": "DN2",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DP3": {
+        "net": "DP3",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DN3": {
+        "net": "DN3",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DP4": {
+        "net": "DP4",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DN4": {
+        "net": "DN4",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DP_UP": {
+        "net": "DP_UP",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "DN_UP": {
+        "net": "DN_UP",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "VIN5V": {
+        "net": "VIN5V",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "CC1": {
+        "net": "CC1",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "CC2": {
+        "net": "CC2",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      }
+    }
+  },
+  "netClass": {},
+  "equalLengthNetGroup": {},
+  "differentialPair": {},
+  "differentialPairGroups": {}
+}

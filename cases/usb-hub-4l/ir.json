@@ -1,8 +1,8 @@
 {
   "project": "usb-hub-4l",
   "board_mm": [
-    95,
-    45
+    100,
+    48
   ],
   "components": [
     {
@@ -334,5 +334,758 @@
       "note": "口 4 VBUS 高频"
     }
   ],
-  "nets": []
+  "nets": [
+    {
+      "name": "VIN5V",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "2"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "7"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "10"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "15"
+        },
+        {
+          "ref": "F1",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "VCC5V",
+      "endpoints": [
+        {
+          "ref": "F1",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        },
+        {
+          "ref": "C5",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "11"
+        },
+        {
+          "ref": "TVS5",
+          "pin": "2"
+        },
+        {
+          "ref": "D15",
+          "pin": "5"
+        },
+        {
+          "ref": "F2",
+          "pin": "1"
+        },
+        {
+          "ref": "F3",
+          "pin": "1"
+        },
+        {
+          "ref": "F4",
+          "pin": "1"
+        },
+        {
+          "ref": "F5",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "GND",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "1"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "8"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "9"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "16"
+        },
+        {
+          "ref": "U1",
+          "pin": "12"
+        },
+        {
+          "ref": "X1",
+          "pin": "2"
+        },
+        {
+          "ref": "X1",
+          "pin": "4"
+        },
+        {
+          "ref": "USB1",
+          "pin": "4"
+        },
+        {
+          "ref": "USB1",
+          "pin": "5"
+        },
+        {
+          "ref": "USB1",
+          "pin": "6"
+        },
+        {
+          "ref": "USB2",
+          "pin": "4"
+        },
+        {
+          "ref": "USB2",
+          "pin": "5"
+        },
+        {
+          "ref": "USB2",
+          "pin": "6"
+        },
+        {
+          "ref": "USB3",
+          "pin": "4"
+        },
+        {
+          "ref": "USB3",
+          "pin": "5"
+        },
+        {
+          "ref": "USB3",
+          "pin": "6"
+        },
+        {
+          "ref": "USB4",
+          "pin": "4"
+        },
+        {
+          "ref": "USB4",
+          "pin": "5"
+        },
+        {
+          "ref": "USB4",
+          "pin": "6"
+        },
+        {
+          "ref": "TVS1",
+          "pin": "1"
+        },
+        {
+          "ref": "TVS2",
+          "pin": "1"
+        },
+        {
+          "ref": "TVS3",
+          "pin": "1"
+        },
+        {
+          "ref": "TVS4",
+          "pin": "1"
+        },
+        {
+          "ref": "TVS5",
+          "pin": "1"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        },
+        {
+          "ref": "C5",
+          "pin": "2"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "2"
+        },
+        {
+          "ref": "C16",
+          "pin": "2"
+        },
+        {
+          "ref": "C17",
+          "pin": "2"
+        },
+        {
+          "ref": "C8",
+          "pin": "2"
+        },
+        {
+          "ref": "C9",
+          "pin": "2"
+        },
+        {
+          "ref": "C10",
+          "pin": "2"
+        },
+        {
+          "ref": "C11",
+          "pin": "2"
+        },
+        {
+          "ref": "C12",
+          "pin": "2"
+        },
+        {
+          "ref": "C13",
+          "pin": "2"
+        },
+        {
+          "ref": "C14",
+          "pin": "2"
+        },
+        {
+          "ref": "C15",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "2"
+        },
+        {
+          "ref": "D2",
+          "pin": "2"
+        },
+        {
+          "ref": "D3",
+          "pin": "2"
+        },
+        {
+          "ref": "D4",
+          "pin": "2"
+        },
+        {
+          "ref": "D15",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "R3",
+          "pin": "2"
+        }
+      ],
+      "kind": "ground"
+    },
+    {
+      "name": "VBUS1",
+      "endpoints": [
+        {
+          "ref": "F2",
+          "pin": "2"
+        },
+        {
+          "ref": "TVS1",
+          "pin": "2"
+        },
+        {
+          "ref": "USB1",
+          "pin": "1"
+        },
+        {
+          "ref": "C8",
+          "pin": "1"
+        },
+        {
+          "ref": "C12",
+          "pin": "1"
+        },
+        {
+          "ref": "D1",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "VBUS2",
+      "endpoints": [
+        {
+          "ref": "F3",
+          "pin": "2"
+        },
+        {
+          "ref": "TVS2",
+          "pin": "2"
+        },
+        {
+          "ref": "USB2",
+          "pin": "1"
+        },
+        {
+          "ref": "C9",
+          "pin": "1"
+        },
+        {
+          "ref": "C13",
+          "pin": "1"
+        },
+        {
+          "ref": "D2",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "VBUS3",
+      "endpoints": [
+        {
+          "ref": "F4",
+          "pin": "2"
+        },
+        {
+          "ref": "TVS3",
+          "pin": "2"
+        },
+        {
+          "ref": "USB3",
+          "pin": "1"
+        },
+        {
+          "ref": "C10",
+          "pin": "1"
+        },
+        {
+          "ref": "C14",
+          "pin": "1"
+        },
+        {
+          "ref": "D3",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "VBUS4",
+      "endpoints": [
+        {
+          "ref": "F5",
+          "pin": "2"
+        },
+        {
+          "ref": "TVS4",
+          "pin": "2"
+        },
+        {
+          "ref": "USB4",
+          "pin": "1"
+        },
+        {
+          "ref": "C11",
+          "pin": "1"
+        },
+        {
+          "ref": "C15",
+          "pin": "1"
+        },
+        {
+          "ref": "D4",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CC1",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "3"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CC2",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "11"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DP_UP",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "4"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "12"
+        },
+        {
+          "ref": "D15",
+          "pin": "1"
+        },
+        {
+          "ref": "D15",
+          "pin": "6"
+        },
+        {
+          "ref": "U1",
+          "pin": "10"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DN_UP",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "5"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "13"
+        },
+        {
+          "ref": "D15",
+          "pin": "3"
+        },
+        {
+          "ref": "D15",
+          "pin": "4"
+        },
+        {
+          "ref": "U1",
+          "pin": "9"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DP1",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "8"
+        },
+        {
+          "ref": "USB1",
+          "pin": "3"
+        },
+        {
+          "ref": "D1",
+          "pin": "1"
+        },
+        {
+          "ref": "D1",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DN1",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "7"
+        },
+        {
+          "ref": "USB1",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "3"
+        },
+        {
+          "ref": "D1",
+          "pin": "4"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DP2",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "6"
+        },
+        {
+          "ref": "USB2",
+          "pin": "3"
+        },
+        {
+          "ref": "D2",
+          "pin": "1"
+        },
+        {
+          "ref": "D2",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DN2",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "USB2",
+          "pin": "2"
+        },
+        {
+          "ref": "D2",
+          "pin": "3"
+        },
+        {
+          "ref": "D2",
+          "pin": "4"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DP3",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "4"
+        },
+        {
+          "ref": "USB3",
+          "pin": "3"
+        },
+        {
+          "ref": "D3",
+          "pin": "1"
+        },
+        {
+          "ref": "D3",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DN3",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "3"
+        },
+        {
+          "ref": "USB3",
+          "pin": "2"
+        },
+        {
+          "ref": "D3",
+          "pin": "3"
+        },
+        {
+          "ref": "D3",
+          "pin": "4"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DP4",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "2"
+        },
+        {
+          "ref": "USB4",
+          "pin": "3"
+        },
+        {
+          "ref": "D4",
+          "pin": "1"
+        },
+        {
+          "ref": "D4",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DN4",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "1"
+        },
+        {
+          "ref": "USB4",
+          "pin": "2"
+        },
+        {
+          "ref": "D4",
+          "pin": "3"
+        },
+        {
+          "ref": "D4",
+          "pin": "4"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "XIN",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "16"
+        },
+        {
+          "ref": "X1",
+          "pin": "1"
+        },
+        {
+          "ref": "C16",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "XOUT",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "15"
+        },
+        {
+          "ref": "X1",
+          "pin": "3"
+        },
+        {
+          "ref": "C17",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "VDD33",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "13"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "VDD18",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "14"
+        },
+        {
+          "ref": "C7",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "NC_SBU1",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "6"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SBU2",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "14"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_EH",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "17"
+        }
+      ],
+      "kind": "noconnect"
+    }
+  ]
 }

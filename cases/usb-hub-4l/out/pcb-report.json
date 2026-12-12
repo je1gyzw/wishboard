@@ -1,0 +1,66 @@
+{
+  "case": "usb-hub-4l",
+  "projectName": "usb-hub-4l",
+  "pcbName": "PCB1",
+  "pcbUuid": "b80d2e2a89d95738",
+  "sessionId": "2fb046b4-6bd0-40a1-8844-10b485afad98",
+  "sourceSchematic": "Schematic1",
+  "grid": {
+    "used": false,
+    "cols": 1,
+    "rows": 41,
+    "cellW": 3757,
+    "cellH": 42
+  },
+  "justified": {
+    "rows": 4,
+    "gapY": 279
+  },
+  "boardMm": [
+    100.0,
+    48.0
+  ],
+  "components": 41,
+  "utilizationPct": 19.9,
+  "tracks": 602,
+  "vias": 98,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 2,
+  "drcByType": {
+    "Track-Slot Region": 2
+  },
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 64159
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 4850
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 15520
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 82808
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": false
+}

@@ -1,0 +1,14 @@
+{
+  "case": "usb-hub-4l",
+  "verifyOnly": false,
+  "placed": 146,
+  "noConnect": 3,
+  "placeFailed": [],
+  "total": 149,
+  "matched": 149,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true
+}
