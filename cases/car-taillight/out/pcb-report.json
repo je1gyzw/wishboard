@@ -3,27 +3,27 @@
   "projectName": "car-taillight",
   "pcbName": "PCB1",
   "pcbUuid": "7467ca862081df74",
-  "sessionId": "cbc22d85-b0eb-4b26-81ef-2e1ef478c7a9",
+  "sessionId": "2fb046b4-6bd0-40a1-8844-10b485afad98",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
     "cols": 1,
     "rows": 48,
     "cellW": 3757,
-    "cellH": 62
+    "cellH": 58
   },
   "justified": {
     "rows": 5,
-    "gapY": 317
+    "gapY": 267
   },
   "boardMm": [
     100.0,
-    80.0
+    75.0
   ],
   "components": 48,
-  "utilizationPct": 21,
-  "tracks": 827,
-  "vias": 176,
+  "utilizationPct": 22.4,
+  "tracks": 852,
+  "vias": 185,
   "ratlines": 0,
   "routeState": "completed",
   "drc": 0,
@@ -31,7 +31,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 62417
+      "size": 63205
     },
     "BOM.csv": {
       "saved": true,
@@ -39,7 +39,7 @@
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 16582
+      "size": 16630
     },
     "Netlist.net": {
       "saved": true,

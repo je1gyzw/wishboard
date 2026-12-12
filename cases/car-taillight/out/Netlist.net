@@ -863,12 +863,12 @@
     },
     "gge20": {
       "props": {
-        "Name": "470R",
+        "Name": "390R",
         "Designator": "R1",
         "Footprint": "84629f8d139ec66c",
         "Add into BOM": "yes",
         "Supplier Footprint": "0805",
-        "Value": "470R",
+        "Value": "390R",
         "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
         "3D Model Title": "R0805_L2.0-W1.3-H0.6",
         "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
@@ -907,12 +907,12 @@
     },
     "gge21": {
       "props": {
-        "Name": "470R",
+        "Name": "390R",
         "Designator": "R2",
         "Footprint": "84629f8d139ec66c",
         "Add into BOM": "yes",
         "Supplier Footprint": "0805",
-        "Value": "470R",
+        "Value": "390R",
         "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
         "3D Model Title": "R0805_L2.0-W1.3-H0.6",
         "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
@@ -951,12 +951,12 @@
     },
     "gge22": {
       "props": {
-        "Name": "470R",
+        "Name": "390R",
         "Designator": "R3",
         "Footprint": "84629f8d139ec66c",
         "Add into BOM": "yes",
         "Supplier Footprint": "0805",
-        "Value": "470R",
+        "Value": "390R",
         "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
         "3D Model Title": "R0805_L2.0-W1.3-H0.6",
         "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
@@ -995,12 +995,12 @@
     },
     "gge23": {
       "props": {
-        "Name": "470R",
+        "Name": "390R",
         "Designator": "R4",
         "Footprint": "84629f8d139ec66c",
         "Add into BOM": "yes",
         "Supplier Footprint": "0805",
-        "Value": "470R",
+        "Value": "390R",
         "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
         "3D Model Title": "R0805_L2.0-W1.3-H0.6",
         "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
@@ -1039,12 +1039,12 @@
     },
     "gge24": {
       "props": {
-        "Name": "470R",
+        "Name": "390R",
         "Designator": "R5",
         "Footprint": "84629f8d139ec66c",
         "Add into BOM": "yes",
         "Supplier Footprint": "0805",
-        "Value": "470R",
+        "Value": "390R",
         "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
         "3D Model Title": "R0805_L2.0-W1.3-H0.6",
         "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
@@ -1083,12 +1083,12 @@
     },
     "gge25": {
       "props": {
-        "Name": "470R",
+        "Name": "390R",
         "Designator": "R6",
         "Footprint": "84629f8d139ec66c",
         "Add into BOM": "yes",
         "Supplier Footprint": "0805",
-        "Value": "470R",
+        "Value": "390R",
         "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
         "3D Model Title": "R0805_L2.0-W1.3-H0.6",
         "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",

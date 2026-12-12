@@ -16,7 +16,7 @@
   "budget_cny": 30,
   "board_mm": [
     100,
-    80
+    75
   ],
   "acceptance": [
     {
@@ -56,9 +56,9 @@
     },
     {
       "id": "A6",
-      "statement": "双面板外形 100×80mm，走线与 DRC 由流水线自动校验（安装孔流水线不生成，需手工补）",
+      "statement": "双面板外形 100×75mm，走线与 DRC 由流水线自动校验（安装孔流水线不生成，需手工补）",
       "metric": "板框",
-      "target": "<=100x80mm",
+      "target": "<=100x75mm",
       "verify_by": "automated"
     }
   ],

@@ -1,8 +1,8 @@
 {
   "project": "car-taillight",
   "board_mm": [
-    100,
-    80
+    100.0,
+    75.0
   ],
   "components": [
     {
@@ -162,7 +162,7 @@
       "part": "Res_0805",
       "footprint": "R0805",
       "lcsc": null,
-      "value": "470R",
+      "value": "390R",
       "note": "尾灯限流"
     },
     {
@@ -170,7 +170,7 @@
       "part": "Res_0805",
       "footprint": "R0805",
       "lcsc": null,
-      "value": "470R",
+      "value": "390R",
       "note": "尾灯限流"
     },
     {
@@ -178,7 +178,7 @@
       "part": "Res_0805",
       "footprint": "R0805",
       "lcsc": null,
-      "value": "470R",
+      "value": "390R",
       "note": "尾灯限流"
     },
     {
@@ -186,7 +186,7 @@
       "part": "Res_0805",
       "footprint": "R0805",
       "lcsc": null,
-      "value": "470R",
+      "value": "390R",
       "note": "尾灯限流"
     },
     {
@@ -194,7 +194,7 @@
       "part": "Res_0805",
       "footprint": "R0805",
       "lcsc": null,
-      "value": "470R",
+      "value": "390R",
       "note": "尾灯限流"
     },
     {
@@ -202,7 +202,7 @@
       "part": "Res_0805",
       "footprint": "R0805",
       "lcsc": null,
-      "value": "470R",
+      "value": "390R",
       "note": "尾灯限流"
     },
     {

@@ -1,0 +1,103 @@
+{
+  "revision": "REV-01",
+  "reason": "尾灯偏暗：470Ω 时单灯 6.4mA，改为 390Ω 得 7.7mA（仍在 74LS08 的 IOL 8mA 以内）；同时外壳限高，板框 100×80 收到 100×75。",
+  "valuesChanged": [
+    {
+      "ref": "R1",
+      "from": "470R",
+      "to": "390R"
+    },
+    {
+      "ref": "R2",
+      "from": "470R",
+      "to": "390R"
+    },
+    {
+      "ref": "R3",
+      "from": "470R",
+      "to": "390R"
+    },
+    {
+      "ref": "R4",
+      "from": "470R",
+      "to": "390R"
+    },
+    {
+      "ref": "R5",
+      "from": "470R",
+      "to": "390R"
+    },
+    {
+      "ref": "R6",
+      "from": "470R",
+      "to": "390R"
+    }
+  ],
+  "partsChanged": [],
+  "board": {
+    "from": [
+      100.0,
+      80.0
+    ],
+    "to": [
+      100.0,
+      75.0
+    ]
+  },
+  "netsChanged": [],
+  "lockedViolations": [],
+  "needsReverify": [
+    "BOM：参数/型号变了，必须重新导出并核对",
+    "PCB：板框变了，必须重新布局、布线并跑 DRC"
+  ],
+  "statsBefore": {
+    "components": 48,
+    "nets": 73,
+    "endpoints": 208,
+    "power_nets": 3
+  },
+  "statsAfter": {
+    "components": 48,
+    "nets": 73,
+    "endpoints": 208,
+    "power_nets": 3
+  },
+  "pass": true,
+  "edaSync": {
+    "done": [
+      {
+        "ref": "R1",
+        "kind": "value",
+        "to": "390R"
+      },
+      {
+        "ref": "R2",
+        "kind": "value",
+        "to": "390R"
+      },
+      {
+        "ref": "R3",
+        "kind": "value",
+        "to": "390R"
+      },
+      {
+        "ref": "R4",
+        "kind": "value",
+        "to": "390R"
+      },
+      {
+        "ref": "R5",
+        "kind": "value",
+        "to": "390R"
+      },
+      {
+        "ref": "R6",
+        "kind": "value",
+        "to": "390R"
+      }
+    ],
+    "failed": [],
+    "persist": "ready"
+  },
+  "written": true
+}

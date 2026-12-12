@@ -16,6 +16,7 @@ from . import grouping as grouping_mod
 from . import mapping as mapping_mod
 from . import place as place_mod
 from . import repair as repair_mod
+from . import revise as revise_mod
 from . import spec_agent
 from . import openapi as jlc
 from .schematic import run as run_schematic
@@ -375,5 +376,62 @@ def _project_dir_from_case(case: Path) -> Path | None:
     return path.parent
 
 
+@app.command()
+def revise(
+    case: str = typer.Argument(..., help="案例目录，读 ir.json 做受控改版"),
+    revision: str = typer.Argument(..., help="修订文件，相对案例目录，例如 revisions/REV-01.json"),
+    write: bool = typer.Option(False, "--write", help="把改版结果写回 ir.json（先备份到 revisions/）"),
+    sync: bool = typer.Option(False, "--sync", help="把改参数/换料号写回已打开的 EDA 工程"),
+    session: str = typer.Option("", "--session", "-s", help="EDA 会话 id；--sync 时必需"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """增量改版：应用修订 → 检查锁定约束 → 算影响 → （可选）写回 IR 与 EDA。"""
+    case_path = Path(case)
+    rev_path = Path(revision)
+    if not rev_path.is_absolute():
+        rev_path = case_path / revision
+    if sync and not session:
+        console.print("[red]--sync 需要 --session：要写回哪个已打开的工程必须说清楚[/red]")
+        raise typer.Exit(code=1)
+    try:
+        report = revise_mod.run(case_path, rev_path, write=write, session=session if sync else None)
+    except revise_mod.RevisionError as exc:
+        console.print(f"[red]改版被拒绝：{exc}[/red]")
+        raise typer.Exit(code=1)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]改版失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        table = Table(title=f"增量改版 · {report['revision']}")
+        table.add_column("项")
+        table.add_column("值")
+        table.add_row("修订原因", report["reason"][:60])
+        table.add_row("改参数", str(len(report["valuesChanged"])))
+        table.add_row("换料号", str(len(report["partsChanged"])))
+        table.add_row("板框", (f"{report['board']['from']} → {report['board']['to']}" if report["board"] else "不变"))
+        table.add_row("网络变化", str(len(report["netsChanged"])))
+        table.add_row("锁冲突", str(len(report["lockedViolations"])))
+        console.print(table)
+        for item in report["valuesChanged"][:8]:
+            console.print(f"  · {item['ref']}：{item['from']} → {item['to']}")
+        for item in report["partsChanged"][:8]:
+            console.print(f"  · {item['ref']}：{item['from']} → {item['to']}")
+        for line in report["lockedViolations"]:
+            console.print(f"[red]  · 锁冲突：{line}[/red]")
+        if report["needsReverify"]:
+            console.print("[yellow]需要复验：[/yellow]" + "；".join(report["needsReverify"]))
+        if "edaSync" in report:
+            done = report["edaSync"].get("done") or []
+            failed = report["edaSync"].get("failed") or []
+            console.print(f"[dim]已写回 EDA：{len(done)} 项，失败 {len(failed)} 项（落盘 {report['edaSync'].get('persist')}）[/dim]")
+        if report.get("written"):
+            console.print("[green]已写回 ir.json（旧版本备份在 revisions/）[/green]")
+        else:
+            console.print("[dim]未写盘（加 --write 才落盘）[/dim]")
+    if not report["pass"]:
+        raise typer.Exit(code=1)
 if __name__ == "__main__":
     app()
