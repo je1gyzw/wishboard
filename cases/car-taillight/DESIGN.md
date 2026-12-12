@@ -151,7 +151,7 @@ CONT（5 脚）经 C2=100nF 旁路，RESET（4 脚）接 VCC。
 | 工程 / 板 | `car-taillight` / `7467ca862081df74` |
 | 器件 | 49（REV-02 加 J2） |
 | 板框 | 100×75 mm（REV-01 后） |
-| 走线 / 过孔 | 810 / 158 |
+| 走线 / 过孔 | 810 / 158（流水线计数；保存后回读 620，EDA 会合并共线短段） |
 | 飞线 | 0 |
 | DRC | 0 |
 | 制造文件 | Gerber.zip / BOM.csv / PickAndPlace.csv / Netlist.net |
