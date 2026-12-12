@@ -6,14 +6,14 @@
 
 | 官方要求（原文出处） | 本仓库交付物 | 现状 |
 | --- | --- | --- |
-| 「GitHub 公开仓库」，评审期间可访问 | 本仓库 | 本地已建，**未连远端**（按你的要求） |
-| 「中文 README 和目标验收表」 | `README.md`、`docs/ACCEPTANCE.md` | README 骨架已建 |
-| 「至少 3 个可运行的测试案例」，README 写安装/运行/各案例预期结果 | `cases/l1-lamp`、`cases/l2-*`、`cases/l3-*` + README 预期结果表 | 未开始 |
-| 「从项目启动起保留真实、连续的 Commit」 | 每完成一个任务一次 commit，不做 squash | 进行中 |
-| 「项目演示视频」，含使用场景/操作演示（含异常）/完成情况 | `docs/VIDEO-SCRIPT.md` + 视频 | 未开始 |
+| 「GitHub 公开仓库」，评审期间可访问 | 本仓库 | 已推送 GitHub 公开仓库（`je1gyzw/wishboard`），评审期可访问 |
+| 「中文 README 和目标验收表」 | `README.md`、`docs/ACCEPTANCE.md` | README 已完成并随进度更新；**验收表 `docs/ACCEPTANCE.md` 尚未编写** |
+| 「至少 3 个可运行的测试案例」，README 写安装/运行/各案例预期结果 | `cases/` 下 4 个案例 + README 案例状态表 | **已完成 4 个**：practice-555 / stm32-lock / llm-555 / car-taillight，全部端到端绿（逐引脚一致 + 0 飞线 + DRC 0） |
+| 「从项目启动起保留真实、连续的 Commit」 | 每完成一个任务一次 commit，不做 squash | 进行中，52 次提交（2026-12-11 18:21 起），持续推送 |
+| 「项目演示视频」，含使用场景/操作演示（含异常）/完成情况 | `docs/VIDEO-SCRIPT.md` + 视频 | 未开始：缺脚本与录像（录像需客户端操作画面） |
 | 必填话题 `#嘉立创EDA AI生态热身赛` | README 与视频简介 | README 已含 |
-| 模型「注明模型名称及版本，并附测试样例、预期结果及运行命令」 | `docs/MODELS.md` | 未开始 |
-| 「实质接入嘉立创EDA CLI 或 .eprj3 工程数据」 | 全部设计动作走 CLI 读写 `design/*.eprj3` | 环境已就绪 |
+| 模型「注明模型名称及版本，并附测试样例、预期结果及运行命令」 | `docs/MODELS.md` | **已完成**：deepseek-flash，含运行命令、测试样例、预期结果 |
+| 「实质接入嘉立创EDA CLI 或 .eprj3 工程数据」 | 全部设计动作走 CLI 读写 `design/*.eprj3` | **已完成**：11 个 CLI 命令读写 `design/*.eprj3`，4 个案例实测跑通 |
 
 ## 二、里程碑与 Gate
 
@@ -30,6 +30,13 @@
 
 缓冲 3 天留在 M6 内，用于"提交要求逐条核对"。
 
+**进度（2026-12-12 更新）**：M1 / M2 / M3 已完成——4 个案例端到端全绿（`practice-555`、`stm32-lock`、
+`llm-555`、`car-taillight`）；**M4 增量改版未开始**；M5 未开始；M6 只完成 README 部分。
+
+**命令名与本计划的差异**：本计划早期写的 `status` / `report` / `design` / `export` 没有按那个拆法实现，
+实际交付的是 `plan` / `map` / `place` / `repair` / `group` / `schematic` / `pcb` / `openapi` / `mcp` / `doctor` / `version`。
+下面 Gate 里出现的 `wishboard status cases/...` 请按"逐案例报告 + 退出码"来读——现在由 `schematic` 与 `pcb` 各自给出报告和退出码。
+
 ## 三、M1 任务拆分（当前阶段）
 
 | # | 任务 | 产出 | 依赖 |
@@ -43,7 +50,7 @@
 
 ## 四、代码起点（待你确认，影响 M1 第一条任务）
 
-两个选项，里程碑结构与时间窗**都不受影响**，只影响 M2 的起点：
+两个选项，里程碑结构与时间窗**都不受影响**，只影响 M2 的起点。**已定：选项 B（重写）**，本仓库提交历史从 2026-12-11 18:21 起：
 
 - **选项 A：移植**参考副本 `_ref-wishboard/`（你上一阶段的 77 次提交的那份代码）到本仓库，再继续开发。最快，但新仓库的 commit 历史不会包含那段过程。
 - **选项 B：重写**，只把参考副本当设计参考。历史干净，但 M2 要多花约 40–60 小时。
@@ -87,9 +94,9 @@
 
 | # | 任务 | 状态 |
 | --- | --- | --- |
-| 1 | 嘉立创工程建到 `design/` | 阻塞：需客户端重启加载新增的工程白名单 |
-| 2 | 数据模型 spec / parts / ir | ✅ 已完成，26 个单测通过 |
-| 3 | CLI 骨架 | 部分（version / doctor 可用） |
-| 4 | 案例骨架 | 未开始 |
-| 5 | 验收表模板 | 未开始 |
-| 6 | 首次提交 | ✅ `chore:` + `feat(model):` |
+| 1 | 嘉立创工程建到 `design/` | ✅ 已完成：`design/` 下 4 个工程，`.esch2` / `.epcb2` 已落盘可打开 |
+| 2 | 数据模型 spec / parts / ir | ✅ 已完成，全部单测 89 项通过 |
+| 3 | CLI 骨架 | ✅ 已完成：11 个命令（`plan`/`map`/`place`/`repair`/`group`/`schematic`/`pcb`/`openapi`/`mcp`/`doctor`/`version`） |
+| 4 | 案例骨架 | ✅ 已完成：4 个案例含 `spec.json` / `ir.json` / `DESIGN.md` |
+| 5 | 验收表模板 | **未开始**：`docs/ACCEPTANCE.md` 仍是缺口 |
+| 6 | 首次提交 | ✅ 累计 52 次提交（2026-12-11 18:21 起），持续推送 |
