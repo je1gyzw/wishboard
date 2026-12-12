@@ -32,7 +32,7 @@
 | 项 | 实际情况 |
 | --- | --- |
 | 增量改版的**修订链与引脚级锁定** | 单次改版已支持改参数/换料号/增删器件/改网络；REV-01→REV-02 累积成链、按引脚锁定还没做（见 `docs/plans/DEV-PLAN-V2.md`） |
-| 4 层板 | 未实现（探针阶段发现 CLI 侧覆铜重建接口返回空，见 `docs/plans/DEV-PLAN.md`） |
+| **4 层 / 6 层板** | **做不了**：CLI 的 `setTheNumberOfCopperLayers` 返回 `true` 但叠层不变（保存+重开也不变），内层覆铜创建直接抛错。证据见 [docs/probes/LAYER-PROBE-G4-1.md](docs/probes/LAYER-PROBE-G4-1.md) |
 | 立创开放平台元器件/MRO 业务接口 | 审核未通过，`parts` / `quote` 返回 403；只保留透传命令 |
 | 安装孔 | 流水线不生成，出 Gerber 前需在客户端手放 |
 | ERC 自动检查 | CLI 侧 `sch_Drc.check` 报 `doctype(0) not support check sch drc`，只能人工在客户端点 |
@@ -209,7 +209,7 @@ Gerber / BOM / 贴片坐标 / 网表全部导出，工程源文件（`.esch2` / 
 | `cases/practice-555` | 手写 IR | 82/82 | 40×30，383 走线 / 84 过孔 / **0 飞线 / DRC 0** | **0 / 0**（客户端实测） |
 | `cases/stm32-lock` | 手写 IR | 136/136 | 60×45，438 走线 / 84 过孔 / **0 飞线 / DRC 0** | **0 / 0**（客户端实测） |
 | `cases/llm-555` | **AI 生成**（deepseek-flash） | 94/94 | 60×45，298 走线（回读）/ 78 过孔 / **0 飞线 / DRC 0** | **0 / 0**（客户端实测） |
-| `cases/car-taillight` | 手写 IR（按课程任务书） | 210/210 | 100×75（REV-02），810 走线 / 158 过孔 / **0 飞线 / DRC 0** | **0 / 0**（REV-01 前实测，改版后未复核） |
+| `cases/car-taillight` | 手写 IR（按课程任务书） | 210/210 | 100×75（REV-02），810 走线 / 158 过孔 / **0 飞线 / DRC 0** | **0 / 0**（REV-02 后客户端实测） |
 
 > 原理图列均为当前代码重跑读数，且**幂等**：stm32-lock 首次跑落了 98 个标签，复核时「本次补连」为 0、
 > 仍 136/136；practice-555 复核同样补连 0、82/82。说明图上连接已完整，命令没有重复落标签。原始报告在 `cases/<案例>/out/schematic-report.json`、
