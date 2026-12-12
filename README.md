@@ -32,7 +32,8 @@
 | 项 | 实际情况 |
 | --- | --- |
 | 增量改版的**修订链与引脚级锁定** | 单次改版已支持改参数/换料号/增删器件/改网络；REV-01→REV-02 累积成链、按引脚锁定还没做（见 `docs/plans/DEV-PLAN-V2.md`） |
-| **4 层 / 6 层板** | 层数**可以设**（启用铜层 2→4），内层**能放铜**，Gerber 内层有铜时会出 `G1`（空内层被跳过）。实测见 [docs/probes/LAYER-PROBE-G4-1.md](docs/probes/LAYER-PROBE-G4-1.md)。**还没做**：在 4 层上把整板布通、内层覆铜、6 层、阻抗控制 |
+| **4 层 / 6 层板** | 层数**可以设**（启用铜层 2→4），内层**能放铜**，Gerber 内层有铜时会出 `G1`（空内层被跳过）。实测见 [docs/probes/LAYER-PROBE-G4-1.md](docs/probes/LAYER-PROBE-G4-1.md)。**还没做**：6 层、阻抗控制、内层覆铜 |
+| 槽区（Slot Region）避让 | **做不到**：EDA 布线器不避让槽区，API 无 keepout；`--slot-fix` 事后改线实测会让 DRC 更差（2→3/37/248），已改为默认关闭且无可行折线时拒改。详见 `cases/usb-hub-4l/NOTES.md` |
 | 立创开放平台元器件/MRO 业务接口 | 审核未通过，`parts` / `quote` 返回 403；只保留透传命令 |
 | 安装孔 | 流水线不生成，出 Gerber 前需在客户端手放 |
 | ERC 自动检查 | CLI 侧 `sch_Drc.check` 报 `doctype(0) not support check sch drc`，只能人工在客户端点 |

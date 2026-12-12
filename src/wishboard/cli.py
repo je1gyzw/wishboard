@@ -61,6 +61,7 @@ def pcb(
     session: str = typer.Option("", "--session", "-s", help="EDA 会话 id；不填则自动发现（优先用户窗口、其次 CLI 窗口）"),
     board: str = typer.Option("", "--board", help="板框尺寸 mm，例如 40x30；不填则取 ir.json 的 board_mm"),
     out: str = typer.Option("", "--out", help="制造文件导出目录；缺省为 <案例>/out"),
+    slot_fix: bool = typer.Option(False, "--slot-fix", help="实验：布线后尝试绕开槽区（会改写走线，默认关闭）"),
     as_json: bool = typer.Option(False, "--json", help="只打印 JSON，便于脚本调用"),
 ) -> None:
     """PCB 流水线：导入变更 → 布局 → 布线 → DRC → 导出四份制造文件。"""
@@ -74,7 +75,7 @@ def pcb(
             raise typer.Exit(code=2)
 
     try:
-        report = run_pcb(case, session or None, board_mm=size, out_dir=out or None)
+        report = run_pcb(case, session or None, board_mm=size, out_dir=out or None, slot_fix=slot_fix)
     except Exception as exc:  # noqa: BLE001 - 直接把 CLI 的错误原样给人看
         console.print(f"[red]失败：{exc}[/red]")
         raise typer.Exit(code=1)

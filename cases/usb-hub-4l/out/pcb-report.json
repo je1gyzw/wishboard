@@ -3,7 +3,7 @@
   "projectName": "usb-hub-4l",
   "pcbName": "PCB1",
   "pcbUuid": "b80d2e2a89d95738",
-  "sessionId": "2fb046b4-6bd0-40a1-8844-10b485afad98",
+  "sessionId": "48de5e81-ba05-452e-989e-5b0ed01b25b2",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
@@ -22,8 +22,8 @@
   ],
   "components": 41,
   "utilizationPct": 19.9,
-  "tracks": 602,
-  "vias": 98,
+  "tracks": 616,
+  "vias": 97,
   "ratlines": 0,
   "routeState": "completed",
   "drc": 2,
@@ -33,7 +33,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 64159
+      "size": 63894
     },
     "BOM.csv": {
       "saved": true,
@@ -48,6 +48,28 @@
       "size": 82808
     }
   },
+  "slotFix": {
+    "rounds": [
+      {
+        "round": 1,
+        "moved": 0,
+        "slotLeft": 2,
+        "total": 2
+      }
+    ],
+    "deleted": [],
+    "created": [],
+    "remaining": 2,
+    "reverted": true,
+    "note": "绕行未能同时减少穿槽且不增加总数，已回退",
+    "padObstacles": 152,
+    "issues0": 2,
+    "total0": 2,
+    "skipped": 2,
+    "drcTotal": 2,
+    "drcTotalAfterRevert": 2,
+    "remainingAfterRevert": 2
+  },
   "stages": [
     {
       "name": "prepare",
@@ -55,6 +77,10 @@
     },
     {
       "name": "route",
+      "ok": true
+    },
+    {
+      "name": "slotfix",
       "ok": true
     },
     {
