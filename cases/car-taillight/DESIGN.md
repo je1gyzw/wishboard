@@ -170,8 +170,9 @@ wishboard pcb       cases/car-taillight --session <id> --board 100x80
 
 ## 8. 已知限制（如实记录）
 
-- **ERC 未在 CLI 侧执行**：本机 `sch_Drc.check` 报 `doctype(0) not support check sch drc`，
-  需要在客户端界面点"检查DRC"才有数字，本仓库不声称 ERC 通过；
+- **ERC 由人工在客户端取值**：2026-12-12 点"检查DRC"结果 0 错误 / 0 警告；
+  本机 CLI 的 `sch_Drc.check` 报 `doctype(0) not support check sch drc`，取不到该数字，
+  因此这是人工核对的结论，不是流水线断言；
 - 74LS 系列是 5V 器件，误接 3.3V 供电不保证工作；
 - 模式开关的公共端位置未由符号数据证实，接法已按"任意公共端都不短路"设计（见 3.6）；
 - 上电前建议先用万用表通断档确认：开关两位置下 +5V 与 GND 之间均不导通；
