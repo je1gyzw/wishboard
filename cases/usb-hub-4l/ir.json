@@ -1,8 +1,8 @@
 {
   "project": "usb-hub-4l",
   "board_mm": [
-    100,
-    48
+    120,
+    60
   ],
   "components": [
     {

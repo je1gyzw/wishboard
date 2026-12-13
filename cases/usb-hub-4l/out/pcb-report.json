@@ -3,37 +3,32 @@
   "projectName": "usb-hub-4l",
   "pcbName": "PCB1",
   "pcbUuid": "b80d2e2a89d95738",
-  "sessionId": "48de5e81-ba05-452e-989e-5b0ed01b25b2",
+  "sessionId": "3cedffcd-0c59-4631-a9a5-36dc302f9e6b",
   "sourceSchematic": "Schematic1",
   "grid": {
-    "used": false,
-    "cols": 1,
-    "rows": 41,
-    "cellW": 3757,
-    "cellH": 42
+    "used": true,
+    "cols": 7,
+    "rows": 6,
+    "cellW": 649,
+    "cellH": 364
   },
-  "justified": {
-    "rows": 4,
-    "gapY": 279
-  },
+  "justified": null,
   "boardMm": [
-    100.0,
-    48.0
+    120.0,
+    60.0
   ],
   "components": 41,
-  "utilizationPct": 19.9,
-  "tracks": 616,
-  "vias": 97,
+  "utilizationPct": 13.3,
+  "tracks": 614,
+  "vias": 106,
   "ratlines": 0,
   "routeState": "completed",
-  "drc": 2,
-  "drcByType": {
-    "Track-Slot Region": 2
-  },
+  "drc": 0,
+  "drcByType": {},
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 63894
+      "size": 63800
     },
     "BOM.csv": {
       "saved": true,
@@ -41,7 +36,7 @@
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 15520
+      "size": 15390
     },
     "Netlist.net": {
       "saved": true,
@@ -49,26 +44,7 @@
     }
   },
   "slotFix": {
-    "rounds": [
-      {
-        "round": 1,
-        "moved": 0,
-        "slotLeft": 2,
-        "total": 2
-      }
-    ],
-    "deleted": [],
-    "created": [],
-    "remaining": 2,
-    "reverted": true,
-    "note": "绕行未能同时减少穿槽且不增加总数，已回退",
-    "padObstacles": 152,
-    "issues0": 2,
-    "total0": 2,
-    "skipped": 2,
-    "drcTotal": 2,
-    "drcTotalAfterRevert": 2,
-    "remainingAfterRevert": 2
+    "skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"
   },
   "stages": [
     {
@@ -80,13 +56,9 @@
       "ok": true
     },
     {
-      "name": "slotfix",
-      "ok": true
-    },
-    {
       "name": "finish",
       "ok": true
     }
   ],
-  "pass": false
+  "pass": true
 }

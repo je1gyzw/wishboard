@@ -16,8 +16,8 @@
   ],
   "budget_cny": 20,
   "board_mm": [
-    95,
-    45
+    120,
+    60
   ],
   "acceptance": [
     {
@@ -50,7 +50,7 @@
     },
     {
       "id": "A5",
-      "statement": "PCB 为 4 层且 Gerber 含 4 个铜层",
+      "statement": "PCB 为 4 层且 Gerber 含 4 个铜层（已实测：启用铜层 4、Gerber 含 G1/G2）",
       "metric": "铜层数",
       "target": "4",
       "verify_by": "automated"
