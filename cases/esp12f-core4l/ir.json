@@ -1,0 +1,615 @@
+{
+  "project": "esp12f-core4l",
+  "board_mm": [
+    80,
+    55
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "part": "ESP-12F(ESP8266MOD)",
+      "footprint": "WIFIM-SMD_ESP-12F-ESP8266MOD",
+      "lcsc": null,
+      "value": "ESP-12F WiFi 模块",
+      "note": "板载 PCB 天线，天线端需净空"
+    },
+    {
+      "ref": "USB-C1",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
+      "lcsc": null,
+      "value": "USB-C 16P 供电输入",
+      "note": null
+    },
+    {
+      "ref": "U2",
+      "part": "AMS1117-3.3",
+      "footprint": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
+      "lcsc": null,
+      "value": "5V→3.3V LDO",
+      "note": null
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": "5V 输入储能"
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "5V 高频"
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "22uF/16V",
+      "note": "3V3 输出储能"
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "3V3 高频"
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "EN 上拉"
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "RST 上拉"
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": "CC1 下拉"
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": "CC2 下拉"
+    },
+    {
+      "ref": "SW1",
+      "part": "轻触按键3*4*H",
+      "footprint": "SW-SMD_L4.0-W2.9-LS5.0",
+      "lcsc": null,
+      "value": "复位按键",
+      "note": null
+    },
+    {
+      "ref": "J1",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "左侧 8 脚引出",
+      "note": null
+    },
+    {
+      "ref": "J2",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "右侧 8 脚引出",
+      "note": null
+    },
+    {
+      "ref": "J3",
+      "part": "SMC-1-06-1-GT",
+      "footprint": "HDR-TH_6P-P2.54-V-F-2",
+      "lcsc": null,
+      "value": "底部 6 焊盘引出",
+      "note": null
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN5V",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "2"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "7"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "10"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "15"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "U2",
+          "pin": "3"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "V33",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "2"
+        },
+        {
+          "ref": "U2",
+          "pin": "4"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "8"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "J1",
+          "pin": "8"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "GND",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "1"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "8"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "9"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "16"
+        },
+        {
+          "ref": "U2",
+          "pin": "1"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "9"
+        },
+        {
+          "ref": "SW1",
+          "pin": "2"
+        },
+        {
+          "ref": "R3",
+          "pin": "2"
+        },
+        {
+          "ref": "R4",
+          "pin": "2"
+        },
+        {
+          "ref": "J2",
+          "pin": "1"
+        }
+      ],
+      "kind": "ground"
+    },
+    {
+      "name": "CC1",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "3"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CC2",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "11"
+        },
+        {
+          "ref": "R4",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "EN",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "3"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        },
+        {
+          "ref": "J1",
+          "pin": "3"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "RST",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "1"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        },
+        {
+          "ref": "SW1",
+          "pin": "1"
+        },
+        {
+          "ref": "J1",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "ADC",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "2"
+        },
+        {
+          "ref": "J1",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO16",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "4"
+        },
+        {
+          "ref": "J1",
+          "pin": "4"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO14",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "J1",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO12",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "6"
+        },
+        {
+          "ref": "J1",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO13",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "7"
+        },
+        {
+          "ref": "J1",
+          "pin": "7"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO15",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "10"
+        },
+        {
+          "ref": "J2",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO2",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "11"
+        },
+        {
+          "ref": "J2",
+          "pin": "3"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO0",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "12"
+        },
+        {
+          "ref": "J2",
+          "pin": "4"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO4",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "13"
+        },
+        {
+          "ref": "J2",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO5",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "14"
+        },
+        {
+          "ref": "J2",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "RXD0",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "15"
+        },
+        {
+          "ref": "J2",
+          "pin": "7"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "TXD0",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "16"
+        },
+        {
+          "ref": "J2",
+          "pin": "8"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CS0",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "17"
+        },
+        {
+          "ref": "J3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "MISO",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "18"
+        },
+        {
+          "ref": "J3",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO9",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "19"
+        },
+        {
+          "ref": "J3",
+          "pin": "3"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO10",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "20"
+        },
+        {
+          "ref": "J3",
+          "pin": "4"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "MOSI",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "21"
+        },
+        {
+          "ref": "J3",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "SCLK",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "22"
+        },
+        {
+          "ref": "J3",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "NC_SBU1",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "6"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_SBU2",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "14"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC_EH",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "17"
+        }
+      ],
+      "kind": "noconnect"
+    }
+  ]
+}

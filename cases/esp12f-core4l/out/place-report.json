@@ -1,0 +1,11 @@
+{
+  "case": "esp12f-core4l",
+  "projectName": "esp12f-core4l",
+  "projectId": "16fc268bada6ac7c19290b620cecde6b8942172cfcaeac4feff487514ce73b89",
+  "schematic": "Schematic1",
+  "page": "P1",
+  "placed": 15,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}

@@ -1,0 +1,14 @@
+{
+  "case": "esp12f-core4l",
+  "verifyOnly": false,
+  "placed": 76,
+  "noConnect": 3,
+  "placeFailed": [],
+  "total": 79,
+  "matched": 79,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true
+}

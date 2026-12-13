@@ -1,0 +1,58 @@
+{
+  "title": "ESP-12F 最小系统板（4 层）",
+  "summary": "ESP-12F 全部 22 个引脚引出到 2.54mm 排母；Type-C 供电 + AMS1117 转 3.3V；4 层板，可当最小系统板或集成进设备。",
+  "functions": [
+    "USB-C 16P 输入 5V，CC1/CC2 各 5.1k 下拉，兼容 C-to-C 与 A-to-C",
+    "AMS1117-3.3 把 5V 降到 3.3V，输入 10uF+100nF、输出 22uF+100nF",
+    "ESP-12F 全部引脚（左 8 + 右 8 + 底 6）引到 2.54mm 排母 J1/J2/J3",
+    "EN 与 RST 各 10k 上拉到 3V3，复位按键把 RST 拉低",
+    "4 层板：顶层走线与器件、内层地与电源、底层补线"
+  ],
+  "interfaces": [
+    "USB-C 供电（5V）",
+    "2× 1×8 排母 + 1×6 排母（全引脚引出）"
+  ],
+  "budget_cny": 15,
+  "board_mm": [
+    80,
+    55
+  ],
+  "acceptance": [
+    {
+      "id": "A1",
+      "statement": "插 USB-C 后 3V3 测得 3.2-3.4V，空载与带模块均稳定",
+      "metric": "V33",
+      "target": "3.2-3.4V",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A2",
+      "statement": "ESP-12F 的 22 个引脚全部引到排母，逐脚可从排母测到",
+      "metric": "引出脚数",
+      "target": "22",
+      "verify_by": "automated"
+    },
+    {
+      "id": "A3",
+      "statement": "按下复位键 RST 被拉低、松开恢复高电平，模块重启",
+      "metric": "RST 电平",
+      "target": "按下≈0V / 松开≈3.3V",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A4",
+      "statement": "PCB 为 4 层且 Gerber 含 4 个铜层",
+      "metric": "铜层数",
+      "target": "4",
+      "verify_by": "automated"
+    },
+    {
+      "id": "A5",
+      "statement": "接串口后模块能响应 AT 指令（模块本体已带 AT 固件）",
+      "metric": "AT 响应",
+      "target": "OK",
+      "verify_by": "manual"
+    }
+  ],
+  "missing": []
+}
