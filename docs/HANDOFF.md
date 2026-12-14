@@ -1,0 +1,155 @@
+# 项目二交接文档（HANDOFF）
+
+> 写给下一位接手者（人或 Agent）。读完这份就能继续干。最后更新：2026-12-14，HEAD = `cd3d190`，76 次提交。
+
+## 1. 这是什么
+
+- **WishBoard（许愿板）**：输入一句话产品构想 → 拆解规格 → 选型 → 生成可编辑的原理图与 PCB → 导出 BOM / Gerber / 贴片坐标 / 网表。
+- 参加「嘉立创EDA AI生态热身赛 · AI Agent 赛道」，截止 **2027-02-12**。
+- 工作区：`E:\项目二`（独立 git 仓库，远端 `github.com:je1gyzw/wishboard.git`，分支 `main`）。
+- **不要碰 `E:\项目一`**（上一个项目，只读参考过）。
+
+## 2. 运行环境与命令
+
+| 项 | 值 |
+| --- | --- |
+| 嘉立创EDA 专业版 | V4.1.126，路径 `E:/lceda-pro/lceda-pro.exe`，模式 HALF_OFFLINE |
+| Python | `E:\项目二\.venv\Scripts\python.exe`（3.13）→ CLI 入口 `wishboard.exe` |
+| 单测 | `.\.venv\Scripts\python.exe -m pytest tests -q` → **100 项全绿** |
+| 模型密钥 | 仓库根 `.env`（gitignore，不进库）：`DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL=deepseek-flash` |
+| 提交身份 | `git -c user.name=je1gyzw -c user.email=je1gyzw@users.noreply.github.com commit ...` |
+| 密钥自检 | `python tools/check_secrets.py --all`（提交前必跑，只打印位置不打印值） |
+
+### EDA 命令行要点
+
+```powershell
+& 'E:/lceda-pro/lceda-pro.exe' session list | Out-String               # 看窗口（path / origin / title）
+& 'E:/lceda-pro/lceda-pro.exe' open --path 'E:/项目二/design/<工程>/<工程>.eprj3'   # 用 CLI 窗口打开工程（可写盘、双向同步）
+& 'E:/lceda-pro/lceda-pro.exe' session abort --session <id>            # 杀掉窗口（含卡死的）
+& 'E:/lceda-pro/lceda-pro.exe' invoke --session <id> --code-file <js> --timeout <毫秒>   # 注意是毫秒！
+& 'E:/lceda-pro/lceda-pro.exe' doc api --class-name <类名> / --method-name <方法>      # 查 API
+```
+
+- PowerShell 里要 `| Out-String` 才能拿到输出；含中文路径用正斜杠。
+- **不要把 `| Out-String` 用在要观察进度的长任务上**——会缓冲到结束才出。要看进度就重定向到文件或 `Tee-Object`。
+
+### wishboard 子命令
+
+`version` `doctor` `plan`（愿望→规格→IR）`map`（IR→库器件）`place`（建工程+摆器件）`revise`（增量改版）`repair`（按引脚名修引脚号）`group` `schematic`（落网标+逐引脚核对）`pcb`（布局→布线→DRC→四份制造文件）`openapi` `mcp`
+
+## 3. 案例清单与实测状态（README 有同一张表）
+
+| 案例 | 来源 | 原理图逐引脚 | PCB | ERC |
+| --- | --- | --- | --- | --- |
+| `cases/practice-555` | 手写 IR | 82/82 | 40×30，383 走线/84 过孔/0 飞线/DRC 0 | 0/0（客户端实测） |
+| `cases/stm32-lock` | 手写 IR | 136/136 | 60×45，438/84/0/0 | 0/0（客户端实测） |
+| `cases/llm-555` | **AI 生成**（deepseek-flash） | 94/94 | 60×45，298(回读)/78/0/0 | 0/0（客户端实测） |
+| `cases/car-taillight` | 手写 IR（汽车尾灯） | 210/210 | 100×75，810/158/0/0 | 0/0（REV-02 后客户端实测） |
+| `cases/usb-hub-4l` | 手写 IR（SL2.1A 四口 HUB，**4 层**） | 149/149 | 120×60，614/106/0/0；Gerber 含 G1/G2 | 0/0（客户端实测） |
+| `cases/esp12f-core4l` | 手写 IR（ESP-12F 最小系统，**4 层**） | 79/79 | 80×55，261/40/0/0；Gerber 含 G1/G2 | **未验证** |
+| `cases/h743-fc` | 手写 IR（STM32H743 飞控） | **389/389** | **未布通**（见 §6） | **未验证** |
+
+- 每个案例：`spec.json`（验收项）、`ir.json`（器件+网络）、`eda.json`（工程路径/gapMil/edgeRefs）、`NOTES.md` 或 `DESIGN.md`、`out/`（报告与制造文件）、`revisions/`（改版记录，car-taillight 有 REV-01/REV-02）。
+- 工程在 `design/<工程名>/`（`.eprj3` + 已落盘的 `sch/Schematic1/P1.esch2`、`pcb/PCB1.epcb2`）。
+- `cases/llm-555/out/pcb-llm.png`、`pcb-llm-v2.png` 是清理零长线前后对照图。
+
+## 4. 必须知道的 EDA 行为与踩坑（都是实测，别再踩）
+
+### 窗口与会话
+- **一个工程同时只开一个窗口**。你的 GUI 窗口（`origin: user`，`path: null`）与 CLI 窗口同时开同一工程会互相覆盖。
+  要接管就先 `session abort` 旧的，再 `open --path`。
+- **GUI 窗口写不了盘**：`saveFileToFileSystem` 返回 `false`（连纯文本都不行）。必须用 `open --path` 开的 CLI 窗口。
+- 新窗口文档树有 10 秒级竞态：要 `waitForDocumentReady` + 1 秒重试循环（`place`/`schematic`/`pcb` 内部已处理）。
+- 会话会因客户端重启失效（`SESSION_NOT_FOUND`），重开即可。
+
+### 原理图/PCB 数据
+- `place` 用 `createProject` 建工程，工程自带 `Board1`（含 `Schematic1`/`PCB1`），不要再 `createBoard`。
+- **`place` 成功后会重写 `eda.json`，只剩 `eprj3`**——`gapMil` / `edgeRefs` / `viaPads` 要在 place 之后再写回去。
+- EDA 会把网络名**转大写**（`SEG_a` → `SEG_A`）。IR 里就写大写。
+- EDA 给孤立引脚自动起网名 `$1Nxx`；`schematic` 的 diff 已把这种名字当「未连接」。
+- IR 的 `pin` 用符号引脚编号/名：普通器件是数字；USB-C 是 `A4`/`B9` 这类；**BGA 是球名 `K10`/`H1`**。
+- `saveFileToFileSystem` 不能覆盖已有文件（返回 false）：导出前先删旧的（`pcb` 已做）。
+- 走线统计两套口径：流水线计数（保存前）比 EDA 回读大（EDA 保存会合并共线短段：llm-555 375→298）。文档里写明两套。
+
+### 自动布线器（`startAutoRouting`，ULTRA_FAST 引擎）
+- 作业生命周期与 invoke 解耦：**invoke 超时会丢弃结果但作业还在跑**，可能之后自己完成并提交几何（h743 第一次就是这样：40 分钟超时后重开板子有 2004 段线）。
+- 因此别用一个 invoke 死等；正确做法是「发起作业拿 jobId → 另起调用轮询 `getAutoJobStatus` → 完成后 `pcb_Document.save()` 回收」。
+- 作业占着画布时调 `getRatlines` 会抛「无相关订阅」，要包 try/catch。
+- **槽区（Slot Region）不避让**：Type-C 槽孔会让走线穿槽 → DRC `Track-Slot Region`。
+  有效解法是**布线前留空**：放大 `gapMil` 与板框（usb-hub-4l：gap 70/120/160 + 板 100×48/110×55/120×60 → 穿槽 2/1/0）。
+  `--slot-fix`（事后改线）实测会把板子改坏（DRC 2→3 / 37 / 248），已默认关闭、无可行折线时拒改。EDA 会在走线相交处原生分割线段，删改无法复原。
+- `prepare` 阶段原来逐焊盘取包围盒极慢（BGA-100 上百次 await），已改成 `getPrimitivesBBox(pids)` 批量；单独计时 prepare **15.1 秒**（89 器件）。
+- 接口器件贴边朝外：`eda.json` 的 `edgeRefs`，写法 `{"ref":"USB-C1","side":"top"}` 或字符串（自动判方向）。
+  **对称封装自动判向不可靠**（Type-C 左右余量 40.16/39.77 → 判成 left），必须显式 `side`；贴边内缩 60 mil（10 mil 会 `Board Outline-TH Pad`）。
+
+### 4 层 / 层数
+- 设 4 层：`pcb_Layer.setTheNumberOfCopperLayers(4)`（**没有 CLI 命令，需自己 invoke 一次**；`place` 之后立刻做）。
+- 判是否生效看 `pcb_Layer.getAllLayers()` 里 `type==='SIGNAL' && layerStatus==='1'` 的个数（4）；**不要看 `getStackup()`**（它不随层数设置更新，曾因此误判「4 层不可用」）。
+- Gerber 会跳过空内层：内层有铜才出现 `Gerber_InnerLayer1.G1`；内层放铜用 `pcb_PrimitiveLine.create(net, layer, x1,y1,x2,y2,w,lock)` **位置参数**（对象参数会报坐标非有限）。
+- 内层覆铜 `pcb_PrimitivePour.create` 仍报 `reading 'getSource'`（疑参数形状），未验证，别声称能铺铜。
+
+### DRC 读数
+- 同一块板 DRC 读数会抖（预热前 0 条、之后 356 条；或反之）。**结论以稳定读数或用户在客户端点「检查DRC」为准**，并把来源写清。
+- 客户端实测值（用户给的口径）都记在 README 案例表「ERC」列，标注了「客户端实测」。CLI 的 `sch_Drc.check` 报 `doctype(0) not support check sch drc`，取不到 ERC。
+
+## 5. 近期已落地的新能力（代码层）
+
+- `src/wishboard/revise.py` + `wishboard revise`：增量改版（改值/换料号/增删器件/改网络 + `locked` 锁约束 + 影响报告 + `--write` 备份写回 + `--sync` 写回 EDA）。car-taillight 有 REV-01（改值+收板）、REV-02（加 J2 排针）。
+  - 改值写进工程的证据：`P1.esch2` 里 `390R` 出现 6 次、`bom.csv` R1~R6=390R。
+  - 焊盘/器件属性整表覆盖；字段名是 `metallization`（不是 `metal`）。
+- `pcb.py`：`edgeRefs` 贴边、批量化 bbox、路由轮询 700 次、`getRatlines` try/catch、`slotfix` 默认关、`--slot-fix` 开关、报告里 `routeState` / `edgePlacement`。
+- `tests/test_schematic.py`：`run()` 测试必须把 `ir.json` 复制到 tmp 再跑（曾把真实 `cases/practice-555/out/schematic-report.json` 写脏——那是案例报告的幽灵回退根源）。
+- `tools/check_secrets.py`：`--all` 查全部被跟踪文件。
+
+## 6. 卡住的地方：`h743-fc`（STM32H743 飞控）
+
+当前进度：规格（7 条验收）/ **89 器件 89/89 映射** / 摆放 89/89 / 4 层已设 / 网表 116 网络 389 端点 / 原理图 **389/389**。
+**卡在布线**（`cases/h743-fc/NOTES.md` 有全部实测）：
+
+| 配置 | 等待 | 结果 |
+| --- | --- | --- |
+| 70×70 / gap140 | 40 分钟（超时后作业自行完成） | 2004 走线/176 过孔/176 飞线/**DRC 921**（含 `SMD Pad-SMD Pad` 重叠）→ 不可用 |
+| 120×110 / gap160（两段式） | 50 分钟 | **0 走线 / 0 过孔** |
+
+结论：EDA ULTRA_FAST 自动布线器在 89 器件 + BGA-100（0.8mm）+ 389 端点 + 4 层上不可用。
+三选项（等用户定）：① 主控换 **LQFP-100 的 STM32H743VIT6**（0.5mm 外露脚，要重做器件/网表/摆放）；② 缩小布线范围先验证；③ 如实记为「到原理图 389/389，PCB 不可达」。
+
+## 7. 其他未完成 / 待办
+
+- `cases/esp12f-core4l` 的 ERC **未验证**（需用户在客户端点「检查DRC」）。
+- **安装孔**：流水线不生成（usb-hub/car-taillight/esp12f 都需手工补；spec 已写「需客户端手工补」）。
+- **6 层**：未探测（4 层已通：G4-1 通过）。
+- **阻抗控制**（USB 90Ω）：没做，不声称。
+- **内层覆铜**：未解决（见 §4）。
+- 开放平台 **`parts`/`quote` 仍 403**（审核未过）；`openapi` 只有透传。
+- **验收表 `docs/ACCEPTANCE.md`**、**演示视频 + `docs/VIDEO-SCRIPT.md`**：都还没做（官方提交要求）。
+- `docs/plans/DEV-PLAN-V2.md` 是现行计划（4 层→6 层阶梯）；`DEV-PLAN.md` 是 v1 历史记录。
+
+## 8. 工作约定（务必遵守）
+
+1. **只写跑出来的事**。文档、README、`NOTES.md`、`commit message` 和回复里的每个数字都要有工具输出支撑；犯错就立即改文档并新增一次更正的 commit，别改写历史。
+2. 提交用**显式路径** `git add <file>...`（别 `git add -A`）；提交前跑 `python tools/check_secrets.py --all`。
+3. 提交信息用 `-F .git/COMMIT_MSG_<n>`（新文件名；已存在的文件要先读才能写）。
+4. 长任务用 `run_in_background: true`，靠完成通知回收；别反复轮询同一 task（有守卫）。
+5. 每次改动后跑 `pytest`；动 `pcb.py`/`schematic.py` 要跑全量。
+6. 别把「推断」说成「实测」——本项目多次因判据选错翻案（4 层、DRC、prepare 归因）。
+7. 改文档后记得提交并 push（远端 `main`）。
+
+## 9. 快速续接
+
+```powershell
+cd E:\项目二
+git log --oneline -8
+& '.\.venv\Scripts\python.exe' -m pytest tests -q
+& '.\.venv\Scripts\wishboard.exe' doctor
+& 'E:/lceda-pro/lceda-pro.exe' session list | Out-String
+# 继续 h743-fc（先看 NOTES.md 的阻塞记录），或按用户指示：换 LQFP-100 / 缩范围 / 收尾
+```
+
+## 10. 文档索引
+
+- `README.md`：能力边界（已实现/未实现）、案例表、各流水线实测。
+- `cases/<案例>/NOTES.md` 或 `DESIGN.md`：第一手实测记录与坑。
+- `docs/probes/LAYER-PROBE-G4-1.md`：4 层与内层/Gerber 的探测。
+- `docs/plans/DEV-PLAN-V2.md`：现行计划；`DEV-PLAN.md`：v1；`OPEN-PLATFORM-INTEGRATION.md`、`LEARN-FROM-OPEN-SOURCE.md`、`docs/MODELS.md`。
+- `cases/h743-fc/NOTES.md`：飞控当前阻塞与顾问审阅修正记录。
