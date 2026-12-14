@@ -1,8 +1,8 @@
 {
   "project": "h743-fc",
   "board_mm": [
-    70,
-    70
+    120,
+    110
   ],
   "components": [
     {

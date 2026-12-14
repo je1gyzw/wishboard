@@ -1,6 +1,6 @@
 {
   "eprj3": "design/h743-fc/h743-fc.eprj3",
-  "gapMil": 140,
+  "gapMil": 160,
   "edgeRefs": [
     {
       "ref": "USB-C1",
