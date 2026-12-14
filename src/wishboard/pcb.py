@@ -100,19 +100,34 @@ for (const id of ids) {
   } catch (e) { /* 退化到焊盘包围盒 */ }
   if (!compBox) {
     var pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id) || [];
+    var pids = pads.map(function (p) { return String(p.primitiveId || ''); }).filter(function (s) { return s; });
     var mnX = Infinity, mnY = Infinity, mxX = -Infinity, mxY = -Infinity;
-    for (const p of pads) {
-      var pid = String(p.primitiveId || '');
-      if (!pid) continue;
+    if (pids.length) {
       try {
-        var bb = await eda.pcb_Primitive.getPrimitivesBBox([pid]);
-        if (bb && isFinite(bb.minX)) {
-          if (bb.minX < mnX) mnX = bb.minX;
-          if (bb.maxX > mxX) mxX = bb.maxX;
-          if (bb.minY < mnY) mnY = bb.minY;
-          if (bb.maxY > mxY) mxY = bb.maxY;
+        // 批量取包围盒：89 器件 × 每器件几十~上百焊盘，逐个 await 会把准备阶段拖到十几分钟
+        var bbs = await eda.pcb_Primitive.getPrimitivesBBox(pids);
+        var list = Array.isArray(bbs) ? bbs : [bbs];
+        for (const bb of list) {
+          if (bb && isFinite(bb.minX)) {
+            if (bb.minX < mnX) mnX = bb.minX;
+            if (bb.maxX > mxX) mxX = bb.maxX;
+            if (bb.minY < mnY) mnY = bb.minY;
+            if (bb.maxY > mxY) mxY = bb.maxY;
+          }
         }
-      } catch (e) { /* 忽略 */ }
+      } catch (e) { /* 批量失败则退化为逐个 */
+        for (const pid of pids) {
+          try {
+            var bb2 = await eda.pcb_Primitive.getPrimitivesBBox([pid]);
+            if (bb2 && isFinite(bb2.minX)) {
+              if (bb2.minX < mnX) mnX = bb2.minX;
+              if (bb2.maxX > mxX) mxX = bb2.maxX;
+              if (bb2.minY < mnY) mnY = bb2.minY;
+              if (bb2.maxY > mxY) mxY = bb2.maxY;
+            }
+          } catch (e2) {}
+        }
+      }
     }
     if (isFinite(mnX)) compBox = { minX: mnX, maxX: mxX, minY: mnY, maxY: mxY };
   }
