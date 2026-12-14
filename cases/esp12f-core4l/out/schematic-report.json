@@ -1,8 +1,8 @@
 {
   "case": "esp12f-core4l",
   "verifyOnly": false,
-  "placed": 79,
-  "noConnect": 0,
+  "placed": 76,
+  "noConnect": 3,
   "placeFailed": [],
   "total": 79,
   "matched": 79,

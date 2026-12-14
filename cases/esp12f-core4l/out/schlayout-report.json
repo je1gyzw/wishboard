@@ -1,16 +1,31 @@
 {
   "case": "esp12f-core4l",
-  "sheet": "A4",
+  "gap": 70,
+  "cols": 2,
   "blocks": 5,
   "moved": 15,
   "failed": [],
+  "rects": 5,
   "texts": 5,
-  "cleanedLabels": 91,
-  "cleanedTexts": 8,
+  "cleaned": {
+    "labels": 76,
+    "wires": 76,
+    "texts": 5,
+    "rects": 0
+  },
+  "bbox": {
+    "minX": 54,
+    "maxX": 1066.5,
+    "minY": 301,
+    "maxY": 737
+  },
+  "insideSheet": true,
   "overlaps": 0,
   "unchecked": 0,
-  "sheetSet": true,
-  "sheetErr": null,
-  "err": null,
+  "page": {
+    "Size": "A4",
+    "W": 1170,
+    "H": 825
+  },
   "pass": true
 }

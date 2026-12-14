@@ -439,13 +439,11 @@ def revise(
 def layout(
     case: str = typer.Argument(..., help="案例目录，读 ir.json 做原理图排版"),
     session: str = typer.Option(..., "--session", "-s", help="EDA 会话 id"),
-    sheet: str = typer.Option("", "--sheet", help="图纸尺寸 A4/A3/A2/A1；不填自动选"),
-    keep_labels: bool = typer.Option(False, "--keep-labels", help="保留旧网标（默认会清掉，摆完再用 schematic 重落）"),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
-    """原理图排版：按模块分区摆放、加中文模块名、设图纸尺寸、清旧标签。"""
+    """原理图排版：分模块（框+中文说明）、全部落在 A4 内、清掉旧导线/文字/标签。"""
     try:
-        report = schlayout_mod.run(case, session, sheet=sheet or None, clean=not keep_labels)
+        report = schlayout_mod.run(case, session)
     except Exception as exc:  # noqa: BLE001
         console.print(f"[red]排版失败：{exc}[/red]")
         raise typer.Exit(code=1)
@@ -455,15 +453,14 @@ def layout(
         table = Table(title=f"原理图排版 · {report['case']}")
         table.add_column("项")
         table.add_column("值")
-        table.add_row("图纸", str(report['sheet']))
-        table.add_row("模块块", str(report['blocks']))
+        table.add_row("页面", str(report.get("page")))
+        table.add_row("间距 / 列数 / 模块", f"{report['gap']} / {report['cols']} / {report['blocks']}")
         table.add_row("移动器件", str(report['moved']))
-        table.add_row("新增文字", str(report['texts']))
-        table.add_row("清旧网标 / 旧文字", f"{report['cleanedLabels']} / {report['cleanedTexts']}")
-        table.add_row("重叠 / 未检查", f"{report['overlaps']} / {report['unchecked']}")
+        table.add_row("模块框 / 标题文字", f"{report['rects']} / {report['texts']}")
+        table.add_row("清旧 标签/导线/文字/框", json.dumps(report.get("cleaned") or {}, ensure_ascii=False))
+        table.add_row("器件包围盒", json.dumps(report.get("bbox") or {}, ensure_ascii=False))
+        table.add_row("在图内 / 重叠 / 未检查", f"{report['insideSheet']} / {report['overlaps']} / {report['unchecked']}")
         console.print(table)
-        if report.get("sheetErr"):
-            console.print(f"[yellow]设图纸尺寸出错：{report['sheetErr']}[/yellow]")
         console.print("[green]通过[/green]" if report["pass"] else "[red]未通过[/red]")
     if not report["pass"]:
         raise typer.Exit(code=1)
