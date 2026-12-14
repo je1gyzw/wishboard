@@ -1,0 +1,14 @@
+{
+  "case": "h743-fc",
+  "verifyOnly": false,
+  "placed": 356,
+  "noConnect": 33,
+  "placeFailed": [],
+  "total": 389,
+  "matched": 389,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true
+}
