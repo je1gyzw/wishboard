@@ -1,0 +1,16 @@
+{
+  "case": "usb-hub-4l",
+  "sheet": "A4",
+  "blocks": 5,
+  "moved": 41,
+  "failed": [],
+  "texts": 5,
+  "cleanedLabels": 146,
+  "cleanedTexts": 0,
+  "overlaps": 0,
+  "unchecked": 0,
+  "sheetSet": true,
+  "sheetErr": null,
+  "err": null,
+  "pass": true
+}

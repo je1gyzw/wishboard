@@ -153,3 +153,22 @@ git log --oneline -8
 - `docs/probes/LAYER-PROBE-G4-1.md`：4 层与内层/Gerber 的探测。
 - `docs/plans/DEV-PLAN-V2.md`：现行计划；`DEV-PLAN.md`：v1；`OPEN-PLATFORM-INTEGRATION.md`、`LEARN-FROM-OPEN-SOURCE.md`、`docs/MODELS.md`。
 - `cases/h743-fc/NOTES.md`：飞控当前阻塞与顾问审阅修正记录。
+
+## 11. 2026-12-14 夜间新增：原理图排版 `layout`（cc46eac）
+
+h743-fc 的 PCB 布线**已暂停**（列为下一阶段目标，见 `cases/h743-fc/NOTES.md`）。当前优先做原理图可读性。
+
+新命令：`wishboard layout cases/<case> --session <id> [--sheet A4|A3|A2|A1] [--keep-labels]`
+
+- 分组：读 `cases/<case>/schematic.json` 的 `modules: [{name, refs, note}]`（中文模块名+说明）；没有就按位号前缀自动兜底
+- 摆放：用 EDA 的真实符号包围盒（`sch_Primitive.getPrimitivesBBox`）按行排布，`GAP=70`（28 时相邻引脚/网标相叠，实测 6 处误连）
+- 图纸尺寸：`modifySchematicPageTitleBlock` 的 `Size`（A4=1170×825，单位 10mil），自动在 A4/A3/A2/A1 里选
+- 会**清掉旧网标与旧文字**再移动器件、写模块标题；**摆完必须再跑一次 `wishboard schematic`** 重落标签
+- 验收：`sch_Document.checkComponentOverlaps()` 的 overlaps 与 unchecked 都为 0
+- 实测：esp12f-core4l（A4，5 块，重叠 0，重落标签 79/79）、usb-hub-4l（A4，5 块，重叠 0，149/149）
+- **还没做**：分页（`dmt_Schematic.createSchematicPage` 已确认存在，未接入）；模块间画分隔框；
+  端口/网络标号风格；A3/A2 分支未实测。
+
+相关 API：`sch_SourcePrimitiveComponent.update`（x/y/rotation/mirror）、`sch_Primitive.getPrimitivesBBox`、
+`SCH_PrimitiveText.delete`、`sch_SourcePrimitiveText.add`（无样式参数）、`sch_Document.getElementsInRegion`（NetLabel/Text）、
+`sch_Document.checkComponentOverlaps`。
