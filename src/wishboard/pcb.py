@@ -215,6 +215,45 @@ if (gridFits) {
   out.justified = { rows: rowsData.length, gapY: Math.round(gapY) };
 }
 
+// 7) 接口类器件贴板边、开口朝外（配置来自 eda.json 的 edgeRefs）
+const EDGE_REFS = __EDGE_REFS__;
+if (EDGE_REFS.length) {
+  out.edge = [];
+  for (const entry of EDGE_REFS) {
+    const ref = (typeof entry === 'string') ? entry : String(entry.ref || '');
+    const forced = (typeof entry === 'string') ? '' : String(entry.side || '');
+    const it = comps.find(function (c) { return c.ref === ref; });
+    if (!it) { out.edge.push({ ref: ref, err: 'NOT_FOUND' }); continue; }
+    var cb = null;
+    try { cb = await eda.pcb_Primitive.getPrimitivesBBox([it.id]); } catch (e) { cb = null; }
+    if (!cb || !isFinite(cb.minX)) { out.edge.push({ ref: ref, err: 'NO_BBOX' }); continue; }
+    const cw = cb.maxX - cb.minX, ch = cb.maxY - cb.minY;
+    var pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(it.id) || [];
+    var pmnX = Infinity, pmnY = Infinity, pmxX = -Infinity, pmxY = -Infinity;
+    for (const p of pads) {
+      const pid = String(p.primitiveId || '');
+      if (!pid) continue;
+      try { const bb = await eda.pcb_Primitive.getPrimitivesBBox([pid]); if (bb && isFinite(bb.minX)) { pmnX = Math.min(pmnX, bb.minX); pmnY = Math.min(pmnY, bb.minY); pmxX = Math.max(pmxX, bb.maxX); pmxY = Math.max(pmxY, bb.maxY); } } catch (e) {}
+    }
+    const margins = isFinite(pmnX) ? { left: pmnX - cb.minX, right: cb.maxX - pmxX, bottom: pmnY - cb.minY, top: cb.maxY - pmxY } : { left: 0, right: 0, bottom: 0, top: 0 };
+    var side = 'top', bestM = -Infinity;
+    for (const k of ['top', 'bottom', 'left', 'right']) { if (margins[k] > bestM) { bestM = margins[k]; side = k; } }
+    var auto = side;
+    if (forced === 'top' || forced === 'bottom' || forced === 'left' || forced === 'right') side = forced;
+    const INSET = 60;   // 贴边内缩：10 mil 时外壳焊盘会越出板框（实测 Board Outline-TH Pad）
+    var cx0 = (cb.minX + cb.maxX) / 2, cy0 = (cb.minY + cb.maxY) / 2;
+    var cl = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+    var ncx = cx0, ncy = cy0;
+    if (side === 'top') { ncy = H - INSET - ch / 2; ncx = cl(cx0, INSET + cw / 2, W - INSET - cw / 2); }
+    if (side === 'bottom') { ncy = INSET + ch / 2; ncx = cl(cx0, INSET + cw / 2, W - INSET - cw / 2); }
+    if (side === 'left') { ncx = INSET + cw / 2; ncy = cl(cy0, INSET + ch / 2, H - INSET - ch / 2); }
+    if (side === 'right') { ncx = W - INSET - cw / 2; ncy = cl(cy0, INSET + ch / 2, H - INSET - ch / 2); }
+    const c = await eda.pcb_PrimitiveComponent.get(it.id);
+    await eda.pcb_PrimitiveComponent.modify(it.id, { x: c.x + (ncx - cx0), y: c.y + (ncy - cy0) });
+    out.edge.push({ ref: ref, side: side, auto: auto, forced: forced || null, margins: margins, moved: [Math.round(ncx - cx0), Math.round(ncy - cy0)] });
+  }
+}
+
 await eda.pcb_Document.save();
 out.projectId = projectId;
 out.pcbUuid = pcb.uuid;
@@ -557,6 +596,7 @@ def _prepare_with_retry(
     gap: int | None = None,
     order: list[str] | None = None,
     via_pads: list[str] | None = None,
+    edge_refs: list[str] | None = None,
 ) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
@@ -564,7 +604,7 @@ def _prepare_with_retry(
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap, order, via_pads), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -629,11 +669,35 @@ def _case_gap(case: Path) -> int:
     return GAP_MIL
 
 
+def _edge_refs(case: Path) -> list:
+    """需要贴板边、开口朝外的接口类器件（案例在 eda.json 的 edgeRefs 里声明）。
+
+    两种写法：字符串（按几何自动判方向）或 {"ref": ..., "side": "top|bottom|left|right"}
+    显式指定方向——有些封装左右对称，几何判不出开口，只能人工指定。
+    """
+    config = case / "eda.json"
+    if not config.exists():
+        return []
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+        raw = data.get("edgeRefs") or []
+        out: list = []
+        for item in raw:
+            if isinstance(item, str):
+                out.append(item)
+            elif isinstance(item, dict) and item.get("ref"):
+                out.append({"ref": str(item["ref"]), "side": str(item.get("side") or "")})
+        return out
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
 def _prepare_js(
     board_mm: tuple[float, float],
     gap: int | None = None,
     order: list[str] | None = None,
     via_pads: list[str] | None = None,
+    edge_refs: list[str] | None = None,
 ) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
@@ -645,6 +709,7 @@ def _prepare_js(
         .replace("__GAP__", str(gap if gap is not None else GAP_MIL))
         .replace("__ORDER__", json.dumps(order or [], ensure_ascii=False))
         .replace("__VIA_PADS__", json.dumps(via_pads or [], ensure_ascii=False))
+        .replace("__EDGE_REFS__", json.dumps(edge_refs or [], ensure_ascii=False))
     )
 
 
@@ -692,7 +757,7 @@ def run(
     stages: list[StageResult] = []
 
     prepared = _prepare_with_retry(
-        session, size, timeout_ms, _case_gap(case), _module_order(case), _via_pads(case)
+        session, size, timeout_ms, _case_gap(case), _module_order(case), _via_pads(case), _edge_refs(case)
     )
     stages.append(StageResult("prepare", True, prepared))
 
@@ -740,6 +805,7 @@ def run(
         "sessionId": session,
         "sourceSchematic": prepared.get("sourceSchematic"),
         "grid": prepared.get("grid"),
+        "edgePlacement": prepared.get("edge"),
         "justified": prepared.get("justified"),
         "boardMm": list(size),
         "components": prepared.get("components"),

@@ -1,4 +1,10 @@
 {
   "eprj3": "design/esp12f-core4l/esp12f-core4l.eprj3",
-  "gapMil": 200
+  "gapMil": 200,
+  "edgeRefs": [
+    {
+      "ref": "USB-C1",
+      "side": "top"
+    }
+  ]
 }

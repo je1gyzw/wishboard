@@ -3,7 +3,7 @@
   "projectName": "esp12f-core4l",
   "pcbName": "PCB1",
   "pcbUuid": "adfe22ab4e291a2e",
-  "sessionId": "3cedffcd-0c59-4631-a9a5-36dc302f9e6b",
+  "sessionId": "3b3c4147-8df2-4614-9fb1-ade35c79d0f1",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
@@ -12,6 +12,24 @@
     "cellW": 2970,
     "cellH": 132
   },
+  "edgePlacement": [
+    {
+      "ref": "USB-C1",
+      "side": "top",
+      "auto": "left",
+      "forced": "top",
+      "margins": {
+        "left": 40.157500000000255,
+        "right": 39.765499999999975,
+        "bottom": 0.1005000000001246,
+        "top": 0.10050000000001091
+      },
+      "moved": [
+        0,
+        1274
+      ]
+    }
+  ],
   "justified": {
     "rows": 4,
     "gapY": 200
@@ -22,8 +40,8 @@
   ],
   "components": 15,
   "utilizationPct": 17.9,
-  "tracks": 253,
-  "vias": 41,
+  "tracks": 261,
+  "vias": 40,
   "ratlines": 0,
   "routeState": "completed",
   "drc": 0,
@@ -31,7 +49,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 46286
+      "size": 46260
     },
     "BOM.csv": {
       "saved": true,

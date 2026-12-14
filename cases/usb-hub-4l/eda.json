@@ -1,4 +1,11 @@
 {
   "eprj3": "design/usb-hub-4l/usb-hub-4l.eprj3",
-  "gapMil": 160
+  "gapMil": 160,
+  "edgeRefs": [
+    "USB-C1",
+    "USB1",
+    "USB2",
+    "USB3",
+    "USB4"
+  ]
 }
