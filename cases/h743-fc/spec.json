@@ -3,7 +3,7 @@
   "summary": "H743 双 IMU（ICM-42688-P + BMI270）+ 双 BEC（5V/2.5A、9V/2A）+ 双 LDO + OSD + TF + 气压计 + CAN + SBUS 反相，全接口引出。",
   "functions": [
     "STM32H743VIH6 主控（480MHz，BGA-100）",
-    "双 IMU：ICM-42688-P（主）+ BMI270（副），各自独立 3V3 LDO 供电",
+    "双 IMU：ICM-42688-P（主）+ BMI270（副），两颗 IMU 由 U12 这一路 RT9013 单独供电（与主控 U11 分开）",
     "双 BEC：TPS54302 输出 5V/2.5A 与 9V/2A，供 GPS/光流/接收机/图传",
     "两路 RT9013-33（500mA）：主控 3V3 与 IMU 专用 3V3 分开",
     "OSD：MAX7456 叠加飞行数据到图传画面",
@@ -15,7 +15,7 @@
     "USB Type-C",
     "TF 卡",
     "XT30 电池输入",
-    "1×8 排母 ×5 + 1×6 排母 ×3（PWM/UART/I2C/SPI/CAN/ADC/SWD）",
+    "1×8 排母 ×7（J1~J5、J10、J11，56 脚）+ 1×6 排母 ×3（J6、J7、J9，18 脚），共 74 脚",
     "BEC 5V(2.5A) 与 9V(2A) 输出"
   ],
   "budget_cny": 260,
