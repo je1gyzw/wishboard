@@ -58,3 +58,15 @@
 - RT9013 压差功耗（5V→3.3V 500mA ≈ 0.68W）散热未核
 - 4 层板的 0.8mm BGA 扇出没有白名单（viaPads 仅认 eda.json 指定）
 - gapMil=140、edgeRefs（USB-C1=bottom、SD1=left）已写回 eda.json，但**还没跑 pcb 验证**
+## 网表统计（2026-12-14 核对）
+
+| 项 | 数量 |
+| --- | --- |
+| 网络总数 | 116 |
+| signal | 76 |
+| power | 6（VBAT、VBAT_RAW、V5、V9、V33、V33_IMU） |
+| ground | 1（GND） |
+| noconnect | **33** |
+| 端点 | 389（原理图逐引脚 389/389 一致） |
+
+> 更正：提交 `e1f5749` 的说明里写“noconnect 34 个”是笔误，实际按 `ir.json` 统计为 **33**。
