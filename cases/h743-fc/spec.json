@@ -9,18 +9,19 @@
     "OSD：MAX7456 叠加飞行数据到图传画面",
     "TF 卡座存飞行日志；DPS310 气压计（兼容 SPL06/BMP280 位）",
     "CAN 收发器 TJA1050；SBUS 反相器 + 有源蜂鸣器驱动",
-    "引出：UART 7 路、SBUS 1 路、I2C 1 路、SPI 1 路、CAN 1 路、PWM 13 路、ADC 3 路、USB Type-C"
+    "引出：UART 7 路、SBUS 1 路、I2C 1 路、SPI 1 路、CAN 1 路、PWM 13 路、ADC 3 路、SWD、USB Type-C"
   ],
   "interfaces": [
     "USB Type-C",
     "TF 卡",
-    "2×1×8 + 2×1×6 排母（PWM/UART/I2C/SPI/CAN/ADC）",
-    "BEC 5V 与 9V 输出"
+    "XT30 电池输入",
+    "1×8 排母 ×5 + 1×6 排母 ×3（PWM/UART/I2C/SPI/CAN/ADC/SWD）",
+    "BEC 5V(2.5A) 与 9V(2A) 输出"
   ],
   "budget_cny": 260,
   "board_mm": [
-    55,
-    55
+    70,
+    70
   ],
   "acceptance": [
     {
@@ -73,5 +74,8 @@
       "verify_by": "automated"
     }
   ],
-  "missing": []
+  "missing": [
+    "HSE 晶振频点待确认（库内 3225 封装未标频率）",
+    "MAX7456 的 27MHz 晶振与 75Ω 视频耦合尚未选型"
+  ]
 }
