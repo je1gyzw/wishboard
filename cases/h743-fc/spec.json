@@ -1,0 +1,77 @@
+{
+  "title": "STM32H743 高性能小体积飞控",
+  "summary": "H743 双 IMU（ICM-42688-P + BMI270）+ 双 BEC（5V/2.5A、9V/2A）+ 双 LDO + OSD + TF + 气压计 + CAN + SBUS 反相，全接口引出。",
+  "functions": [
+    "STM32H743VIH6 主控（480MHz，BGA-100）",
+    "双 IMU：ICM-42688-P（主）+ BMI270（副），各自独立 3V3 LDO 供电",
+    "双 BEC：TPS54302 输出 5V/2.5A 与 9V/2A，供 GPS/光流/接收机/图传",
+    "两路 RT9013-33（500mA）：主控 3V3 与 IMU 专用 3V3 分开",
+    "OSD：MAX7456 叠加飞行数据到图传画面",
+    "TF 卡座存飞行日志；DPS310 气压计（兼容 SPL06/BMP280 位）",
+    "CAN 收发器 TJA1050；SBUS 反相器 + 有源蜂鸣器驱动",
+    "引出：UART 7 路、SBUS 1 路、I2C 1 路、SPI 1 路、CAN 1 路、PWM 13 路、ADC 3 路、USB Type-C"
+  ],
+  "interfaces": [
+    "USB Type-C",
+    "TF 卡",
+    "2×1×8 + 2×1×6 排母（PWM/UART/I2C/SPI/CAN/ADC）",
+    "BEC 5V 与 9V 输出"
+  ],
+  "budget_cny": 260,
+  "board_mm": [
+    55,
+    55
+  ],
+  "acceptance": [
+    {
+      "id": "A1",
+      "statement": "双 BEC 空载输出电压在 5V±5% 与 9V±5%",
+      "metric": "V_BEC",
+      "target": "4.75-5.25V / 8.55-9.45V",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A2",
+      "statement": "两路 RT9013 输出 3.3V±3%，且 IMU 一路与主控一路相互独立",
+      "metric": "V_LDO",
+      "target": "3.20-3.40V",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A3",
+      "statement": "两颗 IMU 均能被主控通过 SPI 读到 WHO_AM_I",
+      "metric": "WHO_AM_I",
+      "target": "0x47 / 0x24",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A4",
+      "statement": "OSD 能在图传画面上叠加字符",
+      "metric": "OSD 显示",
+      "target": "可见字符",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A5",
+      "statement": "TF 卡可挂载并写入日志文件",
+      "metric": "挂载/写入",
+      "target": "成功",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A6",
+      "statement": "13 路 PWM、7 路 UART、CAN、I2C、SPI、3 路 ADC 全部引出到排针",
+      "metric": "引出数",
+      "target": "13/7/1/1/1/3",
+      "verify_by": "automated"
+    },
+    {
+      "id": "A7",
+      "statement": "4 层板且 Gerber 含 4 个铜层",
+      "metric": "铜层数",
+      "target": "4",
+      "verify_by": "automated"
+    }
+  ],
+  "missing": []
+}

@@ -1,0 +1,498 @@
+{
+  "project": "h743-fc",
+  "board_mm": [
+    55,
+    55
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "part": "STM32H743VIH6",
+      "footprint": "BGA-100_L8.0-W8.0-P0.80-R10-C10-BL",
+      "lcsc": null,
+      "value": "STM32H743VIH6 480MHz",
+      "note": null
+    },
+    {
+      "ref": "U2",
+      "part": "ICM_42688_P",
+      "footprint": "LGA-14_L3.0-W2.5-P0.50-TL",
+      "lcsc": null,
+      "value": "主 IMU ICM-42688-P",
+      "note": null
+    },
+    {
+      "ref": "U3",
+      "part": "BMI270",
+      "footprint": "LGA-14_L3.0-W2.5-P0.50-BR",
+      "lcsc": null,
+      "value": "副 IMU BMI270",
+      "note": null
+    },
+    {
+      "ref": "U4",
+      "part": "DPS310",
+      "footprint": "LGA-8_DPS310XTSA1",
+      "lcsc": null,
+      "value": "气压计 DPS310",
+      "note": "兼容 SPL06/BMP280 位置"
+    },
+    {
+      "ref": "U5",
+      "part": "MAX7456EUI",
+      "footprint": "HTSSOP-28_L9.7-W4.4-P0.65-LS6.4-BL-EP5.5",
+      "lcsc": null,
+      "value": "OSD 叠加器",
+      "note": null
+    },
+    {
+      "ref": "U6",
+      "part": "TJA1050T",
+      "footprint": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+      "lcsc": null,
+      "value": "CAN 收发器",
+      "note": null
+    },
+    {
+      "ref": "U7",
+      "part": "74LVC1G04GW/AU125",
+      "footprint": "SOT-353_L2.1-W1.3-P0.65-LS2.3-BR",
+      "lcsc": null,
+      "value": "SBUS 反相器 1",
+      "note": null
+    },
+    {
+      "ref": "U8",
+      "part": "74LVC1G04GW/AU125",
+      "footprint": "SOT-353_L2.1-W1.3-P0.65-LS2.3-BR",
+      "lcsc": null,
+      "value": "SBUS 反相器 2",
+      "note": null
+    },
+    {
+      "ref": "U9",
+      "part": "TPS54302DDCR",
+      "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "BEC 5V/2A 降压",
+      "note": null
+    },
+    {
+      "ref": "U10",
+      "part": "TPS54302DDCR",
+      "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "BEC 9V/2A 降压",
+      "note": null
+    },
+    {
+      "ref": "U11",
+      "part": "RT9013-33GB_C19268157",
+      "footprint": "SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "3V3 LDO 主控路",
+      "note": null
+    },
+    {
+      "ref": "U12",
+      "part": "RT9013-33GB_C19268157",
+      "footprint": "SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "3V3 LDO IMU 独立路",
+      "note": null
+    },
+    {
+      "ref": "L1",
+      "part": "APSWPA4030S4R7MTF",
+      "footprint": "IND-SMD_L4.0-W4.0",
+      "lcsc": null,
+      "value": "4.7uH/2A",
+      "note": "BEC 储能电感"
+    },
+    {
+      "ref": "L2",
+      "part": "APSWPA4030S4R7MTF",
+      "footprint": "IND-SMD_L4.0-W4.0",
+      "lcsc": null,
+      "value": "4.7uH/2A",
+      "note": "BEC 储能电感"
+    },
+    {
+      "ref": "USB-C1",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
+      "lcsc": null,
+      "value": "USB Type-C",
+      "note": null
+    },
+    {
+      "ref": "SD1",
+      "part": "TF110-AG1-004",
+      "footprint": "SIM-SMD_TF110-AG1-004",
+      "lcsc": null,
+      "value": "TF 卡座",
+      "note": null
+    },
+    {
+      "ref": "BZ1",
+      "part": "有源蜂鸣器直径9*5.5mm3V",
+      "footprint": "BUZ-TH_BD9.0-P5.00-D0.6-L-FD",
+      "lcsc": null,
+      "value": "有源蜂鸣器",
+      "note": null
+    },
+    {
+      "ref": "Q1",
+      "part": "S8550",
+      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "lcsc": null,
+      "value": "蜂鸣器驱动",
+      "note": null
+    },
+    {
+      "ref": "J1",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 1",
+      "note": null
+    },
+    {
+      "ref": "J2",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 2",
+      "note": null
+    },
+    {
+      "ref": "J3",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 3",
+      "note": null
+    },
+    {
+      "ref": "J4",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 4",
+      "note": null
+    },
+    {
+      "ref": "J5",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "UART/I2C/SPI 引出",
+      "note": null
+    },
+    {
+      "ref": "J6",
+      "part": "SMC-1-06-1-GT",
+      "footprint": "HDR-TH_6P-P2.54-V-F-2",
+      "lcsc": null,
+      "value": "ADC/CAN/电源引出",
+      "note": null
+    },
+    {
+      "ref": "J7",
+      "part": "SMC-1-06-1-GT",
+      "footprint": "HDR-TH_6P-P2.54-V-F-2",
+      "lcsc": null,
+      "value": "OSD/图传与接收机引出",
+      "note": null
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "22uF/16V",
+      "note": "5V 输入"
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "5V 高频"
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "22uF/16V",
+      "note": "9V 输出"
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "9V 高频"
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "22uF/16V",
+      "note": "3V3 主"
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "3V3 主高频"
+    },
+    {
+      "ref": "C7",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/10V",
+      "note": "3V3 IMU"
+    },
+    {
+      "ref": "C8",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "3V3 IMU 高频"
+    },
+    {
+      "ref": "C9",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "2.2uF/10V",
+      "note": "IMU1 去耦"
+    },
+    {
+      "ref": "C10",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "2.2uF/10V",
+      "note": "IMU2 去耦"
+    },
+    {
+      "ref": "C11",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "气压计去耦"
+    },
+    {
+      "ref": "C12",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "OSD 去耦"
+    },
+    {
+      "ref": "C13",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "CAN 去耦"
+    },
+    {
+      "ref": "C14",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "4.7uF/10V",
+      "note": "SD 卡储能"
+    },
+    {
+      "ref": "C15",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "SD 卡高频"
+    },
+    {
+      "ref": "C16",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "USB 去耦"
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "EN 上拉"
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "BOOT0 下拉"
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k",
+      "note": "I2C1 上拉"
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k",
+      "note": "I2C2 上拉"
+    },
+    {
+      "ref": "R5",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "120R",
+      "note": "CAN 终端"
+    },
+    {
+      "ref": "R6",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100k",
+      "note": "VBAT 分压上"
+    },
+    {
+      "ref": "R7",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "VBAT 分压下"
+    },
+    {
+      "ref": "R8",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "3.3k",
+      "note": "电流采样"
+    },
+    {
+      "ref": "R9",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100R",
+      "note": "RSSI 输入"
+    },
+    {
+      "ref": "R10",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "SBUS 反相输入"
+    },
+    {
+      "ref": "R11",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "SBUS 反相偏置"
+    },
+    {
+      "ref": "R12",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": "蜂鸣器基极限流"
+    },
+    {
+      "ref": "R13",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "蜂鸣器下拉"
+    },
+    {
+      "ref": "R14",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "5V BEC 反馈上"
+    },
+    {
+      "ref": "R15",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "3.3k",
+      "note": "5V BEC 反馈下"
+    },
+    {
+      "ref": "R16",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "9V BEC 反馈上"
+    },
+    {
+      "ref": "R17",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1.2k",
+      "note": "9V BEC 反馈下"
+    },
+    {
+      "ref": "R18",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "LDO 使能"
+    },
+    {
+      "ref": "R19",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "TF 检测上拉"
+    },
+    {
+      "ref": "R20",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "OSD 复位上拉"
+    }
+  ],
+  "nets": []
+}
