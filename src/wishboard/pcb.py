@@ -342,7 +342,7 @@ const job = await eda.pcb_Document.startAutoRouting({
   },
 });
 var status = null;
-for (var i = 0; i < 150; i++) {
+for (var i = 0; i < 700; i++) {
   status = await eda.pcb_Document.getAutoJobStatus(job.jobId);
   var st = String((status && (status.state || status.status)) || '');
   if (/done|finish|complete|success|fail|error|cancel/i.test(st)) break;
@@ -352,13 +352,15 @@ out.state = status && status.state;
 out.progress = status && status.progress;
 await eda.pcb_Document.save();
 var total = 0, page = 1;
-for (;;) {
-  var rl = await eda.pcb_Document.getRatlines({ page: page, pageSize: 200 });
-  var items = (rl && rl.items) || [];
-  total += items.length;
-  if (items.length < 200) break;
-  page += 1;
-}
+try {
+  for (;;) {
+    var rl = await eda.pcb_Document.getRatlines({ page: page, pageSize: 200 });
+    var items = (rl && rl.items) || [];
+    total += items.length;
+    if (items.length < 200) break;
+    page += 1;
+  }
+} catch (e) { out.ratlineErr = String((e && e.message) || e).slice(0, 100); }
 out.ratlines = total;
 out.tracks = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
 out.vias = (await eda.pcb_PrimitiveVia.getAllPrimitiveId() || []).length;
