@@ -17,6 +17,7 @@ from . import mapping as mapping_mod
 from . import place as place_mod
 from . import repair as repair_mod
 from . import revise as revise_mod
+from . import schlayout as schlayout_mod
 from . import spec_agent
 from . import openapi as jlc
 from .schematic import run as run_schematic
@@ -434,5 +435,39 @@ def revise(
             console.print("[dim]未写盘（加 --write 才落盘）[/dim]")
     if not report["pass"]:
         raise typer.Exit(code=1)
+@app.command()
+def layout(
+    case: str = typer.Argument(..., help="案例目录，读 ir.json 做原理图排版"),
+    session: str = typer.Option(..., "--session", "-s", help="EDA 会话 id"),
+    sheet: str = typer.Option("", "--sheet", help="图纸尺寸 A4/A3/A2/A1；不填自动选"),
+    keep_labels: bool = typer.Option(False, "--keep-labels", help="保留旧网标（默认会清掉，摆完再用 schematic 重落）"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """原理图排版：按模块分区摆放、加中文模块名、设图纸尺寸、清旧标签。"""
+    try:
+        report = schlayout_mod.run(case, session, sheet=sheet or None, clean=not keep_labels)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]排版失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        table = Table(title=f"原理图排版 · {report['case']}")
+        table.add_column("项")
+        table.add_column("值")
+        table.add_row("图纸", str(report['sheet']))
+        table.add_row("模块块", str(report['blocks']))
+        table.add_row("移动器件", str(report['moved']))
+        table.add_row("新增文字", str(report['texts']))
+        table.add_row("清旧网标 / 旧文字", f"{report['cleanedLabels']} / {report['cleanedTexts']}")
+        table.add_row("重叠 / 未检查", f"{report['overlaps']} / {report['unchecked']}")
+        console.print(table)
+        if report.get("sheetErr"):
+            console.print(f"[yellow]设图纸尺寸出错：{report['sheetErr']}[/yellow]")
+        console.print("[green]通过[/green]" if report["pass"] else "[red]未通过[/red]")
+    if not report["pass"]:
+        raise typer.Exit(code=1)
+
+
 if __name__ == "__main__":
     app()

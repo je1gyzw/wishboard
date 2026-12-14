@@ -1,0 +1,16 @@
+{
+  "case": "esp12f-core4l",
+  "sheet": "A4",
+  "blocks": 5,
+  "moved": 15,
+  "failed": [],
+  "texts": 5,
+  "cleanedLabels": 91,
+  "cleanedTexts": 8,
+  "overlaps": 0,
+  "unchecked": 0,
+  "sheetSet": true,
+  "sheetErr": null,
+  "err": null,
+  "pass": true
+}
