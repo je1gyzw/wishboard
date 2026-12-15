@@ -4,7 +4,7 @@
     {
       "page": "上行电源与主控",
       "refs": 16,
-      "gap": 70,
+      "gap": 55,
       "cols": 2,
       "blocks": 3,
       "moved": 16,
@@ -19,15 +19,15 @@
         "CC2"
       ],
       "cleaned": {
-        "labels": 60,
-        "wires": 60,
-        "texts": 0,
-        "rects": 0
+        "labels": 58,
+        "wires": 58,
+        "texts": 3,
+        "rects": 3
       },
       "bbox": {
         "minX": 88,
-        "maxX": 1070.5,
-        "minY": 228.5,
+        "maxX": 1058.5,
+        "minY": 343.5,
         "maxY": 703
       },
       "insideSheet": true,
@@ -57,8 +57,8 @@
       "cleaned": {
         "labels": 86,
         "wires": 86,
-        "texts": 0,
-        "rects": 0
+        "texts": 2,
+        "rects": 2
       },
       "bbox": {
         "minX": 88,

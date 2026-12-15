@@ -15,6 +15,7 @@ PAD = 48
 BLOCK_GAP = 30
 GAPS = (70, 55, 45, 35, 28)
 COLS = (2, 1, 3)
+TB_RESERVE = 200   # 图纸底部标题栏/边框保留带（y 向上视角的底部），模块框不得压进去
 STUB = 26
 CLEAR = 5
 DIRS = {"left": (-1, 0), "right": (1, 0), "top": (0, 1), "bottom": (0, -1)}
@@ -70,7 +71,8 @@ def _pack_block(sizes, refs, max_w, gap):
 
 
 def plan_layout(modules, sizes):
-    usable_w, usable_h = W - 2 * MARGIN, H - 2 * MARGIN
+    usable_w = W - 2 * MARGIN
+    usable_h = H - MARGIN - (MARGIN + TB_RESERVE)
     for gap in GAPS:
         for cols in COLS:
             bmw = (usable_w - (cols - 1) * BLOCK_GAP) / cols
@@ -80,7 +82,7 @@ def plan_layout(modules, sizes):
                 bw, bh, pos = _pack_block(sizes, mod["refs"], bmw, gap)
                 if bh > usable_h: ok = False; break
                 ci = min(range(cols), key=lambda i: col_y[i])
-                if col_y[ci] + bh > H - MARGIN + 0.5: ok = False; break
+                if col_y[ci] + bh > H - MARGIN - TB_RESERVE + 0.5: ok = False; break
                 bx = MARGIN + ci * (bmw + BLOCK_GAP); by = col_y[ci]
                 blocks.append({"name": mod["name"], "note": mod.get("note", ""), "x": bx, "y": by, "w": bw, "h": bh, "pos": pos})
                 col_y[ci] = by + bh + BLOCK_GAP
@@ -316,7 +318,7 @@ def run(case_dir: str | Path, session: str) -> dict:
               .replace("__WIRES__", json.dumps(wires, ensure_ascii=False)))
         applied = run_invoke(session, js, timeout_ms=600_000) or {}
         chk = run_invoke(session, CHECK_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)), timeout_ms=180_000) or {}
-        inside = (chk.get("minX", -1) >= 0 and chk.get("maxX", 9999) <= W and chk.get("minY", -1) >= 0 and chk.get("maxY", 9999) <= H)
+        inside = (chk.get("minX", -1) >= MARGIN - 10 and chk.get("maxX", 9999) <= W - MARGIN + 10 and chk.get("minY", -1) >= MARGIN + TB_RESERVE - 10 and chk.get("maxY", 9999) <= H - MARGIN + 10)
         page_rep = {
             "page": pg, "refs": len(pref), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
             "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
