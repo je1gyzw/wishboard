@@ -81,7 +81,7 @@ def plan_layout(modules, sizes):
             blocks, ok = [], True
             for mod in modules:
                 bw, bh, pos = _pack_block(sizes, mod["refs"], bmw, gap)
-                if bh > usable_h: ok = False; break
+                if bh > H - 2 * MARGIN: ok = False; break   # 列级余量由下面的 bottom_res 判断
                 ci = min(range(cols), key=lambda i: col_y[i])
                 bx0 = MARGIN + ci * (bmw + BLOCK_GAP)
                 bottom_res = TB_RESERVE if (bx0 + bw) > TB_X0 else 0

@@ -2,8 +2,8 @@
   "name": "h743-fc-sch",
   "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
-  "created_at": "2026-12-15 13:42:51",
-  "updated_at": "2026-12-15 13:42:51",
+  "created_at": "2026-12-15 17:54:01",
+  "updated_at": "2026-12-15 17:54:01",
   "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "content": "由 WishBoard 生成：h743-fc-sch",
   "archive": false,
@@ -13,71 +13,80 @@
   "g_ticket": 1,
   "boards": [],
   "block_symbol_attrs_groups": {},
-  "default_sheet": "196429db4d052fe9",
+  "default_sheet": "0f9eef8b9353553f",
   "branch_uuid": "",
   "pcb_count": 0,
   "format": "folder",
   "profile": {
     "boards": {
-      "6ec1659b717ee49c": {
-        "uuid": "6ec1659b717ee49c",
+      "fb8e781645201503": {
+        "uuid": "fb8e781645201503",
         "title": "Board1",
         "zIndex": 1
       }
     },
     "schematics": {
-      "50e6075c6e093b57": {
-        "uuid": "50e6075c6e093b57",
+      "930bcb1f3f6b8e47": {
+        "uuid": "930bcb1f3f6b8e47",
         "name": "Schematic1",
-        "board": "6ec1659b717ee49c",
+        "board": "fb8e781645201503",
         "source": "",
-        "version": "1797313392167",
-        "updateTime": 1797313392167
+        "version": "1797328581031",
+        "updateTime": 1797328581031
       }
     },
     "sheets": {
-      "b5d8765ea7184a83": {
-        "uuid": "b5d8765ea7184a83",
+      "3fa03eb32e7ffc45": {
+        "uuid": "3fa03eb32e7ffc45",
         "title": "主控与电源",
-        "schematic_uuid": "50e6075c6e093b57",
+        "schematic_uuid": "930bcb1f3f6b8e47",
         "zIndex": 1,
         "source": "",
-        "version": "1797313391140",
-        "updateTime": 1797313391140
+        "version": "1797328581031",
+        "updateTime": 1797328581031
       },
-      "e5d39632e351d3a3": {
-        "uuid": "e5d39632e351d3a3",
-        "title": "传感器与通信",
-        "schematic_uuid": "50e6075c6e093b57",
+      "93d331f277dded6f": {
+        "uuid": "93d331f277dded6f",
+        "title": "传感器与接口",
+        "schematic_uuid": "930bcb1f3f6b8e47",
         "zIndex": 2,
         "source": "",
-        "version": "1797313392167",
-        "updateTime": 1797313392167
+        "version": "1797328566203",
+        "updateTime": 1797328566203
       },
-      "3e443ec08c02da1a": {
-        "uuid": "3e443ec08c02da1a",
-        "title": "P3",
-        "schematic_uuid": "50e6075c6e093b57",
+      "4b0b94b37dbfd03b": {
+        "uuid": "4b0b94b37dbfd03b",
+        "title": "排母引出与外围",
+        "schematic_uuid": "930bcb1f3f6b8e47",
+        "zIndex": 4,
+        "source": "",
+        "version": "1797328570562",
+        "updateTime": 1797328570562
+      },
+      "1bed51c5f14fcebe": {
+        "uuid": "1bed51c5f14fcebe",
+        "title": "通信与交互",
+        "schematic_uuid": "930bcb1f3f6b8e47",
         "zIndex": 3,
         "source": "",
-        "version": "1797313390978",
-        "updateTime": 1797313390978
+        "version": "1797328574265",
+        "updateTime": 1797328574265
       }
     },
     "pcbs": {
-      "1e525970c3d8398e": {
-        "uuid": "1e525970c3d8398e",
+      "aadfab8487080ddd": {
+        "uuid": "aadfab8487080ddd",
         "title": "PCB1",
-        "board": "6ec1659b717ee49c",
+        "board": "fb8e781645201503",
         "parent_uuid": "",
         "source": "",
-        "version": "1797313375462",
-        "updateTime": 1797313375462
+        "version": "1797328444549",
+        "updateTime": 1797328444549
       }
     },
     "panels": {
-      "e1ae43d78346d2f0": {
-        "uuid": "e1ae43d78346d2f0",
+      "43ca5f6b86870dff": {
+        "uuid": "43ca5f6b86870dff",
         "title": "Panel1",
         "zIndex": null
       }
@@ -90,7 +99,7 @@
     "simulations": {}
   },
   "config": {
-    "defaultSheet": "196429db4d052fe9",
+    "defaultSheet": "0f9eef8b9353553f",
     "settings": {
       "UNIVERSAL": {
         "dataType": "UNIVERSAL",

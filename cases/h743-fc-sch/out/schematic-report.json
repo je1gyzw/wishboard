@@ -1,0 +1,39 @@
+{
+  "case": "h743-fc-sch",
+  "verifyOnly": false,
+  "placed": 354,
+  "noConnect": 0,
+  "placeFailed": [],
+  "total": 389,
+  "matched": 385,
+  "missing": [],
+  "wrong": [
+    {
+      "ref": "U10",
+      "pin": "1",
+      "want": "GND",
+      "got": "BEC5_BOOT"
+    },
+    {
+      "ref": "U10",
+      "pin": "2",
+      "want": "BEC9_SW",
+      "got": "VBAT_RAW"
+    },
+    {
+      "ref": "U10",
+      "pin": "3",
+      "want": "VBAT_RAW",
+      "got": "BEC5_FB"
+    },
+    {
+      "ref": "U11",
+      "pin": "5",
+      "want": "V33",
+      "got": "V5"
+    }
+  ],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": false
+}

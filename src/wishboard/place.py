@@ -49,8 +49,12 @@ for (let pi = 1; pi < PAGE_ORDER.length; pi++) {
     const puid = await eda.dmt_Schematic.createSchematicPage(schUuid);
     await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('c' + pi, 1500, r); });
     var pname = null;
-    for (const pp of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (pp.uuid === puid) pname = pp.name; }
-    if (!puid || !pname) { out.pageErr = 'create page failed at ' + pi; continue; }
+    for (let k = 0; k < 20; k++) {
+      for (const pp of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (pp.uuid === puid) pname = pp.name; }
+      if (pname) break;
+      await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('cp' + pi + '_' + k, 700, r); });
+    }
+    if (!puid || !pname) throw new Error('PAGE_CREATE_NO_NAME at ' + pi);
     pageUuids.push(puid); actualNames.push(pname);
   } catch (e) { out.pageErr = String((e && e.message) || e).slice(0, 80); }
 }
