@@ -31,37 +31,37 @@
         "name": "Schematic1",
         "board": "8bcf8c0d6287a9e5",
         "source": "",
-        "version": "1797330398230",
-        "updateTime": 1797330398230
+        "version": "1797330532435",
+        "updateTime": 1797330532435
       }
     },
     "sheets": {
       "ab0dd996ca6cd01b": {
         "uuid": "ab0dd996ca6cd01b",
-        "title": "P1",
+        "title": "主控与电源",
         "schematic_uuid": "2418efb00d056e54",
         "zIndex": 1,
         "source": "",
-        "version": "1797330386838",
-        "updateTime": 1797330386838
+        "version": "1797330513367",
+        "updateTime": 1797330513367
       },
       "e18e98eb837cce69": {
         "uuid": "e18e98eb837cce69",
-        "title": "P2",
+        "title": "传感器与接口",
         "schematic_uuid": "2418efb00d056e54",
         "zIndex": 2,
         "source": "",
-        "version": "1797330390335",
-        "updateTime": 1797330390335
+        "version": "1797330530952",
+        "updateTime": 1797330530952
       },
       "6106b870323f6a47": {
         "uuid": "6106b870323f6a47",
-        "title": "P3",
+        "title": "通信与交互",
         "schematic_uuid": "2418efb00d056e54",
         "zIndex": 3,
         "source": "",
-        "version": "1797330394267",
-        "updateTime": 1797330394267
+        "version": "1797330532435",
+        "updateTime": 1797330532435
       },
       "cd26f7bda6631d24": {
         "uuid": "cd26f7bda6631d24",
