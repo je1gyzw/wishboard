@@ -50,7 +50,7 @@ def load_modules(case: Path, ir: IR) -> list[dict]:
                 refs = [r for r in m["refs"] if r in known and r not in used]
                 if refs:
                     used.update(refs)
-                    out.append({"name": str(m.get("name") or "模块"), "refs": refs, "note": str(m.get("note") or "")})
+                    out.append({"name": str(m.get("name") or "模块"), "refs": refs, "note": str(m.get("note") or ""), "page": str(m.get("page") or "")})
             rest = sorted(known - used)
             if rest: out.append({"name": "未分组", "refs": rest})
             return out
@@ -153,9 +153,10 @@ for (var wi = 0; wi < 25; wi++) { info = await eda.dmt_Project.getCurrentProject
 var schs = [], pages = [];
 for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematicsInfo() || []; pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (schs.length && pages.length) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("s" + Math.random(), 1000, r); }); }
 if (!pages.length) throw new Error("NO_PAGE");
-const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };
-await eda.dmt_EditorControl.openDocument(pages[0].uuid);
-await eda.dmt_EditorControl.waitForDocumentReady(pages[0].uuid, 30000);
+const pageObj = (pages.find(function (p) { return p.name === __PAGE__; }) || pages[0]);
+const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pageObj.name };
+await eda.dmt_EditorControl.openDocument(pageObj.uuid);
+await eda.dmt_EditorControl.waitForDocumentReady(pageObj.uuid, 30000);
 const out = { comps: {} };
 for (const ref of __REFS__) {
   const g = await eda.sch_SourcePrimitiveComponent.get({ ...identity, designator: ref });
@@ -174,9 +175,10 @@ var info = null;
 for (var wi = 0; wi < 25; wi++) { info = await eda.dmt_Project.getCurrentProjectInfo(); if (info && info.uuid) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("w" + Math.random(), 1000, r); }); }
 var schs = [], pages = [];
 for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematicsInfo() || []; pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (schs.length && pages.length) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("s" + Math.random(), 1000, r); }); }
-const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };
-await eda.dmt_EditorControl.openDocument(pages[0].uuid);
-await eda.dmt_EditorControl.waitForDocumentReady(pages[0].uuid, 30000);
+const pageObj = (pages.find(function (p) { return p.name === __PAGE__; }) || pages[0]);
+const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pageObj.name };
+await eda.dmt_EditorControl.openDocument(pageObj.uuid);
+await eda.dmt_EditorControl.waitForDocumentReady(pageObj.uuid, 30000);
 const out = { cleaned: { labels: 0, wires: 0, texts: 0, rects: 0 }, moved: 0, failed: [], rects: 0, texts: 0, wires: 0, wireFailed: [] };
 try { const els = await eda.sch_Document.getElementsInRegion({ ...identity, region: { minX: -100000, minY: -100000, maxX: 100000, maxY: 100000 }, types: ["NetLabel"] }); for (const e of ((els && els.value) || [])) { const r = await eda.sch_SourcePrimitiveAttribute.removeNetLabel({ ...identity, primitiveId: e.primitiveId }); if (r.ok) out.cleaned.labels++; } } catch (e) {}
 try { for (const id of (await eda.sch_PrimitiveWire.getAllPrimitiveId() || [])) { let ok = false; try { const r = await eda.sch_SourcePrimitiveWire.remove({ ...identity, primitiveId: id }); ok = !!(r && r.ok); } catch (e) {} if (!ok) { try { await eda.sch_PrimitiveWire.delete(id); ok = true; } catch (e) {} } if (ok) out.cleaned.wires++; } } catch (e) {}
@@ -196,8 +198,9 @@ var info = null;
 for (var wi = 0; wi < 25; wi++) { info = await eda.dmt_Project.getCurrentProjectInfo(); if (info && info.uuid) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("w" + Math.random(), 1000, r); }); }
 var schs = [], pages = [];
 for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematicsInfo() || []; pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (schs.length && pages.length) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("s" + Math.random(), 1000, r); }); }
-const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };
-await eda.dmt_EditorControl.openDocument(pages[0].uuid); await eda.dmt_EditorControl.waitForDocumentReady(pages[0].uuid, 30000);
+const pageObj = (pages.find(function (p) { return p.name === __PAGE__; }) || pages[0]);
+const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pageObj.name };
+await eda.dmt_EditorControl.openDocument(pageObj.uuid); await eda.dmt_EditorControl.waitForDocumentReady(pageObj.uuid, 30000);
 const comps = [];
 for (const ref of __REFS__) { const g = await eda.sch_SourcePrimitiveComponent.get({ ...identity, designator: ref }); if (!g.ok) continue; const bb = await eda.sch_Primitive.getPrimitivesBBox([g.value.primitiveId]); comps.push({ ref: ref, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY }); }
 out.minX = Math.min.apply(null, comps.map(function (c) { return c.minX; }));
@@ -205,81 +208,126 @@ out.maxX = Math.max.apply(null, comps.map(function (c) { return c.maxX; }));
 out.minY = Math.min.apply(null, comps.map(function (c) { return c.minY; }));
 out.maxY = Math.max.apply(null, comps.map(function (c) { return c.maxY; }));
 try { const r = await eda.sch_Document.checkComponentOverlaps(); out.overlaps = (r.overlaps || []).length; out.unchecked = (r.uncheckedComponents || []).length; } catch (e) { out.ovErr = String((e && e.message) || e).slice(0, 80); }
-const pi = await eda.dmt_Schematic.getSchematicPageInfo(pages[0].uuid);
+const pi = await eda.dmt_Schematic.getSchematicPageInfo(pageObj.uuid);
 out.page = { Size: pi.titleBlockData.Size && pi.titleBlockData.Size.value, W: pi.titleBlockData.Width && pi.titleBlockData.Width.value, H: pi.titleBlockData.Height && pi.titleBlockData.Height.value };
 return out;
 """
+
+
+def _page_display(case: Path) -> dict[str, str]:
+    path = case / "schematic.json"
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return {str(x["page"]): str(x.get("name") or x["page"]) for x in (data.get("pages") or []) if isinstance(x, dict) and x.get("page")}
+        except Exception:
+            return {}
+    return {}
 
 
 def run(case_dir: str | Path, session: str) -> dict:
     case = Path(case_dir).resolve()
     ir = IR.load(case / "ir.json")
     modules = load_modules(case, ir)
-    refs = [c.ref for c in ir.components]
-    listed = run_invoke(session, LIST_JS.replace("__REFS__", json.dumps(refs)), timeout_ms=300_000) or {}
-    comps = listed.get("comps") or {}
-    missing = [r for r in refs if not comps.get(r) or "pid" not in comps[r]]
-    if missing: raise ValueError("这些位号在原理图里读不到：" + "、".join(missing[:10]))
-    sizes = {}
-    for r in refs:
-        bb = comps[r].get("bb") or {}
-        sizes[r] = (max(float(bb.get("maxX", 0)) - float(bb.get("minX", 0)), 40.0), max(float(bb.get("maxY", 0)) - float(bb.get("minY", 0)), 30.0))
-    plan = plan_layout(modules, sizes)
-    moves, boxes, texts = [], [], []
-    ref_block, new_anchor, new_bbox = {}, {}, {}
-    for b in plan["blocks"]:
-        top = round(H - b["y"], 1); left = round(b["x"], 1)
-        boxes.append({"left": left, "bottom": round(H - b["y"] - b["h"], 1), "w": round(b["w"], 1), "h": round(b["h"], 1)})
-        cap = b["name"] + ((" —— " + b["note"]) if b.get("note") else "")
-        texts.append({"text": cap, "x": round(b["x"] + 10, 1), "y": round(top - 22, 1)})
-        mod = next(m for m in modules if m["name"] == b["name"])
-        for ref in mod["refs"]:
-            dx, dy = b["pos"][ref]; w, h = sizes[ref]
-            tx = b["x"] + dx + w / 2; ty = H - (b["y"] + dy + h / 2)
-            c = comps[ref]; bb = c.get("bb") or {}
-            cx = (float(bb.get("minX", 0)) + float(bb.get("maxX", 0))) / 2
-            cy = (float(bb.get("minY", 0)) + float(bb.get("maxY", 0))) / 2
-            nx = round(tx - (cx - float(c["x"])), 1); ny = round(ty - (cy - float(c["y"])), 1)
-            moves.append({"ref": ref, "pid": c["pid"], "x": nx, "y": ny})
-            ref_block[ref] = b["name"]; new_anchor[ref] = (nx, ny)
-            ddx, ddy = nx - float(c["x"]), ny - float(c["y"])
-            new_bbox[ref] = (float(bb.get("minX", 0)) + ddx, float(bb.get("minY", 0)) + ddy, float(bb.get("maxX", 0)) + ddx, float(bb.get("maxY", 0)) + ddy)
-    pin_new = {}
-    for ref in refs:
-        c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
-        for p in (c.get("pins") or []):
-            pin_new[(ref, str(p["n"]))] = {"x": float(p["x"]) - ox + nx, "y": float(p["y"]) - oy + ny, "side": p.get("side")}
-    wires, wired_nets, wire_segs = [], [], []
-    for net in ir.nets:
-        if net.kind != "signal" or len(net.endpoints) != 2: continue
-        e1, e2 = net.endpoints[0], net.endpoints[1]
-        if not ref_block.get(e1.ref) or ref_block.get(e1.ref) != ref_block.get(e2.ref): continue
-        pa, pb = pin_new.get((e1.ref, e1.pin)), pin_new.get((e2.ref, e2.pin))
-        if not pa or not pb: continue
-        blk = next(b for b in plan["blocks"] if b["name"] == ref_block[e1.ref])
-        bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
-        obstacles = [new_bbox[r] for r in ref_block if ref_block[r] == ref_block[e1.ref] and r not in (e1.ref, e2.ref)]
-        others = [(v["x"], v["y"]) for (rr, pp), v in pin_new.items() if ref_block.get(rr) == ref_block[e1.ref] and (rr, pp) not in ((e1.ref, e1.pin), (e2.ref, e2.pin))]
-        pts = _route_two(pa, pb, obstacles, bounds, wire_segs, others)
-        if pts:
-            wires.append({"net": net.name, "pts": [[round(x, 1), round(y, 1)] for x, y in pts]})
-            wired_nets.append(net.name)
-            for i in range(len(pts) - 1):
-                wire_segs.append((pts[i], pts[i + 1]))
-    js = (APPLY_JS.replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
-          .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))
-          .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False))
-          .replace("__WIRES__", json.dumps(wires, ensure_ascii=False)))
-    applied = run_invoke(session, js, timeout_ms=600_000) or {}
-    chk = run_invoke(session, CHECK_JS.replace("__REFS__", json.dumps(refs)), timeout_ms=180_000) or {}
-    inside = (chk.get("minX", -1) >= 0 and chk.get("maxX", 9999) <= W and chk.get("minY", -1) >= 0 and chk.get("maxY", 9999) <= H)
-    report = {"case": case.name, "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
-              "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
-              "wiresPlanned": len(wires), "wiresCreated": applied.get("wires"), "wireFailed": applied.get("wireFailed"),
-              "wiredNets": wired_nets, "cleaned": applied.get("cleaned"),
-              "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside,
-              "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "page": chk.get("page")}
-    report["pass"] = bool(applied.get("moved") == len(moves) and not report["failed"] and inside and report["overlaps"] == 0 and report["unchecked"] == 0)
+    disp = _page_display(case)
+    first = next(iter(disp.values()), "P1")
+    for m in modules:
+        raw = m.get("page") or ""
+        m["page"] = disp.get(raw, raw) if raw else first
+    order = []
+    for m in modules:
+        if m["page"] not in order:
+            order.append(m["page"])
+    ref_page = {}
+    pj = case / "pages.json"
+    if pj.exists():
+        try:
+            ref_page = json.loads(pj.read_text(encoding="utf-8"))
+        except Exception:
+            ref_page = {}
+    if not ref_page:
+        for m in modules:
+            for r in m["refs"]:
+                ref_page[r] = m["page"]
+    pages_out = []
+    for pg in order:
+        mods = [m for m in modules if m["page"] == pg]
+        pref = [c.ref for c in ir.components if ref_page.get(c.ref, pg) == pg]
+        if not pref:
+            pref = [r for m in mods for r in m["refs"]]
+        listed = run_invoke(session, LIST_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)), timeout_ms=300_000) or {}
+        comps = listed.get("comps") or {}
+        missing = [r for r in pref if not comps.get(r) or "pid" not in comps[r]]
+        if missing:
+            raise ValueError(f"页 {pg} 这些位号读不到：" + "、".join(missing[:10]))
+        sizes = {}
+        for r in pref:
+            bb = comps[r].get("bb") or {}
+            sizes[r] = (max(float(bb.get("maxX", 0)) - float(bb.get("minX", 0)), 40.0), max(float(bb.get("maxY", 0)) - float(bb.get("minY", 0)), 30.0))
+        plan = plan_layout(mods, sizes)
+        moves, boxes, texts, boxes_ref = [], [], [], {}
+        new_anchor, new_bbox = {}, {}
+        for b in plan["blocks"]:
+            top = round(H - b["y"], 1); left = round(b["x"], 1)
+            boxes.append({"left": left, "bottom": round(H - b["y"] - b["h"], 1), "w": round(b["w"], 1), "h": round(b["h"], 1)})
+            cap = b["name"] + ((" —— " + b["note"]) if b.get("note") else "")
+            texts.append({"text": cap, "x": round(b["x"] + 10, 1), "y": round(top - 22, 1)})
+            mod = next(m for m in mods if m["name"] == b["name"])
+            for ref in mod["refs"]:
+                dx, dy = b["pos"][ref]; w, h = sizes[ref]
+                tx = b["x"] + dx + w / 2; ty = H - (b["y"] + dy + h / 2)
+                c = comps[ref]; bb = c.get("bb") or {}
+                cx = (float(bb.get("minX", 0)) + float(bb.get("maxX", 0))) / 2
+                cy = (float(bb.get("minY", 0)) + float(bb.get("maxY", 0))) / 2
+                nx = round(tx - (cx - float(c["x"])), 1); ny = round(ty - (cy - float(c["y"])), 1)
+                moves.append({"ref": ref, "pid": c["pid"], "x": nx, "y": ny})
+                boxes_ref[ref] = b["name"]; new_anchor[ref] = (nx, ny)
+                ddx, ddy = nx - float(c["x"]), ny - float(c["y"])
+                new_bbox[ref] = (float(bb.get("minX", 0)) + ddx, float(bb.get("minY", 0)) + ddy, float(bb.get("maxX", 0)) + ddx, float(bb.get("maxY", 0)) + ddy)
+        pin_new = {}
+        for ref in pref:
+            c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
+            for p in (c.get("pins") or []):
+                pin_new[(ref, str(p["n"]))] = {"x": float(p["x"]) - ox + nx, "y": float(p["y"]) - oy + ny, "side": p.get("side")}
+        wires, wired_nets, wire_segs = [], [], []
+        for net in ir.nets:
+            if net.kind != "signal" or len(net.endpoints) != 2:
+                continue
+            e1, e2 = net.endpoints[0], net.endpoints[1]
+            if not boxes_ref.get(e1.ref) or boxes_ref.get(e1.ref) != boxes_ref.get(e2.ref):
+                continue
+            pa, pb = pin_new.get((e1.ref, e1.pin)), pin_new.get((e2.ref, e2.pin))
+            if not pa or not pb:
+                continue
+            blk = next(b for b in plan["blocks"] if b["name"] == boxes_ref[e1.ref])
+            bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
+            obstacles = [new_bbox[r] for r in boxes_ref if boxes_ref[r] == boxes_ref[e1.ref] and r not in (e1.ref, e2.ref)]
+            others = [(v["x"], v["y"]) for (rr, pp), v in pin_new.items() if boxes_ref.get(rr) == boxes_ref[e1.ref] and (rr, pp) not in ((e1.ref, e1.pin), (e2.ref, e2.pin))]
+            pts = _route_two(pa, pb, obstacles, bounds, wire_segs, others)
+            if pts:
+                wires.append({"net": net.name, "pts": [[round(x, 1), round(y, 1)] for x, y in pts]})
+                wired_nets.append(net.name)
+                for k in range(len(pts) - 1):
+                    wire_segs.append((pts[k], pts[k + 1]))
+        js = (APPLY_JS.replace("__PAGE__", json.dumps(pg))
+              .replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
+              .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))
+              .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False))
+              .replace("__WIRES__", json.dumps(wires, ensure_ascii=False)))
+        applied = run_invoke(session, js, timeout_ms=600_000) or {}
+        chk = run_invoke(session, CHECK_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)), timeout_ms=180_000) or {}
+        inside = (chk.get("minX", -1) >= 0 and chk.get("maxX", 9999) <= W and chk.get("minY", -1) >= 0 and chk.get("maxY", 9999) <= H)
+        page_rep = {
+            "page": pg, "refs": len(pref), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
+            "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
+            "wiresPlanned": len(wires), "wiresCreated": applied.get("wires"), "wireFailed": applied.get("wireFailed"),
+            "wiredNets": wired_nets, "cleaned": applied.get("cleaned"),
+            "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside,
+            "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "pageInfo": chk.get("page"),
+        }
+        page_rep["pass"] = bool(applied.get("moved") == len(moves) and not page_rep["failed"] and inside and page_rep["overlaps"] == 0 and page_rep["unchecked"] == 0)
+        pages_out.append(page_rep)
+    report = {"case": case.name, "pages": pages_out, "pass": all(pg["pass"] for pg in pages_out)}
     (case / "out").mkdir(parents=True, exist_ok=True)
     (case / "out" / "schlayout-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report

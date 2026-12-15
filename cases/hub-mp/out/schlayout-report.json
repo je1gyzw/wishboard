@@ -1,0 +1,81 @@
+{
+  "case": "hub-mp",
+  "pages": [
+    {
+      "page": "上行电源与主控",
+      "refs": 16,
+      "gap": 70,
+      "cols": 2,
+      "blocks": 3,
+      "moved": 16,
+      "failed": [],
+      "rects": 3,
+      "texts": 3,
+      "wiresPlanned": 2,
+      "wiresCreated": 2,
+      "wireFailed": [],
+      "wiredNets": [
+        "CC1",
+        "CC2"
+      ],
+      "cleaned": {
+        "labels": 60,
+        "wires": 60,
+        "texts": 0,
+        "rects": 0
+      },
+      "bbox": {
+        "minX": 88,
+        "maxX": 1070.5,
+        "minY": 228.5,
+        "maxY": 703
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    },
+    {
+      "page": "下行四口与保护",
+      "refs": 25,
+      "gap": 70,
+      "cols": 2,
+      "blocks": 2,
+      "moved": 25,
+      "failed": [],
+      "rects": 2,
+      "texts": 2,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
+      "wireFailed": [],
+      "wiredNets": [],
+      "cleaned": {
+        "labels": 86,
+        "wires": 86,
+        "texts": 0,
+        "rects": 0
+      },
+      "bbox": {
+        "minX": 88,
+        "maxX": 1013.5,
+        "minY": 350,
+        "maxY": 703
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    }
+  ],
+  "pass": true
+}
