@@ -1,0 +1,2975 @@
+{
+  "project": "h743-fc-sch",
+  "board_mm": [
+    120,
+    110
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "part": "STM32H743VIH6",
+      "footprint": "BGA-100_L8.0-W8.0-P0.80-R10-C10-BL",
+      "lcsc": null,
+      "value": "STM32H743VIH6 480MHz",
+      "note": null
+    },
+    {
+      "ref": "U2",
+      "part": "ICM_42688_P",
+      "footprint": "LGA-14_L3.0-W2.5-P0.50-TL",
+      "lcsc": null,
+      "value": "主 IMU ICM-42688-P",
+      "note": null
+    },
+    {
+      "ref": "U3",
+      "part": "BMI270",
+      "footprint": "LGA-14_L3.0-W2.5-P0.50-BR",
+      "lcsc": null,
+      "value": "副 IMU BMI270",
+      "note": null
+    },
+    {
+      "ref": "U4",
+      "part": "DPS310",
+      "footprint": "LGA-8_DPS310XTSA1",
+      "lcsc": null,
+      "value": "气压计 DPS310",
+      "note": "兼容 SPL06/BMP280 位置"
+    },
+    {
+      "ref": "U5",
+      "part": "MAX7456EUI",
+      "footprint": "HTSSOP-28_L9.7-W4.4-P0.65-LS6.4-BL-EP5.5",
+      "lcsc": null,
+      "value": "OSD 叠加器",
+      "note": null
+    },
+    {
+      "ref": "U6",
+      "part": "TJA1050T",
+      "footprint": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+      "lcsc": null,
+      "value": "CAN 收发器",
+      "note": null
+    },
+    {
+      "ref": "U7",
+      "part": "74LVC1G04GW/AU125",
+      "footprint": "SOT-353_L2.1-W1.3-P0.65-LS2.3-BR",
+      "lcsc": null,
+      "value": "SBUS 反相器 1",
+      "note": null
+    },
+    {
+      "ref": "U8",
+      "part": "74LVC1G04GW/AU125",
+      "footprint": "SOT-353_L2.1-W1.3-P0.65-LS2.3-BR",
+      "lcsc": null,
+      "value": "SBUS 反相器 2",
+      "note": null
+    },
+    {
+      "ref": "U9",
+      "part": "TPS54302DDCR",
+      "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "BEC 5V/2.5A 降压",
+      "note": null
+    },
+    {
+      "ref": "U10",
+      "part": "TPS54302DDCR",
+      "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "BEC 9V/2A 降压",
+      "note": null
+    },
+    {
+      "ref": "U11",
+      "part": "RT9013-33GB_C19268157",
+      "footprint": "SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "3V3 LDO 主控路",
+      "note": null
+    },
+    {
+      "ref": "U12",
+      "part": "RT9013-33GB_C19268157",
+      "footprint": "SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BR",
+      "lcsc": null,
+      "value": "3V3 LDO IMU 独立路",
+      "note": null
+    },
+    {
+      "ref": "L1",
+      "part": "APSWPA4030S4R7MTF",
+      "footprint": "IND-SMD_L4.0-W4.0",
+      "lcsc": null,
+      "value": "4.7uH/2A",
+      "note": "BEC 储能电感"
+    },
+    {
+      "ref": "L2",
+      "part": "APSWPA4030S4R7MTF",
+      "footprint": "IND-SMD_L4.0-W4.0",
+      "lcsc": null,
+      "value": "4.7uH/2A",
+      "note": "BEC 储能电感"
+    },
+    {
+      "ref": "USB-C1",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
+      "lcsc": null,
+      "value": "USB Type-C",
+      "note": null
+    },
+    {
+      "ref": "SD1",
+      "part": "TF110-AG1-004",
+      "footprint": "SIM-SMD_TF110-AG1-004",
+      "lcsc": null,
+      "value": "TF 卡座",
+      "note": null
+    },
+    {
+      "ref": "BZ1",
+      "part": "有源蜂鸣器直径9*5.5mm3V",
+      "footprint": "BUZ-TH_BD9.0-P5.00-D0.6-L-FD",
+      "lcsc": null,
+      "value": "有源蜂鸣器",
+      "note": null
+    },
+    {
+      "ref": "Q1",
+      "part": "S8550",
+      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "lcsc": null,
+      "value": "蜂鸣器驱动",
+      "note": null
+    },
+    {
+      "ref": "J1",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 1",
+      "note": null
+    },
+    {
+      "ref": "J2",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 2",
+      "note": null
+    },
+    {
+      "ref": "J3",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 3",
+      "note": null
+    },
+    {
+      "ref": "J4",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "电机/舵机 PWM 引出 4",
+      "note": null
+    },
+    {
+      "ref": "J5",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "UART/I2C/SPI 引出",
+      "note": null
+    },
+    {
+      "ref": "J6",
+      "part": "SMC-1-06-1-GT",
+      "footprint": "HDR-TH_6P-P2.54-V-F-2",
+      "lcsc": null,
+      "value": "ADC/CAN/电源引出",
+      "note": null
+    },
+    {
+      "ref": "J7",
+      "part": "SMC-1-06-1-GT",
+      "footprint": "HDR-TH_6P-P2.54-V-F-2",
+      "lcsc": null,
+      "value": "OSD/图传与接收机引出",
+      "note": null
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "22uF/16V",
+      "note": "5V 输入"
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "5V 高频"
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "22uF/16V",
+      "note": "9V 输出"
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "9V 高频"
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "22uF/16V",
+      "note": "3V3 主"
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "3V3 主高频"
+    },
+    {
+      "ref": "C7",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/10V",
+      "note": "3V3 IMU"
+    },
+    {
+      "ref": "C8",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "3V3 IMU 高频"
+    },
+    {
+      "ref": "C9",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "2.2uF/10V",
+      "note": "IMU1 去耦"
+    },
+    {
+      "ref": "C10",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "2.2uF/10V",
+      "note": "IMU2 去耦"
+    },
+    {
+      "ref": "C11",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "气压计去耦"
+    },
+    {
+      "ref": "C12",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "OSD 去耦"
+    },
+    {
+      "ref": "C13",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "CAN 去耦"
+    },
+    {
+      "ref": "C14",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "4.7uF/10V",
+      "note": "SD 卡储能"
+    },
+    {
+      "ref": "C15",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "SD 卡高频"
+    },
+    {
+      "ref": "C16",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "USB 去耦"
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "EN 上拉"
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "BOOT0 下拉"
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k",
+      "note": "I2C1 上拉"
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k",
+      "note": "I2C2 上拉"
+    },
+    {
+      "ref": "R5",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "120R",
+      "note": "CAN 终端"
+    },
+    {
+      "ref": "R6",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100k",
+      "note": "VBAT 分压上"
+    },
+    {
+      "ref": "R7",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "VBAT 分压下"
+    },
+    {
+      "ref": "R8",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "3.3k",
+      "note": "电流采样"
+    },
+    {
+      "ref": "R9",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100R",
+      "note": "RSSI 输入"
+    },
+    {
+      "ref": "R10",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "SBUS 反相输入"
+    },
+    {
+      "ref": "R11",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "SBUS 反相偏置"
+    },
+    {
+      "ref": "R12",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": "蜂鸣器基极限流"
+    },
+    {
+      "ref": "R13",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "蜂鸣器下拉"
+    },
+    {
+      "ref": "R14",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "5V BEC 反馈上"
+    },
+    {
+      "ref": "R15",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1.37k",
+      "note": "5V BEC 反馈下（0.596*(1+10/1.37)=4.95V）"
+    },
+    {
+      "ref": "R16",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "9V BEC 反馈上"
+    },
+    {
+      "ref": "R17",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "0.71k",
+      "note": "9V BEC 反馈下（0.596*(1+10/0.71)=8.99V）"
+    },
+    {
+      "ref": "R18",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "LDO 使能"
+    },
+    {
+      "ref": "R19",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "TF 检测上拉"
+    },
+    {
+      "ref": "R20",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "OSD 复位上拉"
+    },
+    {
+      "ref": "J8",
+      "part": "XT30PW-M36",
+      "footprint": "CONN-TH_2P-P5.00_XT30PW-M36",
+      "lcsc": null,
+      "value": "电池输入 XT30",
+      "note": null
+    },
+    {
+      "ref": "J9",
+      "part": "SMC-1-06-1-GT",
+      "footprint": "HDR-TH_6P-P2.54-V-F-2",
+      "lcsc": null,
+      "value": "SWD 烧录口（SWDIO/SWCLK/GND/3V3）",
+      "note": null
+    },
+    {
+      "ref": "J10",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "UART/I2C/SPI 引出 2",
+      "note": null
+    },
+    {
+      "ref": "J11",
+      "part": "排母HDR1X8-2.54",
+      "footprint": "HDR-TH_8P-P2.54-V-F",
+      "lcsc": null,
+      "value": "PWM/ADC/电源引出 3",
+      "note": null
+    },
+    {
+      "ref": "U13",
+      "part": "USBLC6-2SC6",
+      "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "lcsc": null,
+      "value": "USB D+/D- ESD",
+      "note": null
+    },
+    {
+      "ref": "Y1",
+      "part": "3225_C9900022861",
+      "footprint": "CRYSTAL-SMD_4P-L3.2-W2.5-BL_SIT8008BI",
+      "lcsc": null,
+      "value": "HSE 晶振（频点待确认）",
+      "note": "库内 3225 封装；具体频率需人工核对"
+    },
+    {
+      "ref": "C17",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "U9 BOOT 自举"
+    },
+    {
+      "ref": "C18",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "U10 BOOT 自举"
+    },
+    {
+      "ref": "C19",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/25V",
+      "note": "U9 VIN 输入"
+    },
+    {
+      "ref": "C20",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/25V",
+      "note": "U10 VIN 输入"
+    },
+    {
+      "ref": "C21",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "2.2uF/10V",
+      "note": "VCAP1"
+    },
+    {
+      "ref": "C22",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "2.2uF/10V",
+      "note": "VCAP2"
+    },
+    {
+      "ref": "C23",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "USB ESD 去耦"
+    },
+    {
+      "ref": "C24",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "MCU 去耦"
+    },
+    {
+      "ref": "C25",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "MCU 去耦"
+    },
+    {
+      "ref": "C26",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "MCU 去耦"
+    },
+    {
+      "ref": "C27",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "MCU 去耦"
+    },
+    {
+      "ref": "C28",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "MCU 去耦"
+    },
+    {
+      "ref": "C29",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "MCU 去耦"
+    },
+    {
+      "ref": "C30",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": "MCU 去耦"
+    },
+    {
+      "ref": "R21",
+      "part": "3毫欧,1%,合金电阻-0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "3mΩ",
+      "note": "电流采样分流电阻"
+    },
+    {
+      "ref": "R22",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "22R",
+      "note": "USB D+ 串阻"
+    },
+    {
+      "ref": "R23",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "22R",
+      "note": "USB D- 串阻"
+    },
+    {
+      "ref": "R24",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": "CC1 下拉"
+    },
+    {
+      "ref": "R25",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": "CC2 下拉"
+    },
+    {
+      "ref": "R26",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "Y1 负载 1"
+    },
+    {
+      "ref": "R27",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "Y1 负载 2"
+    },
+    {
+      "ref": "R28",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": "U12 EN 上拉（IMU LDO）"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBAT",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "J8",
+          "pin": "1"
+        },
+        {
+          "ref": "R21",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "VBAT_RAW",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "R21",
+          "pin": "2"
+        },
+        {
+          "ref": "U9",
+          "pin": "3"
+        },
+        {
+          "ref": "U10",
+          "pin": "3"
+        },
+        {
+          "ref": "C19",
+          "pin": "1"
+        },
+        {
+          "ref": "C20",
+          "pin": "1"
+        },
+        {
+          "ref": "R6",
+          "pin": "1"
+        },
+        {
+          "ref": "U9",
+          "pin": "5"
+        },
+        {
+          "ref": "U10",
+          "pin": "5"
+        },
+        {
+          "ref": "R8",
+          "pin": "1"
+        },
+        {
+          "ref": "J11",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "V5",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "L1",
+          "pin": "2"
+        },
+        {
+          "ref": "R14",
+          "pin": "2"
+        },
+        {
+          "ref": "U11",
+          "pin": "1"
+        },
+        {
+          "ref": "U12",
+          "pin": "1"
+        },
+        {
+          "ref": "R28",
+          "pin": "1"
+        },
+        {
+          "ref": "U6",
+          "pin": "3"
+        },
+        {
+          "ref": "U13",
+          "pin": "5"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "C23",
+          "pin": "1"
+        },
+        {
+          "ref": "U5",
+          "pin": "22"
+        },
+        {
+          "ref": "U5",
+          "pin": "24"
+        },
+        {
+          "ref": "U5",
+          "pin": "21"
+        },
+        {
+          "ref": "U5",
+          "pin": "3"
+        },
+        {
+          "ref": "Q1",
+          "pin": "2"
+        },
+        {
+          "ref": "J2",
+          "pin": "7"
+        },
+        {
+          "ref": "J3",
+          "pin": "8"
+        },
+        {
+          "ref": "J4",
+          "pin": "5"
+        },
+        {
+          "ref": "J6",
+          "pin": "5"
+        },
+        {
+          "ref": "J7",
+          "pin": "5"
+        },
+        {
+          "ref": "J11",
+          "pin": "3"
+        },
+        {
+          "ref": "R18",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "V9",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "L2",
+          "pin": "2"
+        },
+        {
+          "ref": "R16",
+          "pin": "2"
+        },
+        {
+          "ref": "J6",
+          "pin": "1"
+        },
+        {
+          "ref": "J4",
+          "pin": "6"
+        },
+        {
+          "ref": "J2",
+          "pin": "8"
+        },
+        {
+          "ref": "J11",
+          "pin": "5"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "V33",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "U11",
+          "pin": "5"
+        },
+        {
+          "ref": "C5",
+          "pin": "1"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "K1"
+        },
+        {
+          "ref": "U1",
+          "pin": "F5"
+        },
+        {
+          "ref": "U1",
+          "pin": "D2"
+        },
+        {
+          "ref": "U1",
+          "pin": "F4"
+        },
+        {
+          "ref": "U1",
+          "pin": "H1"
+        },
+        {
+          "ref": "U1",
+          "pin": "B2"
+        },
+        {
+          "ref": "U1",
+          "pin": "F7"
+        },
+        {
+          "ref": "U1",
+          "pin": "F6"
+        },
+        {
+          "ref": "C24",
+          "pin": "1"
+        },
+        {
+          "ref": "C25",
+          "pin": "1"
+        },
+        {
+          "ref": "C26",
+          "pin": "1"
+        },
+        {
+          "ref": "C27",
+          "pin": "1"
+        },
+        {
+          "ref": "C28",
+          "pin": "1"
+        },
+        {
+          "ref": "C29",
+          "pin": "1"
+        },
+        {
+          "ref": "C30",
+          "pin": "1"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        },
+        {
+          "ref": "R4",
+          "pin": "1"
+        },
+        {
+          "ref": "R19",
+          "pin": "1"
+        },
+        {
+          "ref": "R20",
+          "pin": "1"
+        },
+        {
+          "ref": "R28",
+          "pin": "2"
+        },
+        {
+          "ref": "U7",
+          "pin": "5"
+        },
+        {
+          "ref": "U8",
+          "pin": "5"
+        },
+        {
+          "ref": "SD1",
+          "pin": "4"
+        },
+        {
+          "ref": "J9",
+          "pin": "1"
+        },
+        {
+          "ref": "J3",
+          "pin": "6"
+        },
+        {
+          "ref": "J4",
+          "pin": "8"
+        },
+        {
+          "ref": "J11",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "V33_IMU",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "U12",
+          "pin": "5"
+        },
+        {
+          "ref": "C7",
+          "pin": "1"
+        },
+        {
+          "ref": "C8",
+          "pin": "1"
+        },
+        {
+          "ref": "U2",
+          "pin": "8"
+        },
+        {
+          "ref": "U2",
+          "pin": "5"
+        },
+        {
+          "ref": "U2",
+          "pin": "12"
+        },
+        {
+          "ref": "U3",
+          "pin": "8"
+        },
+        {
+          "ref": "U3",
+          "pin": "5"
+        },
+        {
+          "ref": "U3",
+          "pin": "12"
+        },
+        {
+          "ref": "U4",
+          "pin": "8"
+        },
+        {
+          "ref": "U4",
+          "pin": "6"
+        },
+        {
+          "ref": "U4",
+          "pin": "2"
+        },
+        {
+          "ref": "C9",
+          "pin": "1"
+        },
+        {
+          "ref": "C10",
+          "pin": "1"
+        },
+        {
+          "ref": "C11",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "endpoints": [
+        {
+          "ref": "J8",
+          "pin": "2"
+        },
+        {
+          "ref": "U9",
+          "pin": "1"
+        },
+        {
+          "ref": "U10",
+          "pin": "1"
+        },
+        {
+          "ref": "C19",
+          "pin": "2"
+        },
+        {
+          "ref": "C20",
+          "pin": "2"
+        },
+        {
+          "ref": "R15",
+          "pin": "2"
+        },
+        {
+          "ref": "R17",
+          "pin": "2"
+        },
+        {
+          "ref": "U11",
+          "pin": "2"
+        },
+        {
+          "ref": "U12",
+          "pin": "2"
+        },
+        {
+          "ref": "C5",
+          "pin": "2"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "2"
+        },
+        {
+          "ref": "C8",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "C23",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "J1"
+        },
+        {
+          "ref": "U1",
+          "pin": "E6"
+        },
+        {
+          "ref": "U1",
+          "pin": "E5"
+        },
+        {
+          "ref": "U1",
+          "pin": "E4"
+        },
+        {
+          "ref": "U1",
+          "pin": "C2"
+        },
+        {
+          "ref": "U1",
+          "pin": "G1"
+        },
+        {
+          "ref": "C21",
+          "pin": "2"
+        },
+        {
+          "ref": "C22",
+          "pin": "2"
+        },
+        {
+          "ref": "C24",
+          "pin": "2"
+        },
+        {
+          "ref": "C25",
+          "pin": "2"
+        },
+        {
+          "ref": "C26",
+          "pin": "2"
+        },
+        {
+          "ref": "C27",
+          "pin": "2"
+        },
+        {
+          "ref": "C28",
+          "pin": "2"
+        },
+        {
+          "ref": "C29",
+          "pin": "2"
+        },
+        {
+          "ref": "C30",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "R7",
+          "pin": "2"
+        },
+        {
+          "ref": "U2",
+          "pin": "6"
+        },
+        {
+          "ref": "U3",
+          "pin": "6"
+        },
+        {
+          "ref": "U3",
+          "pin": "7"
+        },
+        {
+          "ref": "U4",
+          "pin": "1"
+        },
+        {
+          "ref": "U4",
+          "pin": "7"
+        },
+        {
+          "ref": "U5",
+          "pin": "23"
+        },
+        {
+          "ref": "U5",
+          "pin": "4"
+        },
+        {
+          "ref": "U5",
+          "pin": "20"
+        },
+        {
+          "ref": "U5",
+          "pin": "29"
+        },
+        {
+          "ref": "C12",
+          "pin": "2"
+        },
+        {
+          "ref": "U6",
+          "pin": "2"
+        },
+        {
+          "ref": "U6",
+          "pin": "8"
+        },
+        {
+          "ref": "C13",
+          "pin": "2"
+        },
+        {
+          "ref": "U13",
+          "pin": "2"
+        },
+        {
+          "ref": "Y1",
+          "pin": "2"
+        },
+        {
+          "ref": "Y1",
+          "pin": "4"
+        },
+        {
+          "ref": "SD1",
+          "pin": "6"
+        },
+        {
+          "ref": "SD1",
+          "pin": "10"
+        },
+        {
+          "ref": "SD1",
+          "pin": "11"
+        },
+        {
+          "ref": "SD1",
+          "pin": "12"
+        },
+        {
+          "ref": "SD1",
+          "pin": "13"
+        },
+        {
+          "ref": "C14",
+          "pin": "2"
+        },
+        {
+          "ref": "C15",
+          "pin": "2"
+        },
+        {
+          "ref": "C16",
+          "pin": "2"
+        },
+        {
+          "ref": "U7",
+          "pin": "3"
+        },
+        {
+          "ref": "U8",
+          "pin": "3"
+        },
+        {
+          "ref": "R13",
+          "pin": "2"
+        },
+        {
+          "ref": "R11",
+          "pin": "2"
+        },
+        {
+          "ref": "C9",
+          "pin": "2"
+        },
+        {
+          "ref": "C10",
+          "pin": "2"
+        },
+        {
+          "ref": "C11",
+          "pin": "2"
+        },
+        {
+          "ref": "BZ1",
+          "pin": "2"
+        },
+        {
+          "ref": "J9",
+          "pin": "4"
+        },
+        {
+          "ref": "J2",
+          "pin": "6"
+        },
+        {
+          "ref": "J3",
+          "pin": "7"
+        },
+        {
+          "ref": "J4",
+          "pin": "4"
+        },
+        {
+          "ref": "J4",
+          "pin": "7"
+        },
+        {
+          "ref": "J6",
+          "pin": "4"
+        },
+        {
+          "ref": "J6",
+          "pin": "6"
+        },
+        {
+          "ref": "J7",
+          "pin": "6"
+        },
+        {
+          "ref": "J11",
+          "pin": "2"
+        },
+        {
+          "ref": "J11",
+          "pin": "4"
+        },
+        {
+          "ref": "J11",
+          "pin": "6"
+        },
+        {
+          "ref": "J11",
+          "pin": "8"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "BEC5_SW",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U9",
+          "pin": "2"
+        },
+        {
+          "ref": "L1",
+          "pin": "1"
+        },
+        {
+          "ref": "C17",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "BEC5_BOOT",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U9",
+          "pin": "6"
+        },
+        {
+          "ref": "C17",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "BEC5_FB",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U9",
+          "pin": "4"
+        },
+        {
+          "ref": "R14",
+          "pin": "1"
+        },
+        {
+          "ref": "R15",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "BEC9_SW",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U10",
+          "pin": "2"
+        },
+        {
+          "ref": "L2",
+          "pin": "1"
+        },
+        {
+          "ref": "C18",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "BEC9_BOOT",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U10",
+          "pin": "6"
+        },
+        {
+          "ref": "C18",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "BEC9_FB",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U10",
+          "pin": "4"
+        },
+        {
+          "ref": "R16",
+          "pin": "1"
+        },
+        {
+          "ref": "R17",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NRST",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "E1"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        },
+        {
+          "ref": "J9",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "BOOT0",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D5"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "OSC_IN",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C1"
+        },
+        {
+          "ref": "Y1",
+          "pin": "1"
+        },
+        {
+          "ref": "R26",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "OSC_OUT",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D1"
+        },
+        {
+          "ref": "Y1",
+          "pin": "3"
+        },
+        {
+          "ref": "R27",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "SWDIO",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A10"
+        },
+        {
+          "ref": "J9",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "SWCLK",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A9"
+        },
+        {
+          "ref": "J9",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "VCAP1",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "F8"
+        },
+        {
+          "ref": "C21",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "VCAP2",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "E7"
+        },
+        {
+          "ref": "C22",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "USB_DP_IN",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "4"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "12"
+        },
+        {
+          "ref": "U13",
+          "pin": "1"
+        },
+        {
+          "ref": "U13",
+          "pin": "6"
+        },
+        {
+          "ref": "R22",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "USB_DP",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R22",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "B10"
+        }
+      ]
+    },
+    {
+      "name": "USB_DM_IN",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "5"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "13"
+        },
+        {
+          "ref": "U13",
+          "pin": "3"
+        },
+        {
+          "ref": "U13",
+          "pin": "4"
+        },
+        {
+          "ref": "R23",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "USB_DM",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R23",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "C10"
+        }
+      ]
+    },
+    {
+      "name": "CC1",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "3"
+        },
+        {
+          "ref": "R24",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "CC2",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "11"
+        },
+        {
+          "ref": "R25",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "I2C_SCL",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B4"
+        },
+        {
+          "ref": "U2",
+          "pin": "13"
+        },
+        {
+          "ref": "U3",
+          "pin": "13"
+        },
+        {
+          "ref": "U4",
+          "pin": "4"
+        },
+        {
+          "ref": "R3",
+          "pin": "2"
+        },
+        {
+          "ref": "J3",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "I2C_SDA",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A4"
+        },
+        {
+          "ref": "U2",
+          "pin": "14"
+        },
+        {
+          "ref": "U3",
+          "pin": "14"
+        },
+        {
+          "ref": "U4",
+          "pin": "3"
+        },
+        {
+          "ref": "R4",
+          "pin": "2"
+        },
+        {
+          "ref": "J3",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "ICM_INT",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C7"
+        },
+        {
+          "ref": "U2",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "BMI_INT",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D7"
+        },
+        {
+          "ref": "U3",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "SPI_SCK",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J8"
+        },
+        {
+          "ref": "SD1",
+          "pin": "5"
+        },
+        {
+          "ref": "U5",
+          "pin": "10"
+        },
+        {
+          "ref": "J4",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "SPI_MISO",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H10"
+        },
+        {
+          "ref": "SD1",
+          "pin": "7"
+        },
+        {
+          "ref": "U5",
+          "pin": "11"
+        },
+        {
+          "ref": "J4",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "SPI_MOSI",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G10"
+        },
+        {
+          "ref": "SD1",
+          "pin": "3"
+        },
+        {
+          "ref": "U5",
+          "pin": "9"
+        },
+        {
+          "ref": "J4",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "SD_CS",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H8"
+        },
+        {
+          "ref": "SD1",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "SD_CD",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C8"
+        },
+        {
+          "ref": "SD1",
+          "pin": "9"
+        },
+        {
+          "ref": "R19",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "OSD_CS",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G8"
+        },
+        {
+          "ref": "U5",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "OSD_RST",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "19"
+        },
+        {
+          "ref": "R20",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "OSD_VOUT",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "26"
+        },
+        {
+          "ref": "J7",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "OSD_VSYNC",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "17"
+        },
+        {
+          "ref": "J7",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "OSD_HSYNC",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "18"
+        },
+        {
+          "ref": "J7",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "CAN_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D8"
+        },
+        {
+          "ref": "U6",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "CAN_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "E8"
+        },
+        {
+          "ref": "U6",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "CANH",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U6",
+          "pin": "7"
+        },
+        {
+          "ref": "R5",
+          "pin": "1"
+        },
+        {
+          "ref": "J6",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "CANL",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U6",
+          "pin": "6"
+        },
+        {
+          "ref": "R5",
+          "pin": "2"
+        },
+        {
+          "ref": "J6",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "SBUS_RAW",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "J10",
+          "pin": "5"
+        },
+        {
+          "ref": "R10",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "SBUS_IN",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R10",
+          "pin": "2"
+        },
+        {
+          "ref": "R11",
+          "pin": "1"
+        },
+        {
+          "ref": "U7",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "SBUS_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U7",
+          "pin": "4"
+        },
+        {
+          "ref": "U1",
+          "pin": "K2"
+        },
+        {
+          "ref": "J10",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "BUZZER_CTRL",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D9"
+        },
+        {
+          "ref": "U8",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "BUZZER_BASE",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U8",
+          "pin": "4"
+        },
+        {
+          "ref": "R12",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "BUZZER_DRV",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R12",
+          "pin": "2"
+        },
+        {
+          "ref": "Q1",
+          "pin": "1"
+        },
+        {
+          "ref": "R13",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "BUZZER",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "Q1",
+          "pin": "3"
+        },
+        {
+          "ref": "BZ1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "VBAT_ADC",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "2"
+        },
+        {
+          "ref": "R7",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "F1"
+        },
+        {
+          "ref": "J3",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "CURR_ADC",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R8",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "F2"
+        },
+        {
+          "ref": "J3",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "RSSI_ADC",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R9",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "E2"
+        },
+        {
+          "ref": "J3",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "RSSI_IN",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R9",
+          "pin": "1"
+        },
+        {
+          "ref": "J7",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "UART1_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C9"
+        },
+        {
+          "ref": "J5",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "UART1_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D10"
+        },
+        {
+          "ref": "J5",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "UART3_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J7"
+        },
+        {
+          "ref": "J5",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "UART3_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K7"
+        },
+        {
+          "ref": "J5",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "UART4_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B9"
+        },
+        {
+          "ref": "J5",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "UART4_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B8"
+        },
+        {
+          "ref": "J5",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "UART6_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "F10"
+        },
+        {
+          "ref": "J5",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "UART6_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "E10"
+        },
+        {
+          "ref": "J5",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "UART7_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J5"
+        },
+        {
+          "ref": "J10",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "UART7_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H5"
+        },
+        {
+          "ref": "J10",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "UART8_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C4"
+        },
+        {
+          "ref": "J10",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "UART8_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D4"
+        },
+        {
+          "ref": "J10",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "UART2_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J2"
+        },
+        {
+          "ref": "J10",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "PWM1",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G2"
+        },
+        {
+          "ref": "J1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "PWM2",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H2"
+        },
+        {
+          "ref": "J1",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "PWM3",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H3"
+        },
+        {
+          "ref": "J1",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "PWM4",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J3"
+        },
+        {
+          "ref": "J1",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "PWM5",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K3"
+        },
+        {
+          "ref": "J1",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "PWM6",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J4"
+        },
+        {
+          "ref": "J1",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "PWM7",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K4"
+        },
+        {
+          "ref": "J1",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "PWM8",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A7"
+        },
+        {
+          "ref": "J1",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "PWM9",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A6"
+        },
+        {
+          "ref": "J2",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "PWM10",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C5"
+        },
+        {
+          "ref": "J2",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "LED_PWM",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "F9"
+        },
+        {
+          "ref": "J2",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "SERVO1",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "E9"
+        },
+        {
+          "ref": "J2",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "SERVO2",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D3"
+        },
+        {
+          "ref": "J2",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_14",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "14"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_17",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "17"
+        }
+      ]
+    },
+    {
+      "name": "NC_SD1_1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "SD1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_SD1_2",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "SD1",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_2",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_7",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_10",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "10"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_11",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "11"
+        }
+      ]
+    },
+    {
+      "name": "NC_U3_9",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "9"
+        }
+      ]
+    },
+    {
+      "name": "NC_U3_10",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "10"
+        }
+      ]
+    },
+    {
+      "name": "NC_U3_11",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "11"
+        }
+      ]
+    },
+    {
+      "name": "NC_U3_1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_7",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_12",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "12"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_25",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "25"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_2",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_13",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "13"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_14",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "14"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_15",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "15"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_16",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "16"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_27",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "27"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_28",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "28"
+        }
+      ]
+    },
+    {
+      "name": "NC_U7_1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U7",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U8_1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U8",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U11_4",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U11",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "NC_U12_4",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U12",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "NC_J9_6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "J9",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U6_5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U6",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "LDO_EN",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R18",
+          "pin": "2"
+        },
+        {
+          "ref": "U11",
+          "pin": "3"
+        }
+      ]
+    }
+  ]
+}

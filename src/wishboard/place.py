@@ -18,8 +18,7 @@ const DESC = '__DESC__';
 const COLS = __COLS__;
 const X0 = 120, DX = 260, Y0 = 760, DY = 200;
 const DEVICES = __DEVICES__;
-const PAGES = __PAGES__;
-const FIRST = __FIRST__;
+const PAGE_ORDER = __PAGE_ORDER__;
 const SYS = await eda.lib_LibrariesList.getSystemLibraryUuid();
 const out = { placed: 0, failed: [] };
 
@@ -42,40 +41,51 @@ const page = pages[0];
 const schName = schs[0].name;
 const schUuid = schs[0].uuid;
 var firstPage = page.name;
-if (FIRST && firstPage !== FIRST) {
-  try { await eda.dmt_Schematic.modifySchematicPageName(page.uuid, FIRST); await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('rn' + Math.random(), 800, r); }); firstPage = FIRST; } catch (e) { out.firstRenameErr = String((e && e.message) || e).slice(0, 80); }
+var pageUuids = [page.uuid];
+var actualNames = [page.name];
+// 先按默认页名建好所有页（P2/P3...）；改名放到器件全部摆完之后，避免 add 用新名找不到页
+for (let pi = 1; pi < PAGE_ORDER.length; pi++) {
+  try {
+    const puid = await eda.dmt_Schematic.createSchematicPage(schUuid);
+    await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('c' + pi, 1500, r); });
+    var pname = null;
+    for (const pp of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (pp.uuid === puid) pname = pp.name; }
+    if (!puid || !pname) { out.pageErr = 'create page failed at ' + pi; continue; }
+    pageUuids.push(puid); actualNames.push(pname);
+  } catch (e) { out.pageErr = String((e && e.message) || e).slice(0, 80); }
 }
-const pageSet = {}; pageSet[firstPage] = true;
-for (const pn of PAGES) {
-  if (!pn || pageSet[pn]) continue;
-  var exists = false;
-  for (const pp of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (pp.name === pn) exists = true; }
-  if (!exists) {
-    try { const puid = await eda.dmt_Schematic.createSchematicPage(schUuid); await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('c' + Math.random(), 1500, r); }); if (puid) { try { await eda.dmt_Schematic.modifySchematicPageName(puid, pn); } catch (e) { out.pageRenameErr = String((e && e.message) || e).slice(0, 80); } } } catch (e) { out.pageErr = String((e && e.message) || e).slice(0, 80); }
-  }
-  pageSet[pn] = true;
-}
-const identity = { projectId: uuid, schematicName: schName, pageName: firstPage };
+const actualOf = {};
+for (let pi = 0; pi < PAGE_ORDER.length; pi++) { if (actualNames[pi]) actualOf[PAGE_ORDER[pi]] = actualNames[pi]; }
+const identity = { projectId: uuid, schematicName: schName, pageName: page.name };
 
-// 2) 摆放
+// 2) 摆放（用默认页名）
 for (var k = 0; k < DEVICES.length; k++) {
   var d = DEVICES[k];
   var col = k % COLS, row = Math.floor(k / COLS);
   var props = {};
   if (d.value) props.Value = String(d.value);
   var lib = d.libraryUuid || SYS;
-  var idn = { projectId: identity.projectId, schematicName: identity.schematicName, pageName: d.page || firstPage };
+  var pageName = actualOf[d.page] || actualNames[0];
+  var idn = { projectId: identity.projectId, schematicName: identity.schematicName, pageName: pageName };
   var res = await eda.sch_SourcePrimitiveComponent.add({
     ...idn, libraryUuid: lib, name: d.device,
     x: X0 + col * DX, y: Y0 - row * DY, designator: d.ref, properties: props,
   });
   if (res.ok) out.placed++; else out.failed.push({ ref: d.ref, device: d.device, err: res.error && res.error.code, msg: (res.error && res.error.message || '').slice(0, 80) });
 }
+
+// 3) 全部摆完后再把默认页名改成显示名
+for (let pi = 0; pi < PAGE_ORDER.length && pi < pageUuids.length; pi++) {
+  if (actualNames[pi] !== PAGE_ORDER[pi]) {
+    try { await eda.dmt_Schematic.modifySchematicPageName(pageUuids[pi], PAGE_ORDER[pi]); await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('rn' + pi, 600, r); }); } catch (e) { out.renameErr = String((e && e.message) || e).slice(0, 80); }
+  }
+}
+await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('rfin', 800, r); });
 const pf = await eda.sch_SourceDocument.waitForPersistReady({ projectId: uuid, timeoutMs: 90000 });
 out.projectId = uuid;
 out.schematicName = identity.schematicName;
-out.pageName = identity.pageName;
-out.pages = Object.keys(pageSet);
+out.pageName = PAGE_ORDER[0] || page.name;
+out.pages = PAGE_ORDER.slice();
 out.persist = pf.ok ? 'ready' : 'fail';
 return out;
 """
@@ -181,8 +191,7 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
             .replace("__DESC__", f"由 WishBoard 生成：{ir.project}")
             .replace("__COLS__", str(cols))
             .replace("__DEVICES__", json.dumps(payload, ensure_ascii=False))
-            .replace("__PAGES__", json.dumps(page_names[1:], ensure_ascii=False))
-            .replace("__FIRST__", json.dumps(page_names[0] if page_names else "P1", ensure_ascii=False)))
+            .replace("__PAGE_ORDER__", json.dumps(page_names, ensure_ascii=False)))
     result = run_invoke(session, code, timeout_ms=timeout_ms)
 
     eda_config = case / "eda.json"
