@@ -141,8 +141,11 @@ def _relocate_project(project: str, session: str) -> dict:
         stale = want.parent / (want.name + ".stale-" + str(int(_t.time())))
         try:
             want.rename(stale)
-        except OSError:
-            pass
+        except OSError as exc:
+            raise RuntimeError(
+                f"design/{project} 已存在但不是工程（空壳），且被其他进程占用无法挪走（{exc}）。"
+                "先关掉占用该目录的窗口或执行 lceda-pro stop，再重试 place。"
+            ) from exc
     found = None
     try:
         for d in repo.parent.iterdir():

@@ -1,6 +1,6 @@
 # 项目二交接文档（HANDOFF）
 
-> 写给下一位接手者（人或 Agent）。读完这份就能继续干。最后更新：2026-12-15，HEAD = `4e750c8`（第 94 次提交）。
+> 写给下一位接手者（人或 Agent）。读完这份就能继续干。最后更新：2026-12-15（HEAD 见 `git log`；本轮多页/中文页名/389/389 实测见 §12）。
 
 ## 1. 这是什么
 
@@ -179,5 +179,5 @@ h743-fc 的 PCB 布线**已暂停**（列为下一阶段目标，见 `cases/h743
 - `layout` 新增模块矩形框 + 中文标题（`sch_SourcePrimitiveRectangle.add`）、模块内 2 端点信号网直连（stub+L 型正交避让）、`TB_RESERVE=200`/`TB_X0=560` 标题栏保留带 + `titleBlockHits` 检查。
 - 验证工程 `hub-mp`（usb-hub-4l 的两页版，149/149）与 `h743-fc-sch`（飞控 4 页：89 器件 / 12 模块 / 389 端点）。
 - **间距坑（实测）**：A4 下某页器件多时 `gap` 会被自适应的列数压小（P3 曾压到 45）；gap 45 时对向两引脚只隔 26 mil 且同 y，`addNetLabel` 会互相抢引脚（h743-fc-sch 3 处：U11.5 / U5.21 / U5.3 名字不符）。“±25 摘旧标签再重贴”会误摘邻脚（380→382/389），已回退。**正确修法：调模块分页**——把「晶振与负载」从 P3 挪到 P2 后，四页 gap 全为 55（P1 17 件/2 列、P2 20 件/3 列、P3 20 件/2 列、P4 32 件/3 列），layout 全 pass（重叠 0、压标题栏 0），schematic **389/389**（350 补连、0 未连、0 名字不符、0 误连）。
-- **页名**：`modifySchematicPageName` 之前在 h743-fc-sch 上连续返回 false（原因未查明）；2026-12-15 重开工程后再试，同一调用成功且落盘——四页中文页名为 主控与电源 / 传感器与接口 / 通信与交互 / 排母引出与外围（`.esch2` 文件名同步改为中文，页名也写进 `.eprj3`）。改完重跑 `schematic` 仍是 389/389（补连 0、未连 0、名字不符 0、误连 0）。案例侧 `schematic.json` 的 `pages[].name` 与 `pages.json` 已同步为中文。
-- **`place` 落盘坑（实测）**：`createProject` 仍落在客户端共享的当前工作目录（`E:\画PCB\h743-fc-sch`）；`_relocate_project` 因 `design/h743-fc-sch` 空壳目录被客户端进程占用（当作 cwd）→ 改名/移动都失败 WinError 183。处理：`lceda-pro stop` 停客户端 → 用 mavis-trash 删空壳 → `Move-Item` 把新工程挪回 `design/h743-fc-sch` → `open --path` 得新会话（`place-report.json` 的 session 字段已改为新会话 c45b2b98…）。
+- **页名**：`modifySchematicPageName` 之前在 h743-fc-sch 上连续返回 false（原因未查明）；2026-12-15 重开工程后再试，同一调用成功且落盘——四页中文页名为 主控与电源 / 传感器与接口 / 通信与交互 / 排母引出与外围（`.esch2` 文件名同步改为中文）。改完重跑 `schematic` 仍是 389/389（补连 0、未连 0、名字不符 0、误连 0）。案例侧 `schematic.json` 的 `pages[].name` 与 `pages.json` 已同步为中文。**重开回读验证**（保存→`session abort`→`open --path`）：四页中文名全在，重跑 `schematic` 仍 389/389。注意：磁盘上 `h743-fc-sch.eprj3` 清单第 4 页 `title` 字段仍是旧值 `P4`（前三页是新名）——以 `.esch2` 文件名/内容与重开回读为准，清单字段未跟随更新（原因未查明）。
+- **`place` 落盘坑（实测）**：`createProject` 仍落在客户端共享的当前工作目录（`E:\画PCB\h743-fc-sch`）；`_relocate_project` 因 `design/h743-fc-sch` 空壳目录被客户端进程占用（当作 cwd）→ 改名/移动都失败 WinError 183。处理：`lceda-pro stop` 停客户端 → 用 mavis-trash 删空壳 → `Move-Item` 把新工程挪回 `design/h743-fc-sch` → `open --path` 得新会话（`place-report.json` 的 session 字段已改为新会话 c45b2b98…，projectId 改为回读到的真实值 e03148c8…）。`place.py` 的 `_relocate_project` 已加报错：空壳目录挪不走时抛 `RuntimeError` 提示先关窗口/`lceda-pro stop`，不再静默落到 WinError 183。
