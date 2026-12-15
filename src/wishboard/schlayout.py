@@ -100,7 +100,25 @@ def _seg_hits_bbox(p1, p2, box, margin=CLEAR):
     return False
 
 
-def _route_two(pa, pb, obstacles, bounds):
+def _seg2_hit(p1, p2, q1, q2, eps=3.0):
+    """两条轴对齐线段相交或重叠（含贴近 eps）→ True。"""
+    h1 = abs(p1[1] - p2[1]) < 0.01; h2 = abs(q1[1] - q2[1]) < 0.01
+    if h1 and h2:
+        if abs(p1[1] - q1[1]) > eps: return False
+        a = sorted((p1[0], p2[0])); b = sorted((q1[0], q2[0]))
+        return a[1] + eps > b[0] and b[1] + eps > a[0]
+    if (not h1) and (not h2):
+        if abs(p1[0] - q1[0]) > eps: return False
+        a = sorted((p1[1], p2[1])); b = sorted((q1[1], q2[1]))
+        return a[1] + eps > b[0] and b[1] + eps > a[0]
+    if h1 and not h2:
+        x1, x2 = sorted((p1[0], p2[0])); y1, y2 = sorted((q1[1], q2[1]))
+        return x1 - eps <= q1[0] <= x2 + eps and y1 - eps <= p1[1] <= y2 + eps
+    x1, x2 = sorted((q1[0], q2[0])); y1, y2 = sorted((p1[1], p2[1]))
+    return x1 - eps <= p1[0] <= x2 + eps and y1 - eps <= q1[1] <= y2 + eps
+
+
+def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None):
     da, db = DIRS.get(pa["side"]), DIRS.get(pb["side"])
     if not da or not db: return None
     ax, ay, bx, by = pa["x"], pa["y"], pb["x"], pb["y"]
@@ -116,6 +134,8 @@ def _route_two(pa, pb, obstacles, bounds):
             p, q = pts[i], pts[i + 1]
             if abs(p[0] - q[0]) > 0.01 and abs(p[1] - q[1]) > 0.01: ok = False; break
             if any(_seg_hits_bbox(p, q, b) for b in obstacles): ok = False; break
+            if wires and any(_seg2_hit(p, q, w[0], w[1]) for w in wires): ok = False; break
+            if pins and any(_seg_hits_bbox(p, q, (px - 4, py - 4, px + 4, py + 4), margin=0) for px, py in pins): ok = False; break
             for pnt in (p, q):
                 if not (bounds[0] <= pnt[0] <= bounds[2] and bounds[1] <= pnt[1] <= bounds[3]): ok = False; break
             if not ok: break
@@ -209,7 +229,7 @@ def run(case_dir: str | Path, session: str) -> dict:
     ref_block, new_anchor, new_bbox = {}, {}, {}
     for b in plan["blocks"]:
         top = round(H - b["y"], 1); left = round(b["x"], 1)
-        boxes.append({"left": left, "bottom": round(H - top - b["h"], 1), "w": round(b["w"], 1), "h": round(b["h"], 1)})
+        boxes.append({"left": left, "bottom": round(H - b["y"] - b["h"], 1), "w": round(b["w"], 1), "h": round(b["h"], 1)})
         cap = b["name"] + ((" —— " + b["note"]) if b.get("note") else "")
         texts.append({"text": cap, "x": round(b["x"] + 10, 1), "y": round(top - 22, 1)})
         mod = next(m for m in modules if m["name"] == b["name"])
@@ -229,7 +249,7 @@ def run(case_dir: str | Path, session: str) -> dict:
         c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
         for p in (c.get("pins") or []):
             pin_new[(ref, str(p["n"]))] = {"x": float(p["x"]) - ox + nx, "y": float(p["y"]) - oy + ny, "side": p.get("side")}
-    wires, wired_nets = [], []
+    wires, wired_nets, wire_segs = [], [], []
     for net in ir.nets:
         if net.kind != "signal" or len(net.endpoints) != 2: continue
         e1, e2 = net.endpoints[0], net.endpoints[1]
@@ -239,10 +259,13 @@ def run(case_dir: str | Path, session: str) -> dict:
         blk = next(b for b in plan["blocks"] if b["name"] == ref_block[e1.ref])
         bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
         obstacles = [new_bbox[r] for r in ref_block if ref_block[r] == ref_block[e1.ref] and r not in (e1.ref, e2.ref)]
-        pts = _route_two(pa, pb, obstacles, bounds)
+        others = [(v["x"], v["y"]) for (rr, pp), v in pin_new.items() if ref_block.get(rr) == ref_block[e1.ref] and (rr, pp) not in ((e1.ref, e1.pin), (e2.ref, e2.pin))]
+        pts = _route_two(pa, pb, obstacles, bounds, wire_segs, others)
         if pts:
             wires.append({"net": net.name, "pts": [[round(x, 1), round(y, 1)] for x, y in pts]})
             wired_nets.append(net.name)
+            for i in range(len(pts) - 1):
+                wire_segs.append((pts[i], pts[i + 1]))
     js = (APPLY_JS.replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
           .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))
           .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False))

@@ -24,8 +24,8 @@
     "SCLK"
   ],
   "cleaned": {
-    "labels": 0,
-    "wires": 0,
+    "labels": 65,
+    "wires": 65,
     "texts": 4,
     "rects": 4
   },
