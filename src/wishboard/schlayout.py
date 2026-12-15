@@ -21,6 +21,69 @@ STUB = 26
 CLEAR = 5
 DIRS = {"left": (-1, 0), "right": (1, 0), "top": (0, 1), "bottom": (0, -1)}
 
+# 网标文字宽度（单位 mil）：按 EDA 实测的 NetLabel 包围盒拟合，width ≈ 常数 + Σ 每字符宽
+_GLYPH_W = {
+    "0": 4.936, "1": 4.728, "2": 4.7, "3": 4.764, "4": 4.952, "5": 5.54,
+    "6": 4.952, "7": 4.952, "8": 4.952, "9": 5.465, "A": 4.201, "B": 5.071,
+    "C": 5.882, "D": 6.072, "E": 4.11, "F": 5.04, "G": 6.385, "H": 6.642,
+    "I": 1.728, "K": 4.84, "L": 5.031, "M": 6.703, "N": 6.434, "O": 5.717,
+    "P": 5.511, "R": 5.896, "S": 5.561, "T": 4.976, "U": 4.673, "V": 6.222,
+    "W": 6.996, "X": 5.554, "Y": 1.267, "Z": 3.133, "_": 3.783,
+}
+_LABEL_CONST = -3.335
+_LABEL_MIN = 8.0
+_LABEL_H = 8.0
+LABEL_CLEAR = 6.0
+LABEL_RIGHT_OFF = 10.0   # 右侧引脚：EDA 把网标文字放在 pin.x + 10 起，向右排
+LABEL_LEFT_OFF = 30.0    # 左侧引脚：EDA 把网标文字放在 pin.x - 30 起，向右排
+
+
+def _text_w(text: str) -> float:
+    return max(_LABEL_MIN, _LABEL_CONST + sum(_GLYPH_W.get(ch, 5.5) for ch in str(text)))
+
+
+def _label_blocks(comps: dict, pref: list[str], ir: IR) -> dict:
+    """每个器件左右两侧引脚的网标占位：右侧 (行高偏移, 文字宽/None, 相对包围盒右边), 左侧 (…, 相对左边)。"""
+    net_of: dict[tuple[str, str], str] = {}
+    for net in ir.nets:
+        if net.kind == "noconnect":
+            continue
+        for ep in net.endpoints:
+            net_of[(ep.ref, str(ep.pin))] = net.name
+    out = {}
+    for ref in pref:
+        c = comps[ref]
+        bb = c.get("bb") or {}
+        minx, maxx, maxy = float(bb.get("minX", 0)), float(bb.get("maxX", 0)), float(bb.get("maxY", 0))
+        rp, lp = [], []
+        for p in (c.get("pins") or []):
+            net = net_of.get((ref, str(p.get("n"))))
+            tw = _text_w(net) if net else None
+            top_rel = maxy - float(p["y"])
+            if p.get("side") == "right":
+                rp.append((top_rel, tw, float(p["x"]) - maxx))
+            elif p.get("side") == "left":
+                lp.append((top_rel, tw, float(p["x"]) - minx))
+        out[ref] = {"rp": rp, "lp": lp}
+    return out
+
+
+def _gap_need(a: str, b: str, gap: float, labels: dict | None) -> float:
+    """相邻两器件（a 左 b 右）之间至少留多少：对向同行引脚的网标文字不能叠字。"""
+    if not labels:
+        return gap
+    la, lb = labels.get(a), labels.get(b)
+    if not la or not lb:
+        return gap
+    need = float(gap)
+    for ya, wa, ra in la["rp"]:
+        for yb, wb, left_off in lb["lp"]:
+            if abs(ya - yb) < _LABEL_H:
+                ext_a = (LABEL_RIGHT_OFF + wa) if wa is not None else 0.0
+                ext_b = LABEL_LEFT_OFF if wb is not None else 0.0
+                need = max(need, ext_a + ext_b + LABEL_CLEAR - left_off + ra)
+    return need
+
 
 def _auto_modules(ir: IR) -> list[dict]:
     ic, conn, res, cap, other = [], [], [], [], []
@@ -59,19 +122,24 @@ def load_modules(case: Path, ir: IR) -> list[dict]:
     return _auto_modules(ir)
 
 
-def _pack_block(sizes, refs, max_w, gap):
+def _pack_block(sizes, refs, max_w, gap, labels=None):
     x, y = float(PAD), float(PAD + TITLE_H)
     row_h, w_used, pos = 0.0, 0.0, {}
+    prev = None
     for ref in refs:
         w, h = sizes[ref]
+        if prev is None:
+            x = float(PAD)
+        else:
+            x = pos[prev][0] + sizes[prev][0] + _gap_need(prev, ref, gap, labels)
         if x > PAD and x + w + PAD > max_w:
             y += row_h + gap; x = float(PAD); row_h = 0.0
         pos[ref] = (x, y)
-        x += w + gap; row_h = max(row_h, h); w_used = max(w_used, x - gap + PAD)
+        row_h = max(row_h, h); w_used = max(w_used, x + w + PAD); prev = ref
     return max(w_used, 200.0), y + row_h + PAD, pos
 
 
-def plan_layout(modules, sizes):
+def plan_layout(modules, sizes, labels=None):
     usable_w = W - 2 * MARGIN
     usable_h = H - MARGIN - (MARGIN + TB_RESERVE)
     for gap in GAPS:
@@ -80,7 +148,7 @@ def plan_layout(modules, sizes):
             col_y = [float(MARGIN)] * cols
             blocks, ok = [], True
             for mod in modules:
-                bw, bh, pos = _pack_block(sizes, mod["refs"], bmw, gap)
+                bw, bh, pos = _pack_block(sizes, mod["refs"], bmw, gap, labels)
                 if bh > H - 2 * MARGIN: ok = False; break   # 列级余量由下面的 bottom_res 判断
                 ci = min(range(cols), key=lambda i: col_y[i])
                 bx0 = MARGIN + ci * (bmw + BLOCK_GAP)
@@ -138,7 +206,7 @@ def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None):
         for i in range(len(pts) - 1):
             p, q = pts[i], pts[i + 1]
             if abs(p[0] - q[0]) > 0.01 and abs(p[1] - q[1]) > 0.01: ok = False; break
-            if any(_seg_hits_bbox(p, q, b) for b in obstacles): ok = False; break
+            if any(_seg_hits_bbox(p, q, b, margin=(b[4] if len(b) > 4 else CLEAR)) for b in obstacles): ok = False; break
             if wires and any(_seg2_hit(p, q, w[0], w[1]) for w in wires): ok = False; break
             if pins and any(_seg_hits_bbox(p, q, (px - 4, py - 4, px + 4, py + 4), margin=0) for px, py in pins): ok = False; break
             for pnt in (p, q):
@@ -270,7 +338,8 @@ def run(case_dir: str | Path, session: str) -> dict:
         for r in pref:
             bb = comps[r].get("bb") or {}
             sizes[r] = (max(float(bb.get("maxX", 0)) - float(bb.get("minX", 0)), 40.0), max(float(bb.get("maxY", 0)) - float(bb.get("minY", 0)), 30.0))
-        plan = plan_layout(mods, sizes)
+        labels_info = _label_blocks(comps, pref, ir)
+        plan = plan_layout(mods, sizes, labels_info)
         moves, boxes, texts, boxes_ref = [], [], [], {}
         new_anchor, new_bbox = {}, {}
         for b in plan["blocks"]:
@@ -295,6 +364,26 @@ def run(case_dir: str | Path, session: str) -> dict:
             c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
             for p in (c.get("pins") or []):
                 pin_new[(ref, str(p["n"]))] = {"x": float(p["x"]) - ox + nx, "y": float(p["y"]) - oy + ny, "side": p.get("side")}
+        # 预测网标文字占位（别让直连导线从别人的网标文字上穿过去）
+        net_of = {}
+        for net in ir.nets:
+            if net.kind == "noconnect":
+                continue
+            for ep in net.endpoints:
+                net_of[(ep.ref, str(ep.pin))] = net.name
+        label_boxes = {}
+        for (ref, pin), pv in pin_new.items():
+            net = net_of.get((ref, pin))
+            if not net:
+                continue
+            w = _text_w(net)
+            if pv.get("side") == "right":
+                x0 = pv["x"] + LABEL_RIGHT_OFF
+            elif pv.get("side") == "left":
+                x0 = pv["x"] - LABEL_LEFT_OFF
+            else:
+                continue
+            label_boxes[(ref, pin)] = (x0, pv["y"], x0 + w, pv["y"] + _LABEL_H)
         wires, wired_nets, wire_segs = [], [], []
         for net in ir.nets:
             if net.kind != "signal" or len(net.endpoints) != 2:
@@ -308,6 +397,8 @@ def run(case_dir: str | Path, session: str) -> dict:
             blk = next(b for b in plan["blocks"] if b["name"] == boxes_ref[e1.ref])
             bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
             obstacles = [new_bbox[r] for r in boxes_ref if boxes_ref[r] == boxes_ref[e1.ref] and r not in (e1.ref, e2.ref)]
+            obstacles += [(*box, 1.0) for (rr, pp), box in label_boxes.items()
+                          if boxes_ref.get(rr) == boxes_ref[e1.ref] and (rr, pp) not in ((e1.ref, e1.pin), (e2.ref, e2.pin))]
             others = [(v["x"], v["y"]) for (rr, pp), v in pin_new.items() if boxes_ref.get(rr) == boxes_ref[e1.ref] and (rr, pp) not in ((e1.ref, e1.pin), (e2.ref, e2.pin))]
             pts = _route_two(pa, pb, obstacles, bounds, wire_segs, others)
             if pts:

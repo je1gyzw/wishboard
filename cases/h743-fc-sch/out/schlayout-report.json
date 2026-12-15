@@ -2,7 +2,7 @@
   "case": "h743-fc-sch",
   "pages": [
     {
-      "page": "P1",
+      "page": "主控与电源",
       "refs": 17,
       "gap": 55,
       "cols": 2,
@@ -11,19 +11,21 @@
       "failed": [],
       "rects": 2,
       "texts": 2,
-      "wiresPlanned": 0,
-      "wiresCreated": 0,
+      "wiresPlanned": 1,
+      "wiresCreated": 1,
       "wireFailed": [],
-      "wiredNets": [],
+      "wiredNets": [
+        "BEC5_BOOT"
+      ],
       "cleaned": {
         "labels": 0,
         "wires": 0,
-        "texts": 0,
-        "rects": 0
+        "texts": 2,
+        "rects": 2
       },
       "bbox": {
         "minX": 88,
-        "maxX": 1058.5,
+        "maxX": 1055.5000499996738,
         "minY": 192,
         "maxY": 703
       },
@@ -39,7 +41,7 @@
       "pass": true
     },
     {
-      "page": "P3",
+      "page": "通信与交互",
       "refs": 20,
       "gap": 55,
       "cols": 2,
@@ -48,24 +50,23 @@
       "failed": [],
       "rects": 3,
       "texts": 3,
-      "wiresPlanned": 3,
-      "wiresCreated": 3,
+      "wiresPlanned": 2,
+      "wiresCreated": 2,
       "wireFailed": [],
       "wiredNets": [
         "OSD_RST",
-        "BUZZER_BASE",
         "BUZZER"
       ],
       "cleaned": {
-        "labels": 0,
-        "wires": 0,
-        "texts": 0,
-        "rects": 0
+        "labels": 1,
+        "wires": 1,
+        "texts": 3,
+        "rects": 3
       },
       "bbox": {
         "minX": 88,
-        "maxX": 1025.5,
-        "minY": 270,
+        "maxX": 1043.9,
+        "minY": 185,
         "maxY": 703
       },
       "insideSheet": true,
@@ -80,9 +81,9 @@
       "pass": true
     },
     {
-      "page": "P2",
+      "page": "传感器与接口",
       "refs": 20,
-      "gap": 55,
+      "gap": 45,
       "cols": 3,
       "blocks": 4,
       "moved": 20,
@@ -96,13 +97,13 @@
       "cleaned": {
         "labels": 0,
         "wires": 0,
-        "texts": 0,
-        "rects": 0
+        "texts": 4,
+        "rects": 4
       },
       "bbox": {
         "minX": 88,
         "maxX": 1055.2,
-        "minY": 326.5,
+        "minY": 281.5,
         "maxY": 703
       },
       "insideSheet": true,
@@ -117,9 +118,9 @@
       "pass": true
     },
     {
-      "page": "P4",
+      "page": "排母引出与外围",
       "refs": 32,
-      "gap": 55,
+      "gap": 45,
       "cols": 3,
       "blocks": 3,
       "moved": 32,
@@ -133,13 +134,13 @@
       "cleaned": {
         "labels": 0,
         "wires": 0,
-        "texts": 0,
-        "rects": 0
+        "texts": 3,
+        "rects": 3
       },
       "bbox": {
         "minX": 97.5,
-        "maxX": 1055.2,
-        "minY": 194,
+        "maxX": 1046.3,
+        "minY": 224,
         "maxY": 703
       },
       "insideSheet": true,
