@@ -4,29 +4,30 @@
     {
       "page": "主控与电源",
       "refs": 17,
-      "gap": 55,
+      "gap": 35,
       "cols": 2,
       "blocks": 2,
       "moved": 17,
       "failed": [],
       "rects": 2,
       "texts": 2,
-      "wiresPlanned": 2,
-      "wiresCreated": 2,
+      "wiresPlanned": 4,
+      "wiresCreated": 4,
       "wireFailed": [],
       "wiredNets": [
         "BEC5_BOOT",
+        "BEC5_FB",
         "BEC9_BOOT"
       ],
       "cleaned": {
-        "labels": 107,
-        "wires": 107,
+        "labels": 104,
+        "wires": 124,
         "texts": 2,
         "rects": 2
       },
       "bbox": {
-        "minX": 88,
-        "maxX": 1055.5000499996738,
+        "minX": 101.69999999999999,
+        "maxX": 1062.1000499996992,
         "minY": 192,
         "maxY": 703
       },
@@ -51,24 +52,23 @@
       "failed": [],
       "rects": 3,
       "texts": 3,
-      "wiresPlanned": 4,
-      "wiresCreated": 4,
+      "wiresPlanned": 3,
+      "wiresCreated": 3,
       "wireFailed": [],
       "wiredNets": [
         "OSD_RST",
         "BUZZER_BASE",
-        "BUZZER",
-        "LDO_EN"
+        "BUZZER"
       ],
       "cleaned": {
-        "labels": 63,
-        "wires": 63,
+        "labels": 62,
+        "wires": 70,
         "texts": 3,
         "rects": 3
       },
       "bbox": {
         "minX": 88,
-        "maxX": 1055.5,
+        "maxX": 1064.6,
         "minY": 185,
         "maxY": 703
       },
@@ -93,22 +93,22 @@
       "failed": [],
       "rects": 4,
       "texts": 4,
-      "wiresPlanned": 2,
-      "wiresCreated": 2,
+      "wiresPlanned": 5,
+      "wiresCreated": 5,
       "wireFailed": [],
       "wiredNets": [
-        "CC1",
+        "USB_DM_IN",
         "CC2"
       ],
       "cleaned": {
-        "labels": 70,
-        "wires": 70,
+        "labels": 69,
+        "wires": 78,
         "texts": 4,
         "rects": 4
       },
       "bbox": {
         "minX": 88,
-        "maxX": 1055.2,
+        "maxX": 1058.9,
         "minY": 281.5,
         "maxY": 703
       },
@@ -139,13 +139,13 @@
       "wiredNets": [],
       "cleaned": {
         "labels": 113,
-        "wires": 113,
+        "wires": 142,
         "texts": 3,
         "rects": 3
       },
       "bbox": {
         "minX": 97.5,
-        "maxX": 1055.2,
+        "maxX": 1035.2,
         "minY": 224,
         "maxY": 703
       },

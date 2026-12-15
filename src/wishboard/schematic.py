@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .eda import run_invoke
 from .ir import IR
+from .schlayout import _text_w as _label_text_w
 from .session import resolve as resolve_session
 
 NETFLOW_JS = """
@@ -91,14 +92,37 @@ for (const item of PLAN) {
     const p = geo[item.ref][String(item.pin)];
     if (!p) { failed.push({ net: item.net, ref: item.ref, pin: item.pin, err: 'PIN_NOT_FOUND' }); continue; }
     const forceWire = __FORCE_WIRE__;
-    if (!forceWire) {
+    const longLeft = (p.side === 'left' && (item.textW || 0) > 31);
+    if (!forceWire && !longLeft) {
       const res = await eda.sch_SourcePrimitiveAttribute.addNetLabel({
         projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
         net: item.net, x: p.x, y: p.y, rotation: rotOf(p.side),
       });
       if (res.ok) { placed.push(item); continue; }
     }
-    // 标签落不上（多半是与已有导线组冲突）时退化为"从引脚画一小段带网络名的线"
+    if (!forceWire && longLeft) {
+      // 左侧超长网标会压到引脚的引脚号：标签左移使文字右端停在 pin-2，并把 30 mil 载体线补到新位置
+      const res = await eda.sch_SourcePrimitiveAttribute.addNetLabel({
+        projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
+        net: item.net, x: p.x, y: p.y, rotation: rotOf(p.side),
+      });
+      const pid = res && res.ok && res.value && res.value.primitiveId;
+      if (pid) {
+        const nx = p.x - item.textW - 2;
+        const up = await eda.sch_SourcePrimitiveAttribute.updateNetLabel({
+          projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
+          primitiveId: pid, x: nx, y: p.y, rotation: 0,
+        });
+        if (up && up.ok) {
+          await eda.sch_SourcePrimitiveWire.add({
+            projectId: '__PROJECT__', schematicName: '__SCHEMATIC__', pageName: '__PAGE__',
+            line: [[p.x - 30, p.y], [nx, p.y]],
+          });
+          placed.push(Object.assign({ via: 'stub' }, item)); continue;
+        }
+      }
+    }
+    // 标签落不上时，退化为"从引脚画一小段带网络名的线"
     const dx = p.side === 'left' ? -60 : (p.side === 'right' ? 60 : 0);
     const dy = p.side === 'top' ? 60 : (p.side === 'bottom' ? -60 : 0);
     const w = await eda.sch_SourcePrimitiveWire.add({
@@ -256,7 +280,7 @@ def run(
     final = first
     need_nc = bool(noconnect)
     if not verify_only and (not first["pass"] or need_nc):
-        plan = [{"net": item["want"], "ref": item["ref"], "pin": item["pin"]} for item in first["missing"]]
+        plan = [{"net": item["want"], "ref": item["ref"], "pin": item["pin"], "textW": round(_label_text_w(item["want"]), 2)} for item in first["missing"]]
         page_of = _load_pages(case)
         default_page = info.get("page") or "P1"
 
@@ -288,7 +312,7 @@ def run(
 
         # 第二轮兜底：标签"放上了但没连上"的引脚，改用带网络名的短线
         if not final["pass"] and final["missing"]:
-            retry = [{"net": m["want"], "ref": m["ref"], "pin": m["pin"]} for m in final["missing"]]
+            retry = [{"net": m["want"], "ref": m["ref"], "pin": m["pin"], "textW": round(_label_text_w(m["want"]), 2)} for m in final["missing"]]
             again_all = _by_page(retry)
             again = {"placed": 0, "failed": []}
             for pg in sorted(again_all):

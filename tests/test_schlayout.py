@@ -92,3 +92,22 @@ def test_route_two_detours_existing_wire():
     assert pts is not None
     for i in range(len(pts) - 1):
         assert not S._seg2_hit(pts[i], pts[i + 1], wire[0], wire[1])
+
+
+def test_wire_conflict_allows_same_net_shared_endpoint():
+    # 同网两条导线在公共引脚端点相触（一横一竖）允许，十字穿越/重叠不允许
+    assert not S._wire_conflict((0.0, 0.0), (0.0, 20.0), ((0.0, 0.0), (20.0, 0.0), "N"), "N")
+    assert S._wire_conflict((-10.0, 5.0), (10.0, 5.0), ((0.0, -5.0), (0.0, 10.0), "N"), "N")
+    assert S._wire_conflict((0.0, 0.0), (0.0, 20.0), ((0.0, 5.0), (0.0, 15.0), "N"), "N")
+    # 不同网：端点相触也冲突
+    assert S._wire_conflict((0.0, 0.0), (0.0, 20.0), ((0.0, 0.0), (20.0, 0.0), "M"), "N")
+
+
+def test_ref_label_extents_long_left_label():
+    labels = {"U1": {"lp": [(0.0, 40.0, -9.5)], "rp": []}}
+    le, re = S._ref_label_extents(labels, "U1")
+    assert le == 51.5  # 9.5 + (40 + 2)
+    labels2 = {"U1": {"lp": [(0.0, 20.0, 0.0)], "rp": [(0.0, 20.0, 9.5)]}}
+    le2, re2 = S._ref_label_extents(labels2, "U1")
+    assert le2 == 30.0
+    assert re2 == 9.5 + 30.0
