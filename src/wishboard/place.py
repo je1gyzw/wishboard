@@ -18,6 +18,7 @@ const DESC = '__DESC__';
 const COLS = __COLS__;
 const X0 = 120, DX = 260, Y0 = 760, DY = 200;
 const DEVICES = __DEVICES__;
+const PAGES = __PAGES__;
 const SYS = await eda.lib_LibrariesList.getSystemLibraryUuid();
 const out = { placed: 0, failed: [] };
 
@@ -37,7 +38,20 @@ for (var i = 0; i < 20; i++) {
 if (!pages.length) throw new Error('NO_PAGE：建工程后没有原理图页');
 const schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
 const page = pages[0];
-const identity = { projectId: uuid, schematicName: schs[0].name, pageName: page.name };
+const schName = schs[0].name;
+const schUuid = schs[0].uuid;
+const firstPage = page.name;
+const pageSet = {}; pageSet[firstPage] = true;
+for (const pn of PAGES) {
+  if (!pn || pageSet[pn]) continue;
+  var exists = false;
+  for (const pp of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (pp.name === pn) exists = true; }
+  if (!exists) {
+    try { const puid = await eda.dmt_Schematic.createSchematicPage(schUuid); await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('c' + Math.random(), 1500, r); }); if (puid) { try { await eda.dmt_Schematic.modifySchematicPageName(puid, pn); } catch (e) { out.pageRenameErr = String((e && e.message) || e).slice(0, 80); } } } catch (e) { out.pageErr = String((e && e.message) || e).slice(0, 80); }
+  }
+  pageSet[pn] = true;
+}
+const identity = { projectId: uuid, schematicName: schName, pageName: firstPage };
 
 // 2) 摆放
 for (var k = 0; k < DEVICES.length; k++) {
@@ -46,8 +60,9 @@ for (var k = 0; k < DEVICES.length; k++) {
   var props = {};
   if (d.value) props.Value = String(d.value);
   var lib = d.libraryUuid || SYS;
+  var idn = { projectId: identity.projectId, schematicName: identity.schematicName, pageName: d.page || firstPage };
   var res = await eda.sch_SourcePrimitiveComponent.add({
-    ...identity, libraryUuid: lib, name: d.device,
+    ...idn, libraryUuid: lib, name: d.device,
     x: X0 + col * DX, y: Y0 - row * DY, designator: d.ref, properties: props,
   });
   if (res.ok) out.placed++; else out.failed.push({ ref: d.ref, device: d.device, err: res.error && res.error.code, msg: (res.error && res.error.message || '').slice(0, 80) });
@@ -56,6 +71,7 @@ const pf = await eda.sch_SourceDocument.waitForPersistReady({ projectId: uuid, t
 out.projectId = uuid;
 out.schematicName = identity.schematicName;
 out.pageName = identity.pageName;
+out.pages = Object.keys(pageSet);
 out.persist = pf.ok ? 'ready' : 'fail';
 return out;
 """
@@ -71,9 +87,30 @@ def _load(case: Path) -> tuple[IR, dict[str, dict]]:
     return ir, mapping
 
 
+def _page_map(case: Path, ir: IR) -> dict[str, str]:
+    path = case / 'schematic.json'
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding='utf-8'))
+            m = {}
+            for mod in (data.get('modules') or []):
+                pg = str(mod.get('page') or 'P1')
+                for r in (mod.get('refs') or []):
+                    m[str(r)] = pg
+            return m
+        except Exception:
+            return {}
+    return {}
+
+
 def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int = 900_000) -> dict:
     case = Path(case_dir).resolve()
     ir, devices = _load(case)
+    page_map = _page_map(case, ir)
+    page_names = []
+    for c in ir.components:
+        pg = page_map.get(c.ref, 'P1')
+        if pg not in page_names: page_names.append(pg)
     payload = []
     missing = []
     for comp in ir.components:
@@ -86,6 +123,7 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
             "device": item["device"],
             "libraryUuid": item.get("libraryUuid") or None,
             "value": comp.value,
+            "page": page_map.get(comp.ref, "P1"),
         })
     if missing:
         raise ValueError(f"这些位号没有可用器件：{'、'.join(missing)}（先跑 wishboard map）")
@@ -94,7 +132,8 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
             .replace("__NAME__", ir.project)
             .replace("__DESC__", f"由 WishBoard 生成：{ir.project}")
             .replace("__COLS__", str(cols))
-            .replace("__DEVICES__", json.dumps(payload, ensure_ascii=False)))
+            .replace("__DEVICES__", json.dumps(payload, ensure_ascii=False))
+            .replace("__PAGES__", json.dumps([p for p in page_names if p != "P1"], ensure_ascii=False)))
     result = run_invoke(session, code, timeout_ms=timeout_ms)
 
     eda_config = case / "eda.json"
@@ -103,6 +142,8 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
             "eprj3": f"design/{ir.project}/{ir.project}.eprj3",
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    if page_names:
+        (case / "pages.json").write_text(json.dumps({c.ref: page_map.get(c.ref, "P1") for c in ir.components}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report = {
         "case": case.name,
         "projectName": ir.project,

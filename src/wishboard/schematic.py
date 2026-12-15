@@ -127,6 +127,16 @@ def load_actual(path: Path) -> dict[tuple[str, str], str]:
     return actual
 
 
+def _load_pages(case_dir: Path) -> dict[str, str]:
+    path = Path(case_dir) / "pages.json"
+    if path.exists():
+        try:
+            return {str(k): str(v) for k, v in json.loads(path.read_text(encoding="utf-8")).items()}
+        except Exception:
+            return {}
+    return {}
+
+
 def load_expected(case_dir: Path) -> tuple[dict[tuple[str, str], str], set[tuple[str, str]]]:
     """IR 的期望：返回 (应连的网络, 应保持悬空的引脚)。"""
     ir = IR.load(Path(case_dir) / "ir.json")
@@ -247,6 +257,14 @@ def run(
     need_nc = bool(noconnect)
     if not verify_only and (not first["pass"] or need_nc):
         plan = [{"net": item["want"], "ref": item["ref"], "pin": item["pin"]} for item in first["missing"]]
+        page_of = _load_pages(case)
+        default_page = info.get("page") or "P1"
+
+        def _by_page(items: list[dict]) -> dict[str, list[dict]]:
+            grouped: dict[str, list[dict]] = {}
+            for it in items:
+                grouped.setdefault(page_of.get(it["ref"], default_page), []).append(it)
+            return grouped
         if plan or need_nc:
             project_id = info.get("projectId") or ""
             # projectId 由第一段拿不到时，从工程清单里取
@@ -255,9 +273,15 @@ def run(
                 if manifest is not None:
                     project_id = json.loads(manifest.read_text(encoding="utf-8")).get("uuid") or ""
             if project_id:
-                nc_plan = [{"ref": ref, "pin": pin} for ref, pin in sorted(noconnect)]
-                placed = _place_labels(session, plan, project_id, info.get("schematic") or "Schematic1",
-                                       info.get("page") or "P1", timeout_ms, nc_plan=nc_plan)
+                nc_by = _by_page([{"ref": ref, "pin": pin} for ref, pin in sorted(noconnect)])
+                pl_by = _by_page(plan)
+                placed = {"placed": 0, "failed": [], "noConnect": 0}
+                for pg in sorted(set(pl_by) | set(nc_by)):
+                    one = _place_labels(session, pl_by.get(pg, []), project_id, info.get("schematic") or "Schematic1",
+                                        pg, timeout_ms, nc_plan=nc_by.get(pg, []))
+                    placed["placed"] += one.get("placed", 0)
+                    placed["failed"] += one.get("failed", [])
+                    placed["noConnect"] += one.get("noConnect", 0)
         netlist_path2, _ = _export_netlist(session, target_dir, timeout_ms)
         if netlist_path2.exists():
             final = diff_netlist(expected, noconnect, load_actual(netlist_path2))
@@ -265,8 +289,13 @@ def run(
         # 第二轮兜底：标签"放上了但没连上"的引脚，改用带网络名的短线
         if not final["pass"] and final["missing"]:
             retry = [{"net": m["want"], "ref": m["ref"], "pin": m["pin"]} for m in final["missing"]]
-            again = _place_labels(session, retry, project_id, info.get("schematic") or "Schematic1",
-                                  info.get("page") or "P1", timeout_ms, force_wire=True)
+            again_all = _by_page(retry)
+            again = {"placed": 0, "failed": []}
+            for pg in sorted(again_all):
+                one = _place_labels(session, again_all[pg], project_id, info.get("schematic") or "Schematic1",
+                                    pg, timeout_ms, force_wire=True)
+                again["placed"] += one.get("placed", 0)
+                again["failed"] += one.get("failed", [])
             placed = {"placed": placed.get("placed", 0) + again.get("placed", 0),
                       "failed": placed.get("failed", []) + again.get("failed", [])}
             netlist_path3, _ = _export_netlist(session, target_dir, timeout_ms)

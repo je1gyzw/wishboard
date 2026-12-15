@@ -1,0 +1,11 @@
+{
+  "case": "hub-mp",
+  "projectName": "hub-mp",
+  "projectId": "08d4444e40f7ecdea567b9caebf41f9ef36b21ff9b97b2910b226574f05188d9",
+  "schematic": "Schematic1",
+  "page": "P1",
+  "placed": 41,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}
