@@ -36,6 +36,7 @@ _LABEL_H = 8.0
 LABEL_CLEAR = 6.0
 LABEL_RIGHT_OFF = 10.0   # 右侧引脚：EDA 把网标文字放在 pin.x + 10 起，向右排
 LABEL_LEFT_OFF = 30.0    # 左侧引脚：EDA 把网标文字放在 pin.x - 30 起，向右排
+LABEL_STUB = 30.0        # 网标自带 30 mil 的水平引线（从引脚向外），走线也不能压它
 
 
 def _text_w(text: str) -> float:
@@ -79,7 +80,7 @@ def _gap_need(a: str, b: str, gap: float, labels: dict | None) -> float:
     for ya, wa, ra in la["rp"]:
         for yb, wb, left_off in lb["lp"]:
             if abs(ya - yb) < _LABEL_H:
-                ext_a = (LABEL_RIGHT_OFF + wa) if wa is not None else 0.0
+                ext_a = max(LABEL_STUB, LABEL_RIGHT_OFF + wa) if wa is not None else 0.0
                 ext_b = LABEL_LEFT_OFF if wb is not None else 0.0
                 need = max(need, ext_a + ext_b + LABEL_CLEAR - left_off + ra)
     return need
@@ -191,33 +192,124 @@ def _seg2_hit(p1, p2, q1, q2, eps=3.0):
     return x1 - eps <= p1[0] <= x2 + eps and y1 - eps <= q1[1] <= y2 + eps
 
 
-def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None):
+def _expand_rect(b):
+    m = b[4] if len(b) > 4 else CLEAR
+    return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
+
+
+def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None, net=None):
+    """正交走线：引脚朝外走引出段后，用 Hanan 坐标网格 + Dijkstra 绕过所有障碍（含端点器件自身包围盒）。
+    默认短引出段；若路径会压到端点自己的网标文字，再试加长引出段（右侧跨过文字右缘、左侧跨过文字左缘）。"""
+    import heapq
     da, db = DIRS.get(pa["side"]), DIRS.get(pb["side"])
     if not da or not db: return None
     ax, ay, bx, by = pa["x"], pa["y"], pb["x"], pb["y"]
-    a1 = (ax + da[0] * STUB, ay + da[1] * STUB)
-    b1 = (bx + db[0] * STUB, by + db[1] * STUB)
-    if abs(a1[1] - b1[1]) < 0.01 or abs(a1[0] - b1[0]) < 0.01:
-        cands = [[(ax, ay), a1, b1, (bx, by)]]
-    else:
-        cands = [[(ax, ay), a1, (a1[0], b1[1]), b1, (bx, by)], [(ax, ay), a1, (b1[0], a1[1]), b1, (bx, by)]]
-    for pts in cands:
-        ok = True
-        for i in range(len(pts) - 1):
-            p, q = pts[i], pts[i + 1]
-            if abs(p[0] - q[0]) > 0.01 and abs(p[1] - q[1]) > 0.01: ok = False; break
-            if any(_seg_hits_bbox(p, q, b, margin=(b[4] if len(b) > 4 else CLEAR)) for b in obstacles): ok = False; break
-            if wires and any(_seg2_hit(p, q, w[0], w[1]) for w in wires): ok = False; break
-            if pins and any(_seg_hits_bbox(p, q, (px - 4, py - 4, px + 4, py + 4), margin=0) for px, py in pins): ok = False; break
-            for pnt in (p, q):
-                if not (bounds[0] <= pnt[0] <= bounds[2] and bounds[1] <= pnt[1] <= bounds[3]): ok = False; break
-            if not ok: break
-        if ok:
-            clean = [pts[0]]
-            for pt in pts[1:]:
-                if abs(pt[0] - clean[-1][0]) > 0.01 or abs(pt[1] - clean[-1][1]) > 0.01: clean.append(pt)
-            return clean
-    return None
+    tw = _text_w(net) if net else 0.0
+    # 右侧端点引脚：EDA 把导线的自动网标放在首段中点并向右排；
+    # 若首段长 L 后在 pin.x+L 处向上拐，当 L < 2*字宽+余量 时竖线会切到自己的网标文字 → 禁掉这种上拐
+    guard = []
+    if tw:
+        for p in (pa, pb):
+            if p["side"] == "right":
+                guard.append((p["x"], p["y"], tw))
+
+    def attempt():
+        a1 = (ax, ay)
+        b1 = (bx, by)
+        rects = [_expand_rect(b) for b in obstacles]
+        if pins:
+            rects += [(px - 4, py - 4, px + 4, py + 4) for px, py in pins]
+        lo_x, lo_y, hi_x, hi_y = bounds
+        if not (lo_x <= a1[0] <= hi_x and lo_y <= a1[1] <= hi_y and lo_x <= b1[0] <= hi_x and lo_y <= b1[1] <= hi_y):
+            return None
+        xs = {a1[0], b1[0], lo_x, hi_x}
+        ys = {a1[1], b1[1], lo_y, hi_y}
+        for r in rects:
+            xs.add(r[0]); xs.add(r[2]); ys.add(r[1]); ys.add(r[3])
+        for w in (wires or []):
+            xs.add(w[0][0]); xs.add(w[1][0]); ys.add(w[0][1]); ys.add(w[1][1])
+        xs = sorted(x for x in xs if lo_x - 0.01 <= x <= hi_x + 0.01)
+        ys = sorted(y for y in ys if lo_y - 0.01 <= y <= hi_y + 0.01)
+
+        def near(v, arr):
+            return min(range(len(arr)), key=lambda i: abs(arr[i] - v))
+
+        def free(p, q):
+            if abs(p[0] - q[0]) < 0.01 and abs(p[1] - q[1]) < 0.01:
+                return False
+            if any(_seg_hits_bbox(p, q, r, margin=0) for r in rects):
+                return False
+            if guard and abs(p[0] - q[0]) < 0.01 and q[1] > p[1]:
+                for gx, gy, gw in guard:
+                    if p[1] <= gy + 0.01 < q[1] and gx + 0.01 < p[0] < gx + 2.0 * gw + 6.0:
+                        return False
+            if wires and any(_seg2_hit(p, q, w[0], w[1]) for w in wires):
+                return False
+            return True
+
+        # 引脚坐标必须精确落在网格坐标集里（a1/b1 即引脚点）
+        xs = sorted(set(xs) | {ax, bx})
+        ys = sorted(set(ys) | {ay, by})
+        xi0, yi0 = near(ax, xs), near(ay, ys)
+        xi1, yi1 = near(bx, xs), near(by, ys)
+        nx, ny = len(xs), len(ys)
+        # 状态 = (ix, iy, 方向 1横/2纵)；代价含 5 mil 折弯惩罚
+        dist = {}
+        prev = {}
+        heap = []
+        for st in ((xi0, yi0, 1), (xi0, yi0, 2)):
+            dist[st] = 0.0
+            prev[st] = None
+            heapq.heappush(heap, (0.0, st))
+        goal = None
+        while heap:
+            d, st = heapq.heappop(heap)
+            if d > dist.get(st, 1e18) + 1e-9:
+                continue
+            ix, iy, dr = st
+            if ix == xi1 and iy == yi1:
+                goal = st
+                break
+            p = (xs[ix], ys[iy])
+            for dix, diy, ndir in ((1, 0, 1), (-1, 0, 1), (0, 1, 2), (0, -1, 2)):
+                jx, jy = ix + dix, iy + diy
+                if not (0 <= jx < nx and 0 <= jy < ny):
+                    continue
+                if jx == xi0 and jy == yi0:
+                    continue  # 不回访起点引脚
+                q = (xs[jx], ys[jy])
+                if not free(p, q):
+                    continue
+                step = abs(q[0] - p[0]) + abs(q[1] - p[1])
+                nd = d + step + (0.0 if dr == ndir else 5.0)
+                nst = (jx, jy, ndir)
+                if nd + 1e-9 < dist.get(nst, 1e18):
+                    dist[nst] = nd
+                    prev[nst] = st
+                    heapq.heappush(heap, (nd, nst))
+        if goal is None:
+            return None
+        chain = []
+        st = goal
+        while st is not None:
+            chain.append((xs[st[0]], ys[st[1]]))
+            st = prev[st]
+        chain.reverse()
+        pts = [(ax, ay), a1] + chain + [b1, (bx, by)]
+        clean = [pts[0]]
+        for pt in pts[1:]:
+            if abs(pt[0] - clean[-1][0]) > 0.01 or abs(pt[1] - clean[-1][1]) > 0.01:
+                clean.append(pt)
+        out = [clean[0]]
+        for i in range(1, len(clean) - 1):
+            p, q, r = out[-1], clean[i], clean[i + 1]
+            if (abs(p[0] - q[0]) < 0.01 and abs(q[0] - r[0]) < 0.01) or (abs(p[1] - q[1]) < 0.01 and abs(q[1] - r[1]) < 0.01):
+                continue
+            out.append(q)
+        out.append(clean[-1])
+        return out
+
+    return attempt()
 
 
 LIST_JS = """
@@ -378,12 +470,15 @@ def run(case_dir: str | Path, session: str) -> dict:
                 continue
             w = _text_w(net)
             if pv.get("side") == "right":
-                x0 = pv["x"] + LABEL_RIGHT_OFF
+                x0 = pv["x"]
+                x1 = max(pv["x"] + LABEL_STUB, pv["x"] + LABEL_RIGHT_OFF + w)
             elif pv.get("side") == "left":
                 x0 = pv["x"] - LABEL_LEFT_OFF
+                x1 = max(pv["x"], pv["x"] - LABEL_LEFT_OFF + w)
             else:
                 continue
-            label_boxes[(ref, pin)] = (x0, pv["y"], x0 + w, pv["y"] + _LABEL_H)
+            # 水平方向多留 3 mil（竖直方向不能加，相邻引脚只差 10 mil）
+            label_boxes[(ref, pin)] = (x0 - 3.0, pv["y"], x1 + 3.0, pv["y"] + _LABEL_H)
         wires, wired_nets, wire_segs = [], [], []
         for net in ir.nets:
             if net.kind != "signal" or len(net.endpoints) != 2:
@@ -396,11 +491,13 @@ def run(case_dir: str | Path, session: str) -> dict:
                 continue
             blk = next(b for b in plan["blocks"] if b["name"] == boxes_ref[e1.ref])
             bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
-            obstacles = [new_bbox[r] for r in boxes_ref if boxes_ref[r] == boxes_ref[e1.ref] and r not in (e1.ref, e2.ref)]
+            # 器件包围盒上下再留出位号/型号文字的高度（走线别压在 U11 下方 "RT9013-33GB" 这类文字上）
+            obstacles = [(new_bbox[r][0], new_bbox[r][1] - 12.0, new_bbox[r][2], new_bbox[r][3] + 2.0)
+                         for r in boxes_ref if boxes_ref[r] == boxes_ref[e1.ref]]
             obstacles += [(*box, 1.0) for (rr, pp), box in label_boxes.items()
                           if boxes_ref.get(rr) == boxes_ref[e1.ref] and (rr, pp) not in ((e1.ref, e1.pin), (e2.ref, e2.pin))]
             others = [(v["x"], v["y"]) for (rr, pp), v in pin_new.items() if boxes_ref.get(rr) == boxes_ref[e1.ref] and (rr, pp) not in ((e1.ref, e1.pin), (e2.ref, e2.pin))]
-            pts = _route_two(pa, pb, obstacles, bounds, wire_segs, others)
+            pts = _route_two(pa, pb, obstacles, bounds, wire_segs, others, net.name)
             if pts:
                 wires.append({"net": net.name, "pts": [[round(x, 1), round(y, 1)] for x, y in pts]})
                 wired_nets.append(net.name)

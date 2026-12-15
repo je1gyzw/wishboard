@@ -49,3 +49,46 @@ def test_pack_block_applies_label_spacing_and_wraps():
     # 放不下就换行（行内需要的间距比固定 gap 大，后面这个宽度会触发换行）
     _, _, posw = S._pack_block(sizes, ["A", "B"], 150, 55, labels)
     assert posw["B"][1] > posw["A"][1]
+
+
+def _seg_hits(p, q, b, margin=0.0):
+    x1, y1 = p
+    x2, y2 = q
+    minx, miny, maxx, maxy = b[0] - margin, b[1] - margin, b[2] + margin, b[3] + margin
+    if abs(x1 - x2) < 0.01:
+        lo, hi = sorted((y1, y2))
+        return minx < x1 < maxx and hi > miny and lo < maxy
+    if abs(y1 - y2) < 0.01:
+        lo, hi = sorted((x1, x2))
+        return miny < y1 < maxy and hi > minx and lo < maxx
+    return False
+
+
+def test_route_two_detours_around_component_box():
+    pa = {"x": 0.0, "y": 50.0, "side": "right"}
+    pb = {"x": 100.0, "y": 50.0, "side": "left"}
+    box = (40.0, 20.0, 60.0, 80.0)  # 挡住直线
+    pts = S._route_two(pa, pb, [box], (-10.0, -10.0, 110.0, 110.0), None, None, "SIG")
+    assert pts is not None
+    assert pts[0] == (0.0, 50.0) and pts[-1] == (100.0, 50.0)
+    for i in range(len(pts) - 1):
+        p, q = pts[i], pts[i + 1]
+        assert abs(p[0] - q[0]) < 0.01 or abs(p[1] - q[1]) < 0.01  # 全是正交线段
+        assert not _seg_hits(p, q, box, margin=0.0)
+
+
+def test_route_two_takes_straight_line_when_free():
+    pa = {"x": 0.0, "y": 50.0, "side": "right"}
+    pb = {"x": 100.0, "y": 50.0, "side": "left"}
+    pts = S._route_two(pa, pb, [], (-10.0, -10.0, 110.0, 110.0), None, None, "SIG")
+    assert pts == [(0.0, 50.0), (100.0, 50.0)]
+
+
+def test_route_two_detours_existing_wire():
+    pa = {"x": 0.0, "y": 50.0, "side": "right"}
+    pb = {"x": 100.0, "y": 50.0, "side": "left"}
+    wire = ((50.0, 0.0), (50.0, 100.0))  # 一条竖线挡住直线
+    pts = S._route_two(pa, pb, [], (-10.0, -10.0, 110.0, 110.0), [wire], None, "SIG")
+    assert pts is not None
+    for i in range(len(pts) - 1):
+        assert not S._seg2_hit(pts[i], pts[i + 1], wire[0], wire[1])
