@@ -15,7 +15,8 @@ PAD = 48
 BLOCK_GAP = 30
 GAPS = (70, 55, 45, 35, 28)
 COLS = (2, 1, 3)
-TB_RESERVE = 200   # 图纸底部标题栏/边框保留带（y 向上视角的底部），模块框不得压进去
+TB_RESERVE = 200   # 底部标题栏保留带高度（y 向上视角的底部）
+TB_X0 = 560        # 标题栏从 x=560 起向右（A4 1170 宽）：左列可用满高度，x 超过这条线的块才扣底部保留带
 STUB = 26
 CLEAR = 5
 DIRS = {"left": (-1, 0), "right": (1, 0), "top": (0, 1), "bottom": (0, -1)}
@@ -82,8 +83,10 @@ def plan_layout(modules, sizes):
                 bw, bh, pos = _pack_block(sizes, mod["refs"], bmw, gap)
                 if bh > usable_h: ok = False; break
                 ci = min(range(cols), key=lambda i: col_y[i])
-                if col_y[ci] + bh > H - MARGIN - TB_RESERVE + 0.5: ok = False; break
-                bx = MARGIN + ci * (bmw + BLOCK_GAP); by = col_y[ci]
+                bx0 = MARGIN + ci * (bmw + BLOCK_GAP)
+                bottom_res = TB_RESERVE if (bx0 + bw) > TB_X0 else 0
+                if col_y[ci] + bh > H - MARGIN - bottom_res + 0.5: ok = False; break
+                bx = bx0; by = col_y[ci]
                 blocks.append({"name": mod["name"], "note": mod.get("note", ""), "x": bx, "y": by, "w": bw, "h": bh, "pos": pos})
                 col_y[ci] = by + bh + BLOCK_GAP
             if ok: return {"gap": gap, "cols": cols, "blocks": blocks}
@@ -209,6 +212,7 @@ out.minX = Math.min.apply(null, comps.map(function (c) { return c.minX; }));
 out.maxX = Math.max.apply(null, comps.map(function (c) { return c.maxX; }));
 out.minY = Math.min.apply(null, comps.map(function (c) { return c.minY; }));
 out.maxY = Math.max.apply(null, comps.map(function (c) { return c.maxY; }));
+out.tbHits = comps.filter(function (c) { return c.minY < __TB_LINE__ && c.maxX > __TB_X0__; }).length;
 try { const r = await eda.sch_Document.checkComponentOverlaps(); out.overlaps = (r.overlaps || []).length; out.unchecked = (r.uncheckedComponents || []).length; } catch (e) { out.ovErr = String((e && e.message) || e).slice(0, 80); }
 const pi = await eda.dmt_Schematic.getSchematicPageInfo(pageObj.uuid);
 out.page = { Size: pi.titleBlockData.Size && pi.titleBlockData.Size.value, W: pi.titleBlockData.Width && pi.titleBlockData.Width.value, H: pi.titleBlockData.Height && pi.titleBlockData.Height.value };
@@ -317,17 +321,17 @@ def run(case_dir: str | Path, session: str) -> dict:
               .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False))
               .replace("__WIRES__", json.dumps(wires, ensure_ascii=False)))
         applied = run_invoke(session, js, timeout_ms=600_000) or {}
-        chk = run_invoke(session, CHECK_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)), timeout_ms=180_000) or {}
-        inside = (chk.get("minX", -1) >= MARGIN - 10 and chk.get("maxX", 9999) <= W - MARGIN + 10 and chk.get("minY", -1) >= MARGIN + TB_RESERVE - 10 and chk.get("maxY", 9999) <= H - MARGIN + 10)
+        chk = run_invoke(session, CHECK_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)).replace("__TB_LINE__", str(MARGIN + TB_RESERVE)).replace("__TB_X0__", str(TB_X0)), timeout_ms=180_000) or {}
+        inside = (chk.get("minX", -1) >= MARGIN - 10 and chk.get("maxX", 9999) <= W - MARGIN + 10 and chk.get("minY", -1) >= MARGIN - 10 and chk.get("maxY", 9999) <= H - MARGIN + 10)
         page_rep = {
             "page": pg, "refs": len(pref), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
             "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
             "wiresPlanned": len(wires), "wiresCreated": applied.get("wires"), "wireFailed": applied.get("wireFailed"),
             "wiredNets": wired_nets, "cleaned": applied.get("cleaned"),
             "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside,
-            "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "pageInfo": chk.get("page"),
+            "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "titleBlockHits": chk.get("tbHits"), "pageInfo": chk.get("page"),
         }
-        page_rep["pass"] = bool(applied.get("moved") == len(moves) and not page_rep["failed"] and inside and page_rep["overlaps"] == 0 and page_rep["unchecked"] == 0)
+        page_rep["pass"] = bool(applied.get("moved") == len(moves) and not page_rep["failed"] and inside and page_rep["overlaps"] == 0 and page_rep["unchecked"] == 0 and (page_rep.get("titleBlockHits") or 0) == 0)
         pages_out.append(page_rep)
     report = {"case": case.name, "pages": pages_out, "pass": all(pg["pass"] for pg in pages_out)}
     (case / "out").mkdir(parents=True, exist_ok=True)
