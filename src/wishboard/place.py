@@ -19,6 +19,7 @@ const COLS = __COLS__;
 const X0 = 120, DX = 260, Y0 = 760, DY = 200;
 const DEVICES = __DEVICES__;
 const PAGES = __PAGES__;
+const FIRST = __FIRST__;
 const SYS = await eda.lib_LibrariesList.getSystemLibraryUuid();
 const out = { placed: 0, failed: [] };
 
@@ -40,7 +41,10 @@ const schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
 const page = pages[0];
 const schName = schs[0].name;
 const schUuid = schs[0].uuid;
-const firstPage = page.name;
+var firstPage = page.name;
+if (FIRST && firstPage !== FIRST) {
+  try { await eda.dmt_Schematic.modifySchematicPageName(page.uuid, FIRST); await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('rn' + Math.random(), 800, r); }); firstPage = FIRST; } catch (e) { out.firstRenameErr = String((e && e.message) || e).slice(0, 80); }
+}
 const pageSet = {}; pageSet[firstPage] = true;
 for (const pn of PAGES) {
   if (!pn || pageSet[pn]) continue;
@@ -92,15 +96,59 @@ def _page_map(case: Path, ir: IR) -> dict[str, str]:
     if path.exists():
         try:
             data = json.loads(path.read_text(encoding='utf-8'))
+            disp = {}
+            for item in (data.get('pages') or []):
+                if isinstance(item, dict) and item.get('page'):
+                    disp[str(item['page'])] = str(item.get('name') or item['page'])
             m = {}
             for mod in (data.get('modules') or []):
-                pg = str(mod.get('page') or 'P1')
+                raw = str(mod.get('page') or 'P1')
+                pg = disp.get(raw, raw)
                 for r in (mod.get('refs') or []):
                     m[str(r)] = pg
             return m
         except Exception:
             return {}
     return {}
+
+
+def _relocate_project(project: str, session: str) -> dict:
+    """createProject 落在客户端当前工作目录（多会话共享）；核对 design/<project>，不在就找回来并重开。"""
+    import shutil as _sh
+    import subprocess
+    from .eda import find_cli
+    repo = Path(__file__).resolve().parents[2]
+    want = repo / "design" / project
+    if (want / f"{project}.eprj3").exists():
+        return {"relocated": False, "projectDir": str(want)}
+    found = None
+    try:
+        for d in repo.parent.iterdir():
+            if d.is_dir() and (d / project / f"{project}.eprj3").exists():
+                found = d / project
+                break
+    except OSError:
+        pass
+    if found is None:
+        return {"relocated": False, "projectDir": None, "warn": f"未找到 {project} 的工程文件夹"}
+    cli = find_cli()
+    if cli:
+        try:
+            subprocess.run([cli, "session", "abort", "--session", session], capture_output=True, text=True, timeout=60)
+        except Exception:
+            pass
+    want.parent.mkdir(parents=True, exist_ok=True)
+    _sh.move(str(found), str(want))
+    new_session = None
+    if cli:
+        try:
+            done = subprocess.run([cli, "open", "--path", str(want / f"{project}.eprj3")], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+            raw = (done.stdout or "") + (done.stderr or "")
+            j = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+            new_session = (j.get("value") or {}).get("sessionId")
+        except Exception:
+            pass
+    return {"relocated": True, "movedFrom": str(found), "projectDir": str(want), "session": new_session}
 
 
 def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int = 900_000) -> dict:
@@ -123,7 +171,7 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
             "device": item["device"],
             "libraryUuid": item.get("libraryUuid") or None,
             "value": comp.value,
-            "page": page_map.get(comp.ref, "P1"),
+            "page": page_map.get(comp.ref, page_names[0] if page_names else "P1"),
         })
     if missing:
         raise ValueError(f"这些位号没有可用器件：{'、'.join(missing)}（先跑 wishboard map）")
@@ -133,7 +181,8 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
             .replace("__DESC__", f"由 WishBoard 生成：{ir.project}")
             .replace("__COLS__", str(cols))
             .replace("__DEVICES__", json.dumps(payload, ensure_ascii=False))
-            .replace("__PAGES__", json.dumps([p for p in page_names if p != "P1"], ensure_ascii=False)))
+            .replace("__PAGES__", json.dumps(page_names[1:], ensure_ascii=False))
+            .replace("__FIRST__", json.dumps(page_names[0] if page_names else "P1", ensure_ascii=False)))
     result = run_invoke(session, code, timeout_ms=timeout_ms)
 
     eda_config = case / "eda.json"
@@ -144,8 +193,11 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
 
     if page_names:
         (case / "pages.json").write_text(json.dumps({c.ref: page_map.get(c.ref, "P1") for c in ir.components}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    relocate = _relocate_project(ir.project, session)
     report = {
         "case": case.name,
+        "relocate": relocate,
+        "session": (relocate.get("session") or session),
         "projectName": ir.project,
         "projectId": result.get("projectId"),
         "schematic": result.get("schematicName"),

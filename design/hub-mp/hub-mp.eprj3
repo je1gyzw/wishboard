@@ -31,28 +31,28 @@
         "name": "Schematic1",
         "board": "ed951d80539a3526",
         "source": "",
-        "version": "1797310680310",
-        "updateTime": 1797310680310
+        "version": "1797312313450",
+        "updateTime": 1797312313450
       }
     },
     "sheets": {
       "691ff3845b3d5868": {
         "uuid": "691ff3845b3d5868",
-        "title": "P1",
+        "title": "上行电源与主控",
         "schematic_uuid": "ce98ea3b52ebaf23",
         "zIndex": 1,
         "source": "",
-        "version": "1797310679634",
-        "updateTime": 1797310679634
+        "version": "1797312312271",
+        "updateTime": 1797312312271
       },
       "9c00189fea035cac": {
         "uuid": "9c00189fea035cac",
-        "title": "P2",
+        "title": "下行四口与保护",
         "schematic_uuid": "ce98ea3b52ebaf23",
         "zIndex": 2,
         "source": "",
-        "version": "1797310680310",
-        "updateTime": 1797310680310
+        "version": "1797312313450",
+        "updateTime": 1797312313450
       }
     },
     "pcbs": {
