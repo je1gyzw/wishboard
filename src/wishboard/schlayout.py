@@ -1,8 +1,4 @@
-"""原理图排版：分模块（框 + 中文说明）、全部落在图纸内、清掉旧图元。
-
-实测约束（2026-12-14）：`modifySchematicPageTitleBlock` 的 Size 返回 true 但回读仍是 A4
-（重开文档也一样），所以这里**只按 A4 = 1170 x 825（单位 10mil）排**，靠自适应间距/列数塞进图纸。
-"""
+"""原理图排版：分模块（框+中文说明）、全部在图纸内、清旧图元、模块内能直连的用导线。"""
 
 from __future__ import annotations
 
@@ -15,27 +11,24 @@ from .ir import IR
 W, H = 1170, 825
 MARGIN = 40
 TITLE_H = 34
-PAD = 14
+PAD = 48
 BLOCK_GAP = 30
 GAPS = (70, 55, 45, 35, 28)
 COLS = (2, 1, 3)
+STUB = 26
+CLEAR = 5
+DIRS = {"left": (-1, 0), "right": (1, 0), "top": (0, 1), "bottom": (0, -1)}
 
 
 def _auto_modules(ir: IR) -> list[dict]:
-    """没有 schematic.json 时的兜底分组。"""
     ic, conn, res, cap, other = [], [], [], [], []
     for c in ir.components:
         r = c.ref
-        if r.startswith("U"):
-            ic.append(r)
-        elif r[:1] in ("J", "D") or r.startswith(("USB", "SD", "SW", "BZ", "Y", "DS", "F", "L", "Q")):
-            conn.append(r)
-        elif r.startswith("R"):
-            res.append(r)
-        elif r.startswith("C"):
-            cap.append(r)
-        else:
-            other.append(r)
+        if r.startswith("U"): ic.append(r)
+        elif r[:1] in ("J", "D") or r.startswith(("USB", "SD", "SW", "BZ", "Y", "DS", "F", "L", "Q")): conn.append(r)
+        elif r.startswith("R"): res.append(r)
+        elif r.startswith("C"): cap.append(r)
+        else: other.append(r)
     mods = []
     if ic: mods.append({"name": "主控与芯片", "refs": ic})
     if conn: mods.append({"name": "接口与器件", "refs": conn})
@@ -59,57 +52,79 @@ def load_modules(case: Path, ir: IR) -> list[dict]:
                     used.update(refs)
                     out.append({"name": str(m.get("name") or "模块"), "refs": refs, "note": str(m.get("note") or "")})
             rest = sorted(known - used)
-            if rest:
-                out.append({"name": "未分组", "refs": rest})
+            if rest: out.append({"name": "未分组", "refs": rest})
             return out
     return _auto_modules(ir)
 
 
-def _pack_block(sizes: dict, refs: list[str], max_w: float, gap: float) -> tuple[float, float, dict]:
-    """模块内按行排布（坐标相对块左上角，y 向下为正）。"""
-    x = float(PAD)
-    y = float(PAD + TITLE_H)
+def _pack_block(sizes, refs, max_w, gap):
+    x, y = float(PAD), float(PAD + TITLE_H)
     row_h, w_used, pos = 0.0, 0.0, {}
     for ref in refs:
         w, h = sizes[ref]
         if x > PAD and x + w + PAD > max_w:
-            y += row_h + gap
-            x = float(PAD)
-            row_h = 0.0
+            y += row_h + gap; x = float(PAD); row_h = 0.0
         pos[ref] = (x, y)
-        x += w + gap
-        row_h = max(row_h, h)
-        w_used = max(w_used, x - gap + PAD)
-    total_h = y + row_h + PAD
-    return max(w_used, 200.0), total_h, pos
+        x += w + gap; row_h = max(row_h, h); w_used = max(w_used, x - gap + PAD)
+    return max(w_used, 200.0), y + row_h + PAD, pos
 
 
-def plan_layout(modules: list[dict], sizes: dict, ) -> dict:
-    """在 A4 内尝试 (gap, cols) 组合，第一个放得下的就用；放不下直接报错（不越界）。"""
-    usable_w = W - 2 * MARGIN
-    usable_h = H - 2 * MARGIN
+def plan_layout(modules, sizes):
+    usable_w, usable_h = W - 2 * MARGIN, H - 2 * MARGIN
     for gap in GAPS:
         for cols in COLS:
-            block_max_w = (usable_w - (cols - 1) * BLOCK_GAP) / cols
+            bmw = (usable_w - (cols - 1) * BLOCK_GAP) / cols
             col_y = [float(MARGIN)] * cols
             blocks, ok = [], True
             for mod in modules:
-                bw, bh, pos = _pack_block(sizes, mod["refs"], block_max_w, gap)
-                if bh > usable_h:
-                    ok = False
-                    break
-                # 选当前最矮的列放
+                bw, bh, pos = _pack_block(sizes, mod["refs"], bmw, gap)
+                if bh > usable_h: ok = False; break
                 ci = min(range(cols), key=lambda i: col_y[i])
-                if col_y[ci] + bh > H - MARGIN + 0.5:
-                    ok = False
-                    break
-                bx = MARGIN + ci * (block_max_w + BLOCK_GAP)
-                by = col_y[ci]
+                if col_y[ci] + bh > H - MARGIN + 0.5: ok = False; break
+                bx = MARGIN + ci * (bmw + BLOCK_GAP); by = col_y[ci]
                 blocks.append({"name": mod["name"], "note": mod.get("note", ""), "x": bx, "y": by, "w": bw, "h": bh, "pos": pos})
                 col_y[ci] = by + bh + BLOCK_GAP
-            if ok:
-                return {"gap": gap, "cols": cols, "blocks": blocks}
+            if ok: return {"gap": gap, "cols": cols, "blocks": blocks}
     raise ValueError("A4 放不下这些模块（需要分页，分页尚未实现）")
+
+
+def _seg_hits_bbox(p1, p2, box, margin=CLEAR):
+    x1, y1 = p1; x2, y2 = p2
+    minx, miny, maxx, maxy = box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin
+    if abs(x1 - x2) < 0.01:
+        lo, hi = sorted((y1, y2))
+        return minx < x1 < maxx and hi > miny and lo < maxy
+    if abs(y1 - y2) < 0.01:
+        lo, hi = sorted((x1, x2))
+        return miny < y1 < maxy and hi > minx and lo < maxx
+    return False
+
+
+def _route_two(pa, pb, obstacles, bounds):
+    da, db = DIRS.get(pa["side"]), DIRS.get(pb["side"])
+    if not da or not db: return None
+    ax, ay, bx, by = pa["x"], pa["y"], pb["x"], pb["y"]
+    a1 = (ax + da[0] * STUB, ay + da[1] * STUB)
+    b1 = (bx + db[0] * STUB, by + db[1] * STUB)
+    if abs(a1[1] - b1[1]) < 0.01 or abs(a1[0] - b1[0]) < 0.01:
+        cands = [[(ax, ay), a1, b1, (bx, by)]]
+    else:
+        cands = [[(ax, ay), a1, (a1[0], b1[1]), b1, (bx, by)], [(ax, ay), a1, (b1[0], a1[1]), b1, (bx, by)]]
+    for pts in cands:
+        ok = True
+        for i in range(len(pts) - 1):
+            p, q = pts[i], pts[i + 1]
+            if abs(p[0] - q[0]) > 0.01 and abs(p[1] - q[1]) > 0.01: ok = False; break
+            if any(_seg_hits_bbox(p, q, b) for b in obstacles): ok = False; break
+            for pnt in (p, q):
+                if not (bounds[0] <= pnt[0] <= bounds[2] and bounds[1] <= pnt[1] <= bounds[3]): ok = False; break
+            if not ok: break
+        if ok:
+            clean = [pts[0]]
+            for pt in pts[1:]:
+                if abs(pt[0] - clean[-1][0]) > 0.01 or abs(pt[1] - clean[-1][1]) > 0.01: clean.append(pt)
+            return clean
+    return None
 
 
 LIST_JS = """
@@ -127,7 +142,9 @@ for (const ref of __REFS__) {
   if (!g.ok) { out.comps[ref] = { err: g.error && g.error.code }; continue; }
   const pid = g.value.primitiveId;
   const bb = await eda.sch_Primitive.getPrimitivesBBox([pid]);
-  out.comps[ref] = { pid: pid, x: g.value.x, y: g.value.y, bb: bb };
+  var pins = [];
+  try { const geo = await eda.sch_SourcePin.getGeometry({ ...identity, primitiveId: pid }); for (const p of ((geo && geo.ok && geo.value) || [])) pins.push({ n: String(p.pinNumber), x: p.x, y: p.y, side: p.side }); } catch (e) {}
+  out.comps[ref] = { pid: pid, x: g.value.x, y: g.value.y, bb: bb, pins: pins };
 }
 return out;
 """
@@ -140,43 +157,15 @@ for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematic
 const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };
 await eda.dmt_EditorControl.openDocument(pages[0].uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(pages[0].uuid, 30000);
-const out = { cleaned: { labels: 0, wires: 0, texts: 0, rects: 0 }, moved: 0, failed: [], rects: 0, texts: 0 };
-// 1) 清旧图元：网标（源接口）、导线/文字/矩形（画布图元）
-try {
-  const els = await eda.sch_Document.getElementsInRegion({ ...identity, region: { minX: -100000, minY: -100000, maxX: 100000, maxY: 100000 }, types: ["NetLabel"] });
-  for (const e of ((els && els.value) || [])) { const r = await eda.sch_SourcePrimitiveAttribute.removeNetLabel({ ...identity, primitiveId: e.primitiveId }); if (r.ok) out.cleaned.labels++; }
-} catch (e) {}
-try {
-  const wids = await eda.sch_PrimitiveWire.getAllPrimitiveId() || [];
-  for (const id of wids) {
-    let ok = false;
-    try { const r = await eda.sch_SourcePrimitiveWire.remove({ ...identity, primitiveId: id }); ok = !!(r && r.ok); } catch (e) {}
-    if (!ok) { try { await eda.sch_PrimitiveWire.delete(id); ok = true; } catch (e) {} }
-    if (ok) out.cleaned.wires++;
-  }
-} catch (e) {}
-try {
-  const tids = await eda.sch_PrimitiveText.getAllPrimitiveId() || [];
-  for (const id of tids) {
-    let ok = false;
-    try { const r = await eda.sch_SourcePrimitiveText.remove({ ...identity, primitiveId: id }); ok = !!(r && r.ok); } catch (e) {}
-    if (!ok) { try { await eda.sch_PrimitiveText.delete(id); ok = true; } catch (e) {} }
-    if (ok) out.cleaned.texts++;
-  }
-} catch (e) {}
-try { const rids = await eda.sch_PrimitiveRectangle.getAllPrimitiveId() || []; for (const id of rids) { let ok = false; try { const r = await eda.sch_SourcePrimitiveRectangle.remove({ ...identity, primitiveId: id }); ok = !!(r && r.ok); } catch (e) {} if (!ok) { try { await eda.sch_PrimitiveRectangle.delete(id); ok = true; } catch (e) {} } if (ok) out.cleaned.rects++; } } catch (e) {}
-// 2) 移动器件
-for (const m of __MOVES__) {
-  const r = await eda.sch_SourcePrimitiveComponent.update({ ...identity, primitiveId: m.pid, x: m.x, y: m.y });
-  if (r.ok) out.moved++; else out.failed.push({ ref: m.ref, err: r.error && r.error.code });
-}
-// 3) 模块框 + 框内标题
-for (const b of __BOXES__) {
-  try { const rr = await eda.sch_SourcePrimitiveRectangle.add({ ...identity, x: b.left, y: b.bottom, width: b.w, height: b.h }); if (rr && rr.ok) out.rects++; else out.rectErr = String(rr && rr.error && rr.error.code); } catch (e) { out.rectErr = String((e && e.message) || e).slice(0, 80); }
-}
-for (const t of __TEXTS__) {
-  try { const r = await eda.sch_SourcePrimitiveText.add({ ...identity, text: t.text, x: t.x, y: t.y }); if (r.ok) out.texts++; } catch (e) {}
-}
+const out = { cleaned: { labels: 0, wires: 0, texts: 0, rects: 0 }, moved: 0, failed: [], rects: 0, texts: 0, wires: 0, wireFailed: [] };
+try { const els = await eda.sch_Document.getElementsInRegion({ ...identity, region: { minX: -100000, minY: -100000, maxX: 100000, maxY: 100000 }, types: ["NetLabel"] }); for (const e of ((els && els.value) || [])) { const r = await eda.sch_SourcePrimitiveAttribute.removeNetLabel({ ...identity, primitiveId: e.primitiveId }); if (r.ok) out.cleaned.labels++; } } catch (e) {}
+try { for (const id of (await eda.sch_PrimitiveWire.getAllPrimitiveId() || [])) { let ok = false; try { const r = await eda.sch_SourcePrimitiveWire.remove({ ...identity, primitiveId: id }); ok = !!(r && r.ok); } catch (e) {} if (!ok) { try { await eda.sch_PrimitiveWire.delete(id); ok = true; } catch (e) {} } if (ok) out.cleaned.wires++; } } catch (e) {}
+try { for (const id of (await eda.sch_PrimitiveText.getAllPrimitiveId() || [])) { let ok = false; try { const r = await eda.sch_SourcePrimitiveText.remove({ ...identity, primitiveId: id }); ok = !!(r && r.ok); } catch (e) {} if (!ok) { try { await eda.sch_PrimitiveText.delete(id); ok = true; } catch (e) {} } if (ok) out.cleaned.texts++; } } catch (e) {}
+try { for (const id of (await eda.sch_PrimitiveRectangle.getAllPrimitiveId() || [])) { let ok = false; try { const r = await eda.sch_SourcePrimitiveRectangle.remove({ ...identity, primitiveId: id }); ok = !!(r && r.ok); } catch (e) {} if (!ok) { try { await eda.sch_PrimitiveRectangle.delete(id); ok = true; } catch (e) {} } if (ok) out.cleaned.rects++; } } catch (e) {}
+for (const m of __MOVES__) { const r = await eda.sch_SourcePrimitiveComponent.update({ ...identity, primitiveId: m.pid, x: m.x, y: m.y }); if (r.ok) out.moved++; else out.failed.push({ ref: m.ref, err: r.error && r.error.code }); }
+for (const b of __BOXES__) { try { const rr = await eda.sch_SourcePrimitiveRectangle.add({ ...identity, x: b.left, y: b.bottom, width: b.w, height: b.h }); if (rr && rr.ok) out.rects++; } catch (e) {} }
+for (const t of __TEXTS__) { try { const r = await eda.sch_SourcePrimitiveText.add({ ...identity, text: t.text, x: t.x, y: t.y }); if (r.ok) out.texts++; } catch (e) {} }
+for (const w of __WIRES__) { try { const r = await eda.sch_SourcePrimitiveWire.add({ ...identity, line: w.pts, net: w.net }); if (r.ok) out.wires++; else out.wireFailed.push({ net: w.net, err: r.error && r.error.code }); } catch (e) { out.wireFailed.push({ net: w.net, err: String((e && e.message) || e).slice(0, 60) }); } }
 try { await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 20000 }); } catch (e) {}
 return out;
 """
@@ -188,20 +177,13 @@ for (var wi = 0; wi < 25; wi++) { info = await eda.dmt_Project.getCurrentProject
 var schs = [], pages = [];
 for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematicsInfo() || []; pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (schs.length && pages.length) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("s" + Math.random(), 1000, r); }); }
 const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };
-await eda.dmt_EditorControl.openDocument(pages[0].uuid);
-await eda.dmt_EditorControl.waitForDocumentReady(pages[0].uuid, 30000);
+await eda.dmt_EditorControl.openDocument(pages[0].uuid); await eda.dmt_EditorControl.waitForDocumentReady(pages[0].uuid, 30000);
 const comps = [];
-for (const ref of __REFS__) {
-  const g = await eda.sch_SourcePrimitiveComponent.get({ ...identity, designator: ref });
-  if (!g.ok) continue;
-  const bb = await eda.sch_Primitive.getPrimitivesBBox([g.value.primitiveId]);
-  comps.push({ ref: ref, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY });
-}
+for (const ref of __REFS__) { const g = await eda.sch_SourcePrimitiveComponent.get({ ...identity, designator: ref }); if (!g.ok) continue; const bb = await eda.sch_Primitive.getPrimitivesBBox([g.value.primitiveId]); comps.push({ ref: ref, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY }); }
 out.minX = Math.min.apply(null, comps.map(function (c) { return c.minX; }));
 out.maxX = Math.max.apply(null, comps.map(function (c) { return c.maxX; }));
 out.minY = Math.min.apply(null, comps.map(function (c) { return c.minY; }));
 out.maxY = Math.max.apply(null, comps.map(function (c) { return c.maxY; }));
-out.comps = comps.length;
 try { const r = await eda.sch_Document.checkComponentOverlaps(); out.overlaps = (r.overlaps || []).length; out.unchecked = (r.uncheckedComponents || []).length; } catch (e) { out.ovErr = String((e && e.message) || e).slice(0, 80); }
 const pi = await eda.dmt_Schematic.getSchematicPageInfo(pages[0].uuid);
 out.page = { Size: pi.titleBlockData.Size && pi.titleBlockData.Size.value, W: pi.titleBlockData.Width && pi.titleBlockData.Width.value, H: pi.titleBlockData.Height && pi.titleBlockData.Height.value };
@@ -217,41 +199,62 @@ def run(case_dir: str | Path, session: str) -> dict:
     listed = run_invoke(session, LIST_JS.replace("__REFS__", json.dumps(refs)), timeout_ms=300_000) or {}
     comps = listed.get("comps") or {}
     missing = [r for r in refs if not comps.get(r) or "pid" not in comps[r]]
-    if missing:
-        raise ValueError("这些位号在原理图里读不到：" + "、".join(missing[:10]))
+    if missing: raise ValueError("这些位号在原理图里读不到：" + "、".join(missing[:10]))
     sizes = {}
     for r in refs:
         bb = comps[r].get("bb") or {}
         sizes[r] = (max(float(bb.get("maxX", 0)) - float(bb.get("minX", 0)), 40.0), max(float(bb.get("maxY", 0)) - float(bb.get("minY", 0)), 30.0))
     plan = plan_layout(modules, sizes)
     moves, boxes, texts = [], [], []
+    ref_block, new_anchor, new_bbox = {}, {}, {}
     for b in plan["blocks"]:
-        top = round(H - b["y"], 1)
-        left = round(b["x"], 1)
+        top = round(H - b["y"], 1); left = round(b["x"], 1)
         boxes.append({"left": left, "bottom": round(H - top - b["h"], 1), "w": round(b["w"], 1), "h": round(b["h"], 1)})
         cap = b["name"] + ((" —— " + b["note"]) if b.get("note") else "")
         texts.append({"text": cap, "x": round(b["x"] + 10, 1), "y": round(top - 22, 1)})
         mod = next(m for m in modules if m["name"] == b["name"])
         for ref in mod["refs"]:
-            dx, dy = b["pos"][ref]
-            w, h = sizes[ref]
-            tx = b["x"] + dx + w / 2
-            ty = H - (b["y"] + dy + h / 2)
-            c = comps[ref]
-            bb = c.get("bb") or {}
+            dx, dy = b["pos"][ref]; w, h = sizes[ref]
+            tx = b["x"] + dx + w / 2; ty = H - (b["y"] + dy + h / 2)
+            c = comps[ref]; bb = c.get("bb") or {}
             cx = (float(bb.get("minX", 0)) + float(bb.get("maxX", 0))) / 2
             cy = (float(bb.get("minY", 0)) + float(bb.get("maxY", 0))) / 2
-            moves.append({"ref": ref, "pid": c["pid"], "x": round(tx - (cx - float(c["x"])), 1), "y": round(ty - (cy - float(c["y"])), 1)})
-    js = (APPLY_JS
-          .replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
+            nx = round(tx - (cx - float(c["x"])), 1); ny = round(ty - (cy - float(c["y"])), 1)
+            moves.append({"ref": ref, "pid": c["pid"], "x": nx, "y": ny})
+            ref_block[ref] = b["name"]; new_anchor[ref] = (nx, ny)
+            ddx, ddy = nx - float(c["x"]), ny - float(c["y"])
+            new_bbox[ref] = (float(bb.get("minX", 0)) + ddx, float(bb.get("minY", 0)) + ddy, float(bb.get("maxX", 0)) + ddx, float(bb.get("maxY", 0)) + ddy)
+    pin_new = {}
+    for ref in refs:
+        c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
+        for p in (c.get("pins") or []):
+            pin_new[(ref, str(p["n"]))] = {"x": float(p["x"]) - ox + nx, "y": float(p["y"]) - oy + ny, "side": p.get("side")}
+    wires, wired_nets = [], []
+    for net in ir.nets:
+        if net.kind != "signal" or len(net.endpoints) != 2: continue
+        e1, e2 = net.endpoints[0], net.endpoints[1]
+        if not ref_block.get(e1.ref) or ref_block.get(e1.ref) != ref_block.get(e2.ref): continue
+        pa, pb = pin_new.get((e1.ref, e1.pin)), pin_new.get((e2.ref, e2.pin))
+        if not pa or not pb: continue
+        blk = next(b for b in plan["blocks"] if b["name"] == ref_block[e1.ref])
+        bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
+        obstacles = [new_bbox[r] for r in ref_block if ref_block[r] == ref_block[e1.ref] and r not in (e1.ref, e2.ref)]
+        pts = _route_two(pa, pb, obstacles, bounds)
+        if pts:
+            wires.append({"net": net.name, "pts": [[round(x, 1), round(y, 1)] for x, y in pts]})
+            wired_nets.append(net.name)
+    js = (APPLY_JS.replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
           .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))
-          .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False)))
+          .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False))
+          .replace("__WIRES__", json.dumps(wires, ensure_ascii=False)))
     applied = run_invoke(session, js, timeout_ms=600_000) or {}
     chk = run_invoke(session, CHECK_JS.replace("__REFS__", json.dumps(refs)), timeout_ms=180_000) or {}
     inside = (chk.get("minX", -1) >= 0 and chk.get("maxX", 9999) <= W and chk.get("minY", -1) >= 0 and chk.get("maxY", 9999) <= H)
     report = {"case": case.name, "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
               "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
-              "cleaned": applied.get("cleaned"), "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside,
+              "wiresPlanned": len(wires), "wiresCreated": applied.get("wires"), "wireFailed": applied.get("wireFailed"),
+              "wiredNets": wired_nets, "cleaned": applied.get("cleaned"),
+              "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside,
               "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "page": chk.get("page")}
     report["pass"] = bool(applied.get("moved") == len(moves) and not report["failed"] and inside and report["overlaps"] == 0 and report["unchecked"] == 0)
     (case / "out").mkdir(parents=True, exist_ok=True)
