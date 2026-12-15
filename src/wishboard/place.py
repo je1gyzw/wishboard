@@ -131,6 +131,14 @@ def _relocate_project(project: str, session: str) -> dict:
     want = repo / "design" / project
     if (want / f"{project}.eprj3").exists():
         return {"relocated": False, "projectDir": str(want)}
+    if want.exists():
+        # 目标目录存在但没有 eprj3（上一次失败留下的空壳）：先挪到旁边，避免 shutil.move 嵌成两层
+        import time as _t
+        stale = want.parent / (want.name + ".stale-" + str(int(_t.time())))
+        try:
+            want.rename(stale)
+        except OSError:
+            pass
     found = None
     try:
         for d in repo.parent.iterdir():
