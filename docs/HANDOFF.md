@@ -1,6 +1,6 @@
 # 项目二交接文档（HANDOFF）
 
-> 写给下一位接手者（人或 Agent）。读完这份就能继续干。最后更新：2026-12-14，HEAD = `cd3d190`，76 次提交。
+> 写给下一位接手者（人或 Agent）。读完这份就能继续干。最后更新：2026-12-15，HEAD = `4e750c8`（第 94 次提交）。
 
 ## 1. 这是什么
 
@@ -172,3 +172,12 @@ h743-fc 的 PCB 布线**已暂停**（列为下一阶段目标，见 `cases/h743
 相关 API：`sch_SourcePrimitiveComponent.update`（x/y/rotation/mirror）、`sch_Primitive.getPrimitivesBBox`、
 `SCH_PrimitiveText.delete`、`sch_SourcePrimitiveText.add`（无样式参数）、`sch_Document.getElementsInRegion`（NetLabel/Text）、
 `sch_Document.checkComponentOverlaps`。
+
+## 12. 2026-12-15：多页原理图与 h743-fc-sch 389/389（4e750c8）
+
+- 新增多页能力：`place` 读 `schematic.json` 的 `pages[]` 与 `modules[].page` 建页（`createSchematicPage` + 轮询等页名，拿不到抛 `PAGE_CREATE_NO_NAME`），**先按默认页名（P1/P2…）摆完器件，最后统一改名**；写 `cases/<case>/pages.json`（ref→页名）；`schematic.py` 按 `pages.json` 分页落标签；`schlayout.py` 多页循环（`__PAGE__`）。
+- `layout` 新增模块矩形框 + 中文标题（`sch_SourcePrimitiveRectangle.add`）、模块内 2 端点信号网直连（stub+L 型正交避让）、`TB_RESERVE=200`/`TB_X0=560` 标题栏保留带 + `titleBlockHits` 检查。
+- 验证工程 `hub-mp`（usb-hub-4l 的两页版，149/149）与 `h743-fc-sch`（飞控 4 页：89 器件 / 12 模块 / 389 端点）。
+- **间距坑（实测）**：A4 下某页器件多时 `gap` 会被自适应的列数压小（P3 曾压到 45）；gap 45 时对向两引脚只隔 26 mil 且同 y，`addNetLabel` 会互相抢引脚（h743-fc-sch 3 处：U11.5 / U5.21 / U5.3 名字不符）。“±25 摘旧标签再重贴”会误摘邻脚（380→382/389），已回退。**正确修法：调模块分页**——把「晶振与负载」从 P3 挪到 P2 后，四页 gap 全为 55（P1 17 件/2 列、P2 20 件/3 列、P3 20 件/2 列、P4 32 件/3 列），layout 全 pass（重叠 0、压标题栏 0），schematic **389/389**（350 补连、0 未连、0 名字不符、0 误连）。
+- **页名**：`modifySchematicPageName` 在 h743-fc-sch 上持续返回 false（中文名、短名、先 openDocument 都试过）→ 该工程页名暂为 P1..P4（hub-mp 时同一调用成功过）。
+- **`place` 落盘坑（实测）**：`createProject` 仍落在客户端共享的当前工作目录（`E:\画PCB\h743-fc-sch`）；`_relocate_project` 因 `design/h743-fc-sch` 空壳目录被客户端进程占用（当作 cwd）→ 改名/移动都失败 WinError 183。处理：`lceda-pro stop` 停客户端 → 用 mavis-trash 删空壳 → `Move-Item` 把新工程挪回 `design/h743-fc-sch` → `open --path` 得新会话（`place-report.json` 的 session 字段已改为新会话 c45b2b98…）。
