@@ -2,30 +2,28 @@
   "case": "h743-fc-sch",
   "pages": [
     {
-      "page": "主控与电源",
-      "refs": 25,
-      "gap": 35,
-      "cols": 3,
-      "blocks": 3,
-      "moved": 25,
+      "page": "P1",
+      "refs": 17,
+      "gap": 55,
+      "cols": 2,
+      "blocks": 2,
+      "moved": 17,
       "failed": [],
-      "rects": 3,
-      "texts": 3,
-      "wiresPlanned": 1,
-      "wiresCreated": 1,
+      "rects": 2,
+      "texts": 2,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
       "wireFailed": [],
-      "wiredNets": [
-        "LDO_EN"
-      ],
+      "wiredNets": [],
       "cleaned": {
         "labels": 0,
         "wires": 0,
-        "texts": 0,
-        "rects": 0
+        "texts": 2,
+        "rects": 2
       },
       "bbox": {
         "minX": 88,
-        "maxX": 1057.2,
+        "maxX": 1058.5,
         "minY": 192,
         "maxY": 703
       },
@@ -41,7 +39,48 @@
       "pass": true
     },
     {
-      "page": "传感器与接口",
+      "page": "P3",
+      "refs": 23,
+      "gap": 45,
+      "cols": 2,
+      "blocks": 4,
+      "moved": 23,
+      "failed": [],
+      "rects": 4,
+      "texts": 4,
+      "wiresPlanned": 3,
+      "wiresCreated": 3,
+      "wireFailed": [],
+      "wiredNets": [
+        "OSD_RST",
+        "BUZZER_BASE",
+        "BUZZER"
+      ],
+      "cleaned": {
+        "labels": 0,
+        "wires": 0,
+        "texts": 0,
+        "rects": 0
+      },
+      "bbox": {
+        "minX": 88,
+        "maxX": 995.5,
+        "minY": 89,
+        "maxY": 703
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    },
+    {
+      "page": "P2",
       "refs": 17,
       "gap": 55,
       "cols": 3,
@@ -78,47 +117,7 @@
       "pass": true
     },
     {
-      "page": "通信与交互",
-      "refs": 15,
-      "gap": 70,
-      "cols": 3,
-      "blocks": 3,
-      "moved": 15,
-      "failed": [],
-      "rects": 3,
-      "texts": 3,
-      "wiresPlanned": 2,
-      "wiresCreated": 2,
-      "wireFailed": [],
-      "wiredNets": [
-        "OSD_RST",
-        "BUZZER"
-      ],
-      "cleaned": {
-        "labels": 0,
-        "wires": 0,
-        "texts": 0,
-        "rects": 0
-      },
-      "bbox": {
-        "minX": 88,
-        "maxX": 1026.7,
-        "minY": 192.5,
-        "maxY": 703
-      },
-      "insideSheet": true,
-      "overlaps": 0,
-      "unchecked": 0,
-      "titleBlockHits": 0,
-      "pageInfo": {
-        "Size": "A4",
-        "W": 1170,
-        "H": 825
-      },
-      "pass": true
-    },
-    {
-      "page": "排母引出与外围",
+      "page": "P4",
       "refs": 32,
       "gap": 55,
       "cols": 3,

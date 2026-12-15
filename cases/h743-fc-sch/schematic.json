@@ -2,22 +2,22 @@
   "pages": [
     {
       "page": "P1",
-      "name": "主控与电源",
+      "name": "P1",
       "note": "MCU / BEC / LDO"
     },
     {
       "page": "P2",
-      "name": "传感器与接口",
+      "name": "P2",
       "note": "IMU / 气压计 / TF / USB"
     },
     {
       "page": "P3",
-      "name": "通信与交互",
+      "name": "P3",
       "note": "OSD / CAN / 晶振 / 蜂鸣器"
     },
     {
       "page": "P4",
-      "name": "排母引出与外围",
+      "name": "P4",
       "note": "排母 / 分压采样 / 去耦"
     }
   ],
@@ -56,7 +56,7 @@
     {
       "name": "LDO 3V3（主控 / IMU）",
       "note": "RT9013-33 ×2 分开供电",
-      "page": "P1",
+      "page": "P3",
       "refs": [
         "U11",
         "U12",
