@@ -18,8 +18,8 @@
       "cleaned": {
         "labels": 0,
         "wires": 0,
-        "texts": 2,
-        "rects": 2
+        "texts": 0,
+        "rects": 0
       },
       "bbox": {
         "minX": 88,
@@ -40,14 +40,14 @@
     },
     {
       "page": "P3",
-      "refs": 23,
-      "gap": 45,
+      "refs": 20,
+      "gap": 55,
       "cols": 2,
-      "blocks": 4,
-      "moved": 23,
+      "blocks": 3,
+      "moved": 20,
       "failed": [],
-      "rects": 4,
-      "texts": 4,
+      "rects": 3,
+      "texts": 3,
       "wiresPlanned": 3,
       "wiresCreated": 3,
       "wireFailed": [],
@@ -64,8 +64,8 @@
       },
       "bbox": {
         "minX": 88,
-        "maxX": 995.5,
-        "minY": 89,
+        "maxX": 1025.5,
+        "minY": 270,
         "maxY": 703
       },
       "insideSheet": true,
@@ -81,14 +81,14 @@
     },
     {
       "page": "P2",
-      "refs": 17,
+      "refs": 20,
       "gap": 55,
       "cols": 3,
-      "blocks": 3,
-      "moved": 17,
+      "blocks": 4,
+      "moved": 20,
       "failed": [],
-      "rects": 3,
-      "texts": 3,
+      "rects": 4,
+      "texts": 4,
       "wiresPlanned": 0,
       "wiresCreated": 0,
       "wireFailed": [],

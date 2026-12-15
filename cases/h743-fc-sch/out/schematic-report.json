@@ -1,33 +1,14 @@
 {
   "case": "h743-fc-sch",
   "verifyOnly": false,
-  "placed": 354,
-  "noConnect": 0,
+  "placed": 350,
+  "noConnect": 33,
   "placeFailed": [],
   "total": 389,
-  "matched": 386,
+  "matched": 389,
   "missing": [],
-  "wrong": [
-    {
-      "ref": "U11",
-      "pin": "5",
-      "want": "V33",
-      "got": "V5"
-    },
-    {
-      "ref": "U5",
-      "pin": "21",
-      "want": "V5",
-      "got": "CAN_TX"
-    },
-    {
-      "ref": "U5",
-      "pin": "3",
-      "want": "V5",
-      "got": "CAN_RX"
-    }
-  ],
+  "wrong": [],
   "badNoConnect": [],
   "extra": [],
-  "pass": false
+  "pass": true
 }
