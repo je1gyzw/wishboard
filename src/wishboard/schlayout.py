@@ -1354,6 +1354,25 @@ def _seg2_hit(p1, p2, q1, q2, eps=3.0):
     return x1 - eps <= p1[0] <= x2 + eps and y1 - eps <= q1[1] <= y2 + eps
 
 
+def _clean_crossing(p, q, a, b, eps=0.8):
+    """两条轴对齐线段是否为干净的十字交叉：交点在两段内部，不碰端点、不共线。"""
+    h1 = abs(p[1] - q[1]) < 0.01
+    h2 = abs(a[1] - b[1]) < 0.01
+    if h1 == h2:
+        return False
+    if not _seg2_hit(p, q, a, b, eps=eps):
+        return False
+    if h1:
+        ix, iy = a[0], p[1]
+        xlo, xhi = sorted((p[0], q[0]))
+        ylo, yhi = sorted((a[1], b[1]))
+    else:
+        ix, iy = p[0], a[1]
+        xlo, xhi = sorted((a[0], b[0]))
+        ylo, yhi = sorted((p[1], q[1]))
+    return xlo + eps < ix < xhi - eps and ylo + eps < iy < yhi - eps
+
+
 def _wire_conflict(p, q, w, net):
     """新线段 (p,q) 与已有导线线段 w 是否冲突。同网允许只在共同端点相触/共线首尾相接，不允许重叠或穿越。"""
     w1, w2 = w[0], w[1]
@@ -1781,6 +1800,8 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
                 return None
         for seg in wire_segs:
             if _seg2_hit(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                if len(seg) > 2 and seg[2] != net_name and _clean_crossing(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                    continue
                 return None
         for kk, ox, oy in pin_points.get(t["ref"], []):
             if kk == t["key"]:
@@ -1920,6 +1941,8 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
                 return False
         for seg in wire_segs:
             if _seg2_hit(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                if len(seg) > 2 and seg[2] != net_name and _clean_crossing(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                    continue
                 return False
         if prot_long is not None:
             pa, pb = prot_long

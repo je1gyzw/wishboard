@@ -175,8 +175,8 @@
       "cleaned": {
         "labels": 92,
         "wires": 118,
-        "texts": 5,
-        "rects": 3
+        "texts": 10,
+        "rects": 6
       },
       "bbox": {
         "minX": 96.5,
