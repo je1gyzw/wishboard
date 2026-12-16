@@ -28,8 +28,8 @@
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 90,
-        "wires": 102,
+        "labels": 86,
+        "wires": 98,
         "texts": 4,
         "rects": 2
       },
@@ -129,8 +129,8 @@
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 64,
-        "wires": 67,
+        "labels": 62,
+        "wires": 65,
         "texts": 6,
         "rects": 4
       },

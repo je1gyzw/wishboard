@@ -3042,6 +3042,396 @@
           "pin": "3"
         }
       ]
+    },
+    {
+      "name": "NC_U1_K10",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K10"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_K9",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K9"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_K8",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K8"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_K6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_K5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "K5"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_J10",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J10"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_J9",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J9"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_J6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "J6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_H9",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H9"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_H7",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H7"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_H6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_H4",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "H4"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_G9",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G9"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_G7",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G7"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_G6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_G5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G5"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_G4",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G4"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_G3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "G3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_F3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "F3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_E3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "E3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_D6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "D6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_C6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_C3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "C3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_B7",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B7"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_B6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_B5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B5"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_B3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_B1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "B1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_A8",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A8"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_A5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A5"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_A3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_A2",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A2"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_A1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "A1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_9",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "9"
+        }
+      ]
+    },
+    {
+      "name": "NC_U3_2",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "NC_U3_3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U4_5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U4",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "NC_J10_8",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "J10",
+          "pin": "8"
+        }
+      ]
     }
   ]
 }
