@@ -999,6 +999,39 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
                 return False
         return has_net
 
+    def _has_signal(ref):
+        part = parts[ref]
+        if not _is_passive(part):
+            return False
+        return any(kind_of.get(net_of.get((ref, p["n"]))) == "signal" for p in part["pins"])
+
+    def _stub_ends(center, focus=None):
+        by_net = {}
+        for rr, (XX, YY) in center.items():
+            if focus is not None and rr != focus:
+                continue
+            part = parts[rr]
+            for p in part["pins"]:
+                net = net_of.get((rr, p["n"]))
+                if not net or kind_of.get(net) != "signal":
+                    continue
+                d = DIRS.get(p.get("side")) or (0, 0)
+                by_net.setdefault(net, []).append((XX + p["dx"] + d[0] * TREE_STUB,
+                                                   YY + p["dy"] + d[1] * TREE_STUB))
+        return by_net
+
+    def _align_score(center, focus):
+        """焦点器件所在信号网里，引脚引出段端点对齐（同 x 或同 y）的对数。"""
+        own = _stub_ends(center, focus)
+        allp = _stub_ends(center)
+        score = 0
+        for net, mine in own.items():
+            for (xi, yi) in mine:
+                for j, (xj, yj) in enumerate(allp.get(net, [])):
+                    if abs(xi - xj) < 0.6 or abs(yi - yj) < 0.6:
+                        score += 1
+        return score
+
     movable = [r for r in cur if _power_only(r)]
 
     def make_state(c, skip=()):
@@ -1144,6 +1177,14 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
                     out.add((round(bx, 1), round(by, 1)))
                     out.add((round(bx, 1), Y0))
                     out.add((X0, round(by, 1)))
+                    # 让两个引脚朝外的引出段端点对齐（左右/上下朝向相反时相差 2*TREE_STUB）
+                    dp = DIRS.get(p.get("side")) or (0, 0)
+                    dq = DIRS.get(q.get("side")) or (0, 0)
+                    sx = QX + q["dx"] - p["dx"] + (dq[0] - dp[0]) * TREE_STUB
+                    sy = QY + q["dy"] - p["dy"] + (dq[1] - dp[1]) * TREE_STUB
+                    out.add((round(sx, 1), Y0))
+                    out.add((X0, round(sy, 1)))
+                    out.add((round(sx, 1), round(sy, 1)))
                     if _is_passive(qp):
                         for pitch in (45.0, 50.0, 55.0):
                             for sgn in (1.0, -1.0):
@@ -1175,6 +1216,67 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
             if best_pos != cur[ref]:
                 cur[ref] = best_pos
                 cur_cost = best_cost
+                changed = True
+        if not changed:
+            break
+
+    # 3) 信号两脚无源件：只在“引出段端点对齐”能增加时平移（减少走线拐弯），不靠缩短走线
+    sig_parts = [r for r in cur if _has_signal(r) and not _power_only(r)]
+    for _rnd in range(2):
+        changed = False
+        for ref in sig_parts:
+            base = make_state(cur, {ref})
+            cur_score = _align_score(cur, ref)
+            best = None
+            part = parts[ref]
+            X0, Y0 = cur[ref]
+            cands = set()
+            for p in part["pins"]:
+                net = net_of.get((ref, p["n"]))
+                if not net or kind_of.get(net) != "signal":
+                    continue
+                dp = DIRS.get(p.get("side")) or (0, 0)
+                for qref, (QX, QY) in cur.items():
+                    if qref == ref:
+                        continue
+                    for q in parts[qref]["pins"]:
+                        if net_of.get((qref, q["n"])) != net:
+                            continue
+                        dq = DIRS.get(q.get("side")) or (0, 0)
+                        sx = round(QX + q["dx"] - p["dx"] + (dq[0] - dp[0]) * TREE_STUB, 1)
+                        sy = round(QY + q["dy"] - p["dy"] + (dq[1] - dp[1]) * TREE_STUB, 1)
+                        cands.add((sx, round(Y0, 1)))
+                        cands.add((round(X0, 1), sy))
+            for (x, y) in cands:
+                if abs(x - X0) + abs(y - Y0) > 80.0 or (x == round(X0, 1) and y == round(Y0, 1)):
+                    continue
+                if not base.candidate_ok(ref, x, y):
+                    continue
+                # 与既有引脚保持至少 8mil 距离
+                bad = False
+                for p in part["pins"]:
+                    ax, ay = x + p["dx"], y + p["dy"]
+                    for (r2, _n2, x2, y2, _s2) in base.pins:
+                        if r2 != ref and abs(ax - x2) < 8.0 and abs(ay - y2) < 8.0:
+                            bad = True
+                            break
+                    if bad:
+                        break
+                if bad:
+                    continue
+                nc = dict(cur)
+                nc[ref] = (x, y)
+                if not env_ok(nc):
+                    continue
+                sc = _align_score(nc, ref)
+                if sc <= cur_score:
+                    continue
+                c = _proxy_wire_cost(nc, parts, net_of, kind_of)
+                key = (-sc, c, abs(x - X0) + abs(y - Y0))
+                if best is None or key < best[0]:
+                    best = (key, (x, y))
+            if best is not None:
+                cur[ref] = best[1]
                 changed = True
         if not changed:
             break
@@ -1417,11 +1519,12 @@ def _expand_rect(b):
 
 
 def _autobox_of(p0, p1, tw):
-    """预测 EDA 在导线首段中点放的自动网标包围盒（水平段向右排，竖直段在左侧竖排）。"""
+    """预测 EDA 在导线首段中点放的自动网标包围盒（水平段向右排，竖直段在左侧竖排）。
+    实测 EDA 实际文字盒比估算宽约 0.6~0.9，这里加 1.0 余量避免导线贴字。"""
     mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
     if abs(p0[1] - p1[1]) < 0.01:
-        return (mx, my, mx + tw, my + _LABEL_H)
-    return (mx - _LABEL_H, my, mx, my + tw)
+        return (mx, my, mx + tw + 1.0, my + _LABEL_H)
+    return (mx - _LABEL_H, my, mx, my + tw + 1.0)
 
 
 def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None, net=None):
@@ -1634,8 +1737,47 @@ try { for (const id of (await eda.sch_PrimitiveRectangle.getAllPrimitiveId() || 
 for (const m of __MOVES__) { const r = await eda.sch_SourcePrimitiveComponent.update({ ...identity, primitiveId: m.pid, x: m.x, y: m.y }); if (r.ok) out.moved++; else out.failed.push({ ref: m.ref, err: r.error && r.error.code }); }
 for (const b of __BOXES__) { try { const rr = await eda.sch_SourcePrimitiveRectangle.add({ ...identity, x: b.left, y: b.bottom, width: b.w, height: b.h }); if (rr && rr.ok) out.rects++; } catch (e) {} }
 for (const t of __TEXTS__) { try { const r = await eda.sch_SourcePrimitiveText.add({ ...identity, text: t.text, x: t.x, y: t.y }); if (r.ok) out.texts++; } catch (e) {} }
-for (const w of __WIRES__) { try { const r = await eda.sch_SourcePrimitiveWire.add({ ...identity, line: w.line, net: w.net }); if (r.ok) out.wires++; else out.wireFailed.push({ net: w.net, err: r.error && r.error.code }); } catch (e) { out.wireFailed.push({ net: w.net, err: String((e && e.message) || e).slice(0, 60) }); } }
-try { await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 20000 }); } catch (e) {}
+return out;
+"""
+
+WIRE_JS = """
+var info = null;
+for (var wi = 0; wi < 25; wi++) { info = await eda.dmt_Project.getCurrentProjectInfo(); if (info && info.uuid) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("w" + Math.random(), 1000, r); }); }
+var schs = [], pages = [];
+for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematicsInfo() || []; pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (schs.length && pages.length) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("s" + Math.random(), 1000, r); }); }
+const pageObj = (pages.find(function (p) { return p.name === __PAGE__; }) || pages[0]);
+await eda.dmt_EditorControl.openDocument(pageObj.uuid);
+await eda.dmt_EditorControl.waitForDocumentReady(pageObj.uuid, 30000);
+const out = { created: 0, failed: [] };
+for (const e of __EDGES__) {
+  try {
+    const obj = await eda.sch_PrimitiveWire.create([e[0], e[1], e[2], e[3]]);
+    if (obj) out.created++; else out.failed.push({ gid: e[4], err: "CREATE_NULL" });
+  } catch (err) {
+    out.failed.push({ gid: e[4], err: String((err && err.message) || err).slice(0, 80) });
+  }
+}
+return out;
+"""
+
+LABEL_JS = """
+var info = null;
+for (var wi = 0; wi < 25; wi++) { info = await eda.dmt_Project.getCurrentProjectInfo(); if (info && info.uuid) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("w" + Math.random(), 1000, r); }); }
+var schs = [], pages = [];
+for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematicsInfo() || []; pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (schs.length && pages.length) break; await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("s" + Math.random(), 1000, r); }); }
+const pageObj = (pages.find(function (p) { return p.name === __PAGE__; }) || pages[0]);
+const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pageObj.name };
+await eda.dmt_EditorControl.openDocument(pageObj.uuid);
+await eda.dmt_EditorControl.waitForDocumentReady(pageObj.uuid, 30000);
+const out = { ok: 0, failed: [] };
+for (const l of __LABELS__) {
+  try {
+    const lr = await eda.sch_SourcePrimitiveAttribute.addNetLabel({ ...identity, net: l.net, x: l.x, y: l.y, rotation: l.rot });
+    if (lr && lr.ok) out.ok++; else out.failed.push({ tid: l.tid, err: (lr && lr.error && lr.error.code) || "LABEL_FAIL" });
+  } catch (err) {
+    out.failed.push({ tid: l.tid, err: String((err && err.message) || err).slice(0, 80) });
+  }
+}
 return out;
 """
 
@@ -1698,7 +1840,7 @@ TREE_STUB = 8.0
 TREE_CLUSTER_DIST = 130.0
 ROUTE_COMP_CLEAR = 1.5
 ROUTE_ATTR_CLEAR = 0.8
-ROUTE_LABEL_CLEAR = 0.5
+ROUTE_LABEL_CLEAR = 1.5
 ROUTE_WIRE_CLEAR = 0.8
 TREE_BEND_COST = 6.0
 
@@ -1768,6 +1910,14 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
 
     lo_x, lo_y, hi_x, hi_y = bounds
     tw = _text_w(net_name)
+    # 只保留与本模块相交的已有导线，避免整页其它模块的导线端点把 Hanan 网格撑大
+    l_ws = []
+    for seg in wire_segs:
+        sx0, sx1 = sorted((seg[0][0], seg[1][0]))
+        sy0, sy1 = sorted((seg[0][1], seg[1][1]))
+        if sx1 < lo_x - 1.0 or sx0 > hi_x + 1.0 or sy1 < lo_y - 1.0 or sy0 > hi_y + 1.0:
+            continue
+        l_ws.append(seg)
 
     def p2(x, y):
         return (round(float(x), 2), round(float(y), 2))
@@ -1776,6 +1926,7 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
     infos = []
     prot_long = None
     prot_s = None
+    cur_stub = None
     for t in terms:
         d = DIRS.get(t["side"])
         if not d:
@@ -1798,7 +1949,7 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         for box in other_rects:
             if _seg_hits_bbox(p, s, box, 0.0):
                 return None
-        for seg in wire_segs:
+        for seg in l_ws:
             if _seg2_hit(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
                 if len(seg) > 2 and seg[2] != net_name and _clean_crossing(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
                     continue
@@ -1825,7 +1976,7 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         for v in (r[1], r[3]):
             if lo_y - 0.01 <= v <= hi_y + 0.01:
                 ys.add(round(v, 2))
-    for seg in wire_segs:
+    for seg in l_ws:
         for pt in (seg[0], seg[1]):
             if lo_x - 0.01 <= pt[0] <= hi_x + 0.01:
                 xs.add(round(pt[0], 2))
@@ -1858,6 +2009,43 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
             return i
         i = min(range(len(vals)), key=lambda k: abs(vals[k] - v))
         return i if abs(vals[i] - v) <= 0.06 else None
+
+    # 网格点上若压着别的网络导线（且在其内部），只能沿垂直于该导线的方向直穿过去
+    wire_nodes = {}
+    for seg in l_ws:
+        if len(seg) > 2 and seg[2] == net_name:
+            continue
+        a, b = seg[0], seg[1]
+        if abs(a[0] - b[0]) < 0.01:
+            ix = idx_of(xs, a[0])
+            if ix is None:
+                continue
+            ylo, yhi = sorted((a[1], b[1]))
+            for iy, yv in enumerate(ys):
+                if ylo + ROUTE_WIRE_CLEAR < yv < yhi - ROUTE_WIRE_CLEAR:
+                    wire_nodes.setdefault((ix, iy), set()).add(1)
+        elif abs(a[1] - b[1]) < 0.01:
+            iy = idx_of(ys, a[1])
+            if iy is None:
+                continue
+            xlo, xhi = sorted((a[0], b[0]))
+            for ix, xv in enumerate(xs):
+                if xlo + ROUTE_WIRE_CLEAR < xv < xhi - ROUTE_WIRE_CLEAR:
+                    wire_nodes.setdefault((ix, iy), set()).add(2)
+
+    def _touch_wire_interior(pt, seg):
+        a, b = seg[0], seg[1]
+        if abs(a[0] - b[0]) < 0.01:
+            if abs(pt[0] - a[0]) > 0.05:
+                return False
+            lo, hi = sorted((a[1], b[1]))
+            return lo + ROUTE_WIRE_CLEAR < pt[1] < hi - ROUTE_WIRE_CLEAR
+        if abs(a[1] - b[1]) < 0.01:
+            if abs(pt[1] - a[1]) > 0.05:
+                return False
+            lo, hi = sorted((a[0], b[0]))
+            return lo + ROUTE_WIRE_CLEAR < pt[0] < hi - ROUTE_WIRE_CLEAR
+        return False
 
     adj = {}
     edges = set()
@@ -1937,13 +2125,33 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
                 and lo_y - 0.01 <= min(p[1], q[1]) and max(p[1], q[1]) <= hi_y + 0.01):
             return False
         for r in obstacles:
-            if _seg_hits_bbox(p, q, r, 0.0):
+            if _seg_hits_bbox(p, q, r, -0.03):
                 return False
-        for seg in wire_segs:
-            if _seg2_hit(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
-                if len(seg) > 2 and seg[2] != net_name and _clean_crossing(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+        if cur_stub is not None:
+            sp, ss = cur_stub
+            if (abs(sp[1] - ss[1]) < 0.01 and abs(p[1] - q[1]) < 0.01 and abs(p[1] - sp[1]) < 0.5):
+                a = sorted((p[0], q[0])); b = sorted((sp[0], ss[0]))
+                if min(a[1], b[1]) - max(a[0], b[0]) > 0.05:
+                    return False
+            if (abs(sp[0] - ss[0]) < 0.01 and abs(p[0] - q[0]) < 0.01 and abs(p[0] - sp[0]) < 0.5):
+                a = sorted((p[1], q[1])); b = sorted((sp[1], ss[1]))
+                if min(a[1], b[1]) - max(a[0], b[0]) > 0.05:
+                    return False
+        for seg in l_ws:
+            h1 = abs(p[1] - q[1]) < 0.01
+            h2 = abs(seg[0][1] - seg[1][1]) < 0.01
+            if h1 == h2:
+                if _seg2_hit(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                    return False
+                continue
+            if not _seg2_hit(p, q, seg[0], seg[1], eps=0.05):
+                continue
+            if len(seg) > 2 and seg[2] != net_name:
+                if _clean_crossing(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
                     continue
-                return False
+                if _touch_wire_interior(p, seg) or _touch_wire_interior(q, seg):
+                    continue
+            return False
         if prot_long is not None:
             pa, pb = prot_long
             if _seg2_hit(p, q, pa, pb, eps=ROUTE_WIRE_CLEAR):
@@ -1969,7 +2177,7 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         si = (idx_of(xs, start[0]), idx_of(ys, start[1]))
         if si[0] is None or si[1] is None:
             return None
-        if si in goals:
+        if si in goals and si not in wire_nodes:
             return [start]
         dist = {}
         prev = {}
@@ -1984,13 +2192,23 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
             if d > dist.get(st, INF) + 1e-9:
                 continue
             ix, iy, dr = st
-            if (ix, iy) in goals:
+            if (ix, iy) in goals and (ix, iy) not in wire_nodes:
                 goal = st
                 break
             p = (xs[ix], ys[iy])
-            for dix, diy, ndir in ((1, 0, 1), (-1, 0, 1), (0, 1, 2), (0, -1, 2)):
+            if (ix, iy) in wire_nodes:
+                allow = wire_nodes[(ix, iy)]
+                pst = prev.get(st)
+                if len(allow) != 1 or pst is None or dr not in allow:
+                    continue
+                moves = ((ix - pst[0], iy - pst[1], dr),)
+            else:
+                moves = ((1, 0, 1), (-1, 0, 1), (0, 1, 2), (0, -1, 2))
+            for dix, diy, ndir in moves:
                 jx, jy = ix + dix, iy + diy
                 if not (0 <= jx < nx and 0 <= jy < ny):
+                    continue
+                if (jx, jy) in wire_nodes and ndir not in wire_nodes[(jx, jy)]:
                     continue
                 q = (xs[jx], ys[jy])
                 if not seg_free(p, q):
@@ -2033,6 +2251,7 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
 
         remaining.sort(key=nearest_dist)
         inf = remaining.pop(0)
+        cur_stub = (inf["p"], inf["s"])
         path = route_to_tree(inf["s"], tg)
         if path is None:
             return None
@@ -2062,43 +2281,65 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
                     add_edge(a, b)
                     changed = True
                     break
+    # 合同长度 < 0.3 的超短边（EDA 坐标容差 0.25，太短的段 create 会失败）
+    for _tiny_round in range(200):
+        found = None
+        for a, b in list(edges):
+            if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 0.3:
+                found = (a, b)
+                break
+        if found is None:
+            break
+        a, b = found
+
+        def _chain_at(start, axis, val):
+            seen = {start}
+            stack = [start]
+            while stack:
+                v = stack.pop()
+                for nb in adj.get(v, ()):
+                    same_axis = (abs(nb[0] - val) < 0.01 if axis == "x" else abs(nb[1] - val) < 0.01)
+                    if same_axis and nb not in seen:
+                        seen.add(nb)
+                        stack.append(nb)
+            return seen
+
+        horiz = abs(a[1] - b[1]) < 0.01
+        axis = "x" if horiz else "y"
+        if horiz:
+            va, vb = a[0], b[0]
+        else:
+            va, vb = a[1], b[1]
+        ta = any(v in term_nodes for v in _chain_at(a, axis, va))
+        tb = any(v in term_nodes for v in _chain_at(b, axis, vb))
+        if ta and not tb:
+            target_val, move_val, move_start = va, vb, b
+        elif tb and not ta:
+            target_val, move_val, move_start = vb, va, a
+        elif not ta and not tb:
+            target_val, move_val, move_start = va, vb, b
+        else:
+            break
+        chain = _chain_at(move_start, axis, move_val)
+        mapping = {v: ((target_val, v[1]) if axis == "x" else (v[0], target_val)) for v in chain}
+        new_edges = set()
+        for (p0, q0) in list(edges):
+            p1 = mapping.get(p0, p0)
+            q1 = mapping.get(q0, q0)
+            if abs(p1[0] - q1[0]) < 0.01 and abs(p1[1] - q1[1]) < 0.01:
+                continue
+            new_edges.add(edge_key(p1, q1))
+        edges.clear()
+        adj.clear()
+        for (p0, q0) in sorted(new_edges):
+            add_edge(p0, q0)
+
     if not edges:
         return None
 
-    directed = []
-    for a, b in sorted(edges):
-        directed.append((a, b))
-        directed.append((b, a))
-
-    def build_walk(u, v):
-        steps = [u, v]
-        used = {edge_key(u, v)}
-        last_new = 1
-
-        def dfs(x):
-            nonlocal last_new
-            for y in sorted(adj.get(x, ())):
-                ek = edge_key(x, y)
-                if ek in used:
-                    continue
-                used.add(ek)
-                steps.append(y)
-                last_new = len(steps) - 1
-                dfs(y)
-                steps.append(x)
-
-        dfs(v)
-        if edge_key(u, v) in edges:
-            steps.append(u)
-        dfs(u)
-        return steps[:last_new + 1]
-
     best = None
-    for (u, v) in directed:
-        walk = build_walk(u, v)
-        if len(walk) < 2:
-            continue
-        lb = _autobox_of(walk[0], walk[1], tw)
+    for (a, b) in sorted(edges):
+        lb = _autobox_of(a, b, tw)
         if not (bounds[0] - 0.5 <= lb[0] and lb[2] <= bounds[2] + 0.5
                 and bounds[1] - 0.5 <= lb[1] and lb[3] <= bounds[3] + 0.5):
             continue
@@ -2109,38 +2350,39 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
                 break
         if not ok:
             continue
-        for seg in wire_segs:
+        for seg in l_ws:
             if _seg_hits_bbox(seg[0], seg[1], lb, 0.5):
                 ok = False
                 break
         if not ok:
             continue
-        # 本树除首段外的其他线段也不能穿过自动网标文字框
-        first_key = edge_key(p2(walk[0][0], walk[0][1]), p2(walk[1][0], walk[1][1]))
-        for a, b in edges:
-            if edge_key(a, b) == first_key:
+        host_key = edge_key(a, b)
+        for (ea, eb) in edges:
+            if edge_key(ea, eb) == host_key:
                 continue
-            if _seg_hits_bbox(a, b, lb, 0.0):
+            if _seg_hits_bbox(ea, eb, lb, 0.0):
                 ok = False
                 break
         if not ok:
             continue
-        score = (0 if abs(walk[0][1] - walk[1][1]) < 0.01 else 1,
-                 round(abs(walk[0][0] - walk[1][0]) + abs(walk[0][1] - walk[1][1]), 2),
-                 u, v)
+        horiz = abs(a[1] - b[1]) < 0.01
+        ln = round(abs(a[0] - b[0]) + abs(a[1] - b[1]), 2)
+        mx, my = round((a[0] + b[0]) / 2.0, 2), round((a[1] + b[1]) / 2.0, 2)
+        score = (0 if horiz else 1, -ln, a, b)
         if best is None or score < best[0]:
-            best = (score, walk, lb)
+            best = (score, {"x": mx, "y": my, "rot": 0 if horiz else 90}, lb)
     if best is None:
-        return None
-    return {"pts": [[p[0], p[1]] for p in best[1]], "label": best[2],
-            "edges": [(a, b) for (a, b) in sorted(edges)]}
-
+        # 走线本身已连通，只是找不到放网标的空位；交给调用方尝试加长引出段
+        return {"edges": [(a, b) for (a, b) in sorted(edges)], "label_anchor": None, "label": None}
+    return {"edges": [(a, b) for (a, b) in sorted(edges)], "label_anchor": best[1], "label": best[2]}
 
 def _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points):
     """先按普通短引出线走；若自动网标无空位，再让某一引脚用刚好够长的水平/竖直引出段托住网标。"""
     res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points)
-    if res is not None:
+    if res is not None and res.get("label_anchor") is not None:
         return res
+    if res is None:
+        return None
     order = {"right": 0, "top": 1, "left": 2, "bottom": 3}
     cand = sorted(terms, key=lambda t: order.get(t.get("side"), 9))
     tw = _text_w(net_name)
@@ -2148,7 +2390,7 @@ def _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin
         for extra in (3.4, 5.0, 8.0, 12.0, 20.0):
             res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name,
                                    pin_points, long_key=t["key"], long_len=2.0 * tw + extra)
-            if res is not None:
+            if res is not None and res.get("label_anchor") is not None:
                 return res
     return None
 
@@ -2233,8 +2475,7 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
                     tasks.append((0 if all_in else 1, len(eps), net.name, eps, net.kind))
             else:
                 eps = list(dict.fromkeys((ep.ref, str(ep.pin)) for ep in net.endpoints
-                                         if ep.ref in refset and (ep.ref, str(ep.pin)) in pin_new
-                                         and ref_pin_count.get(ep.ref, 0) == 2))
+                                         if ep.ref in refset and (ep.ref, str(ep.pin)) in pin_new))
                 if len(eps) >= 2:
                     tasks.append((2, len(eps), net.name, eps, net.kind))
         tasks.sort(key=lambda t: (t[0], t[1], t[2]))
@@ -2271,7 +2512,7 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
             res = _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, netname, pin_points)
             if res is None:
                 return False
-            wires.append({"net": netname, "pts": res["pts"]})
+            wires.append({"net": netname, "edges": res["edges"], "label": res["label_anchor"]})
             for a, b in res["edges"]:
                 wire_segs.append((a, b, netname))
             auto_labels.append(res["label"])
@@ -2299,12 +2540,8 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
             keys_all = [k for k in eps if k in keep_labels]
             if len(keys_all) < 2:
                 continue
-            if kind == "signal":
-                clusters = [keys_all]
-            else:
-                clusters = _cluster_pin_keys(keys_all, pin_new, TREE_CLUSTER_DIST)
-            for cl in clusters:
-                attempt(cl, netname)
+            # 所有网络都先尝试整组连通；失败时 attempt 内部按最远对拆分再试
+            attempt(keys_all, netname)
             task_nets.add(netname)
 
     failed = [n for n in sorted(task_nets) if n not in wired_nets]
@@ -2508,14 +2745,92 @@ def run(case_dir: str | Path, session: str) -> dict:
                     guards.append(((min(b1[0], b2[0]), y1, max(b1[2], b2[2]), y2), ref, p1, p2))
         wires, wired_nets, wired_pins, wire_segs, auto_labels, wire_failed = plan_wires(
             ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=attr_boxes)
-        # 每条导线是一组折线（首段中点由 EDA 自动放网标）；原样传点数组
-        wire_specs = [{"net": w["net"], "line": w["pts"]} for w in wires]
         js = (APPLY_JS.replace("__PAGE__", json.dumps(pg))
               .replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
               .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))
-              .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False))
-              .replace("__WIRES__", json.dumps(wire_specs, ensure_ascii=False)))
-        applied = run_invoke(session, js, timeout_ms=600_000) or {}
+              .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False)))
+        applied = run_invoke(session, js, timeout_ms=300_000) or {}
+        # 导线分小批 invoke 创建（sch_PrimitiveWire.create 会把同组相邻段并入同一 WIRE 组；
+        # 每批 24 条，失败边下一批重试，避免单次调用过长导致的瞬时失败）
+        import time as _time
+        edge_items = []
+        gid = 0
+        for wi, w in enumerate(wires):
+            for a, b in w["edges"]:
+                edge_items.append([a[0], a[1], b[0], b[1], gid, wi])
+                gid += 1
+        edge_err = {}
+        pending = edge_items
+        for _round in range(8):
+            if not pending:
+                break
+            next_pending = []
+            for k in range(0, len(pending), 24):
+                chunk = pending[k:k + 24]
+                payload = [[e[0], e[1], e[2], e[3], e[4]] for e in chunk]
+                try:
+                    res = run_invoke(session, WIRE_JS.replace("__PAGE__", json.dumps(pg))
+                                     .replace("__EDGES__", json.dumps(payload)), timeout_ms=120_000) or {}
+                    bad = {int(x["gid"]): x.get("err", "") for x in (res.get("failed") or []) if "gid" in x}
+                    for e in chunk:
+                        if e[4] in bad:
+                            edge_err[e[4]] = bad[e[4]]
+                            next_pending.append(e)
+                        else:
+                            edge_err.pop(e[4], None)
+                except Exception as exc:
+                    for e in chunk:
+                        edge_err[e[4]] = str(exc)[:80]
+                        next_pending.append(e)
+                _time.sleep(0.08)
+            pending = next_pending
+        for e in pending:
+            edge_err.setdefault(e[4], "RETRY_EXHAUSTED")
+        gid_tree = {e[4]: e[5] for e in edge_items}
+        tree_edge_ok = [True] * len(wires)
+        for g in edge_err:
+            tree_edge_ok[gid_tree[g]] = False
+        label_items = []
+        for wi, w in enumerate(wires):
+            if tree_edge_ok[wi]:
+                lb = w["label"]
+                label_items.append({"tid": wi, "net": w["net"], "x": lb["x"], "y": lb["y"], "rot": lb["rot"]})
+        label_ok = [False] * len(wires)
+        label_err = {}
+        pending_l = label_items
+        for _round in range(4):
+            if not pending_l:
+                break
+            next_pending_l = []
+            for k in range(0, len(pending_l), 24):
+                chunk = pending_l[k:k + 24]
+                try:
+                    res = run_invoke(session, LABEL_JS.replace("__PAGE__", json.dumps(pg))
+                                     .replace("__LABELS__", json.dumps(chunk)), timeout_ms=120_000) or {}
+                    bad = {int(x["tid"]): x.get("err", "") for x in (res.get("failed") or []) if "tid" in x}
+                    for l in chunk:
+                        if l["tid"] in bad:
+                            label_err[l["tid"]] = bad[l["tid"]]
+                            next_pending_l.append(l)
+                        else:
+                            label_err.pop(l["tid"], None)
+                            label_ok[l["tid"]] = True
+                except Exception as exc:
+                    for l in chunk:
+                        label_err[l["tid"]] = str(exc)[:80]
+                        next_pending_l.append(l)
+                _time.sleep(0.08)
+            pending_l = next_pending_l
+        applied["wires"] = sum(1 for i in range(len(wires)) if tree_edge_ok[i] and label_ok[i])
+        wf = []
+        for wi, w in enumerate(wires):
+            if not tree_edge_ok[wi]:
+                for g in edge_items:
+                    if g[5] == wi and g[4] in edge_err:
+                        wf.append({"net": w["net"], "err": edge_err[g[4]]})
+            elif not label_ok[wi]:
+                wf.append({"net": w["net"], "err": label_err.get(wi, "LABEL_FAIL")})
+        applied["wireFailed"] = wf
         chk = run_invoke(session, CHECK_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)).replace("__TB_LINE__", str(MARGIN + TB_RESERVE)).replace("__TB_X0__", str(TB_X0)), timeout_ms=180_000) or {}
         inside = (chk.get("minX", -1) >= MARGIN - 10 and chk.get("maxX", 9999) <= W - MARGIN + 10 and chk.get("minY", -1) >= MARGIN - 10 and chk.get("maxY", 9999) <= H - MARGIN + 10)
         page_rep = {

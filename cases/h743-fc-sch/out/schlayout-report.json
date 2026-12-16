@@ -15,21 +15,22 @@
       "wiresCreated": 12,
       "wireFailed": [],
       "wiredNets": [
+        "GND",
+        "V33",
         "BEC5_BOOT",
         "BEC9_BOOT",
         "BEC5_FB",
         "BEC5_SW",
         "BEC9_FB",
         "BEC9_SW",
-        "VBAT_RAW",
         "V5",
         "V9",
-        "GND"
+        "VBAT_RAW"
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 86,
-        "wires": 98,
+        "labels": 65,
+        "wires": 75,
         "texts": 4,
         "rects": 2
       },
@@ -60,26 +61,26 @@
       "failed": [],
       "rects": 3,
       "texts": 5,
-      "wiresPlanned": 13,
-      "wiresCreated": 13,
+      "wiresPlanned": 15,
+      "wiresCreated": 15,
       "wireFailed": [],
       "wiredNets": [
         "LDO_EN",
         "V33_IMU",
         "V33",
+        "V5",
         "GND",
         "OSD_RST",
         "CANH",
         "CANL",
-        "V5",
         "BUZZER",
         "BUZZER_BASE",
         "BUZZER_DRV"
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 53,
-        "wires": 59,
+        "labels": 29,
+        "wires": 35,
         "texts": 5,
         "rects": 3
       },
@@ -110,8 +111,8 @@
       "failed": [],
       "rects": 4,
       "texts": 6,
-      "wiresPlanned": 13,
-      "wiresCreated": 13,
+      "wiresPlanned": 17,
+      "wiresCreated": 17,
       "wireFailed": [],
       "wiredNets": [
         "I2C_SCL",
@@ -124,13 +125,14 @@
         "CC2",
         "USB_DM_IN",
         "USB_DP_IN",
+        "V5",
         "OSC_IN",
         "OSC_OUT"
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 62,
-        "wires": 65,
+        "labels": 25,
+        "wires": 27,
         "texts": 6,
         "rects": 4
       },
@@ -161,22 +163,24 @@
       "failed": [],
       "rects": 3,
       "texts": 5,
-      "wiresPlanned": 6,
-      "wiresCreated": 6,
+      "wiresPlanned": 10,
+      "wiresCreated": 10,
       "wireFailed": [],
       "wiredNets": [
+        "V33",
+        "V9",
+        "V5",
+        "GND",
         "SBUS_IN",
         "VBAT_ADC",
-        "GND",
-        "VBAT_RAW",
-        "V33"
+        "VBAT_RAW"
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 92,
-        "wires": 118,
-        "texts": 10,
-        "rects": 6
+        "labels": 68,
+        "wires": 94,
+        "texts": 5,
+        "rects": 3
       },
       "bbox": {
         "minX": 96.5,
