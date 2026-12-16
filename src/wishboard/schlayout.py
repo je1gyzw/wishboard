@@ -1385,153 +1385,591 @@ def _straight_pairs(pins_ok):
     return out
 
 
+TREE_STUB = 8.0
+TREE_CLUSTER_DIST = 130.0
+ROUTE_COMP_CLEAR = 1.5
+ROUTE_ATTR_CLEAR = 0.8
+ROUTE_LABEL_CLEAR = 0.5
+ROUTE_WIRE_CLEAR = 0.8
+TREE_BEND_COST = 6.0
+
+
+def _inflate_rect(b, m):
+    return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
+
+
+def _cluster_pin_keys(keys, pin_new, dist):
+    keys = list(keys)
+    parent = list(range(len(keys)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(i, j):
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[rj] = ri
+
+    for i in range(len(keys)):
+        pi = pin_new[keys[i]]
+        for j in range(i + 1, len(keys)):
+            pj = pin_new[keys[j]]
+            if abs(pi["x"] - pj["x"]) + abs(pi["y"] - pj["y"]) <= dist:
+                union(i, j)
+    groups = {}
+    for i, k in enumerate(keys):
+        groups.setdefault(find(i), []).append(k)
+    out = list(groups.values())
+    out.sort(key=lambda g: (-len(g), g[0]))
+    return out
+
+
+def _split_cluster(keys, pin_new):
+    if len(keys) <= 2:
+        return [keys]
+    best = None
+    for i in range(len(keys)):
+        pi = pin_new[keys[i]]
+        for j in range(i + 1, len(keys)):
+            pj = pin_new[keys[j]]
+            d = abs(pi["x"] - pj["x"]) + abs(pi["y"] - pj["y"])
+            if best is None or d > best[0]:
+                best = (d, keys[i], keys[j])
+    if best is None:
+        return [keys]
+    pa, pb = pin_new[best[1]], pin_new[best[2]]
+    g1, g2 = [], []
+    for k in keys:
+        p = pin_new[k]
+        da = abs(p["x"] - pa["x"]) + abs(p["y"] - pa["y"])
+        db = abs(p["x"] - pb["x"]) + abs(p["y"] - pb["y"])
+        (g1 if da <= db else g2).append(k)
+    if not g1 or not g2:
+        return [keys]
+    return [g1, g2]
+
+
+def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points, long_key=None):
+    """在模块内把同网引脚用一棵正交树连起来，返回单条折线（DFS 回走支路，EDA 一个导线组）。"""
+    import bisect
+    import heapq
+
+    lo_x, lo_y, hi_x, hi_y = bounds
+    tw = _text_w(net_name)
+
+    def p2(x, y):
+        return (round(float(x), 2), round(float(y), 2))
+
+    # 1) 每个引脚先沿朝外方向走一段引出线
+    infos = []
+    for t in terms:
+        d = DIRS.get(t["side"])
+        if not d:
+            return None
+        p = p2(t["x"], t["y"])
+        stub = TREE_STUB
+        if long_key is not None and t["key"] == long_key:
+            stub = max(TREE_STUB, 2.0 * tw + 10.0)
+        s = p2(t["x"] + d[0] * stub, t["y"] + d[1] * stub)
+        if not (lo_x - 0.01 <= s[0] <= hi_x + 0.01 and lo_y - 0.01 <= s[1] <= hi_y + 0.01):
+            return None
+        for ref, box in comp_rects.items():
+            if ref == t["ref"]:
+                continue
+            if _seg_hits_bbox(p, s, box, 0.0):
+                return None
+        for box in other_rects:
+            if _seg_hits_bbox(p, s, box, 0.0):
+                return None
+        for seg in wire_segs:
+            if _seg2_hit(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                return None
+        for kk, ox, oy in pin_points.get(t["ref"], []):
+            if kk == t["key"]:
+                continue
+            if _seg_hits_bbox(p, s, (ox - 2.0, oy - 2.0, ox + 2.0, oy + 2.0), 0.0):
+                return None
+        infos.append(dict(t, p=p, s=s))
+
+    obstacles = list(comp_rects.values()) + list(other_rects)
+
+    # 2) Hanan 网格坐标
+    xs = {round(lo_x, 2), round(hi_x, 2)}
+    ys = {round(lo_y, 2), round(hi_y, 2)}
+    for inf in infos:
+        xs.add(inf["s"][0])
+        ys.add(inf["s"][1])
+    for r in obstacles:
+        for v in (r[0], r[2]):
+            if lo_x - 0.01 <= v <= hi_x + 0.01:
+                xs.add(round(v, 2))
+        for v in (r[1], r[3]):
+            if lo_y - 0.01 <= v <= hi_y + 0.01:
+                ys.add(round(v, 2))
+    for seg in wire_segs:
+        for pt in (seg[0], seg[1]):
+            if lo_x - 0.01 <= pt[0] <= hi_x + 0.01:
+                xs.add(round(pt[0], 2))
+            if lo_y - 0.01 <= pt[1] <= hi_y + 0.01:
+                ys.add(round(pt[1], 2))
+
+    def norm(vals, extras):
+        vals = sorted(float(v) for v in vals)
+        out = []
+        for v in vals:
+            if not out or abs(v - out[-1]) > 0.06:
+                out.append(v)
+        for e in extras:
+            e = float(e)
+            idx = min(range(len(out)), key=lambda i: abs(out[i] - e))
+            if abs(out[idx] - e) <= 0.06:
+                out[idx] = e
+            else:
+                out.append(e)
+                out.sort()
+        return out
+
+    xs = norm(xs, [inf["s"][0] for inf in infos])
+    ys = norm(ys, [inf["s"][1] for inf in infos])
+    nx, ny = len(xs), len(ys)
+
+    def idx_of(vals, v):
+        i = bisect.bisect_left(vals, v - 1e-6)
+        if i < len(vals) and abs(vals[i] - v) <= 0.02:
+            return i
+        i = min(range(len(vals)), key=lambda k: abs(vals[k] - v))
+        return i if abs(vals[i] - v) <= 0.06 else None
+
+    adj = {}
+    edges = set()
+
+    def add_node(n):
+        if n not in adj:
+            adj[n] = set()
+
+    def edge_key(a, b):
+        return (a, b) if a <= b else (b, a)
+
+    def add_edge(a, b):
+        a = p2(a[0], a[1])
+        b = p2(b[0], b[1])
+        if a == b:
+            return
+        add_node(a)
+        add_node(b)
+        adj[a].add(b)
+        adj[b].add(a)
+        edges.add(edge_key(a, b))
+
+    def remove_edge(a, b):
+        a = p2(a[0], a[1])
+        b = p2(b[0], b[1])
+        if a in adj:
+            adj[a].discard(b)
+        if b in adj:
+            adj[b].discard(a)
+        edges.discard(edge_key(a, b))
+        if a in adj and not adj[a]:
+            adj.pop(a, None)
+        if b in adj and not adj[b]:
+            adj.pop(b, None)
+
+    def split_edge_at(T):
+        T = p2(T[0], T[1])
+        if T in adj:
+            return
+        for k in list(edges):
+            a, b = k
+            if abs(a[0] - b[0]) < 0.01 and abs(T[0] - a[0]) < 0.01 and min(a[1], b[1]) - 0.01 <= T[1] <= max(a[1], b[1]) + 0.01:
+                remove_edge(a, b)
+                add_edge(a, T)
+                add_edge(T, b)
+                return
+            if abs(a[1] - b[1]) < 0.01 and abs(T[1] - a[1]) < 0.01 and min(a[0], b[0]) - 0.01 <= T[0] <= max(a[0], b[0]) + 0.01:
+                remove_edge(a, b)
+                add_edge(a, T)
+                add_edge(T, b)
+                return
+
+    def tree_grid_points():
+        pts = set()
+        for a, b in edges:
+            ia = (idx_of(xs, a[0]), idx_of(ys, a[1]))
+            ib = (idx_of(xs, b[0]), idx_of(ys, b[1]))
+            if ia[0] is not None and ia[1] is not None:
+                pts.add(ia)
+            if ib[0] is not None and ib[1] is not None:
+                pts.add(ib)
+            if ia[0] is not None and ia[1] is not None and ib[0] is not None and ib[1] is not None:
+                if ia[0] == ib[0]:
+                    for jy in range(min(ia[1], ib[1]), max(ia[1], ib[1]) + 1):
+                        pts.add((ia[0], jy))
+                elif ia[1] == ib[1]:
+                    for jx in range(min(ia[0], ib[0]), max(ia[0], ib[0]) + 1):
+                        pts.add((jx, ia[1]))
+        return pts
+
+    def seg_free(p, q):
+        if abs(p[0] - q[0]) < 0.01 and abs(p[1] - q[1]) < 0.01:
+            return False
+        if not (lo_x - 0.01 <= min(p[0], q[0]) and max(p[0], q[0]) <= hi_x + 0.01
+                and lo_y - 0.01 <= min(p[1], q[1]) and max(p[1], q[1]) <= hi_y + 0.01):
+            return False
+        for r in obstacles:
+            if _seg_hits_bbox(p, q, r, 0.0):
+                return False
+        for seg in wire_segs:
+            if _seg2_hit(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                return False
+        return True
+
+    INF = 1e18
+
+    def route_to_tree(start, goals):
+        if not goals:
+            return None
+        si = (idx_of(xs, start[0]), idx_of(ys, start[1]))
+        if si[0] is None or si[1] is None:
+            return None
+        if si in goals:
+            return [start]
+        dist = {}
+        prev = {}
+        heap = []
+        st0 = (si[0], si[1], 0)
+        dist[st0] = 0.0
+        prev[st0] = None
+        heapq.heappush(heap, (0.0, st0))
+        goal = None
+        while heap:
+            d, st = heapq.heappop(heap)
+            if d > dist.get(st, INF) + 1e-9:
+                continue
+            ix, iy, dr = st
+            if (ix, iy) in goals:
+                goal = st
+                break
+            p = (xs[ix], ys[iy])
+            for dix, diy, ndir in ((1, 0, 1), (-1, 0, 1), (0, 1, 2), (0, -1, 2)):
+                jx, jy = ix + dix, iy + diy
+                if not (0 <= jx < nx and 0 <= jy < ny):
+                    continue
+                q = (xs[jx], ys[jy])
+                if not seg_free(p, q):
+                    continue
+                step = abs(q[0] - p[0]) + abs(q[1] - p[1])
+                nd = d + step + (0.0 if dr == ndir or dr == 0 else TREE_BEND_COST)
+                nst = (jx, jy, ndir)
+                if nd + 1e-9 < dist.get(nst, INF):
+                    dist[nst] = nd
+                    prev[nst] = st
+                    heapq.heappush(heap, (nd, nst))
+        if goal is None:
+            return None
+        chain = []
+        st = goal
+        while st is not None:
+            chain.append((xs[st[0]], ys[st[1]]))
+            st = prev[st]
+        chain.reverse()
+        out = [chain[0]]
+        for i in range(1, len(chain) - 1):
+            a, b, c = out[-1], chain[i], chain[i + 1]
+            if (abs(a[0] - b[0]) < 0.01 and abs(b[0] - c[0]) < 0.01) or (abs(a[1] - b[1]) < 0.01 and abs(b[1] - c[1]) < 0.01):
+                continue
+            out.append(b)
+        out.append(chain[-1])
+        return out
+
+    t0 = infos[0]
+    add_edge(t0["p"], t0["s"])
+    remaining = list(infos[1:])
+    while remaining:
+        tg = tree_grid_points()
+        if not tg:
+            return None
+
+        def nearest_dist(inf):
+            sx, sy = inf["s"]
+            return min(abs(xs[ix] - sx) + abs(ys[iy] - sy) for ix, iy in tg)
+
+        remaining.sort(key=nearest_dist)
+        inf = remaining.pop(0)
+        path = route_to_tree(inf["s"], tg)
+        if path is None:
+            return None
+        add_edge(inf["p"], inf["s"])
+        T = p2(path[-1][0], path[-1][1])
+        split_edge_at(T)
+        for a, b in zip(path, path[1:]):
+            add_edge(a, b)
+
+    term_nodes = {p2(inf["p"][0], inf["p"][1]) for inf in infos}
+    changed = True
+    while changed:
+        changed = False
+        for v in list(adj.keys()):
+            if v in term_nodes:
+                continue
+            ns = list(adj[v])
+            if len(ns) == 1:
+                remove_edge(v, ns[0])
+                changed = True
+                break
+            if len(ns) == 2:
+                a, b = ns
+                if (abs(a[0] - v[0]) < 0.01 and abs(v[0] - b[0]) < 0.01) or (abs(a[1] - v[1]) < 0.01 and abs(v[1] - b[1]) < 0.01):
+                    remove_edge(v, a)
+                    remove_edge(v, b)
+                    add_edge(a, b)
+                    changed = True
+                    break
+    if not edges:
+        return None
+
+    directed = []
+    for a, b in sorted(edges):
+        directed.append((a, b))
+        directed.append((b, a))
+
+    def build_walk(u, v):
+        steps = [u, v]
+        used = {edge_key(u, v)}
+        last_new = 1
+
+        def dfs(x):
+            nonlocal last_new
+            for y in sorted(adj.get(x, ())):
+                ek = edge_key(x, y)
+                if ek in used:
+                    continue
+                used.add(ek)
+                steps.append(y)
+                last_new = len(steps) - 1
+                dfs(y)
+                steps.append(x)
+
+        dfs(v)
+        if edge_key(u, v) in edges:
+            steps.append(u)
+        dfs(u)
+        return steps[:last_new + 1]
+
+    best = None
+    for (u, v) in directed:
+        walk = build_walk(u, v)
+        if len(walk) < 2:
+            continue
+        lb = _autobox_of(walk[0], walk[1], tw)
+        if not (bounds[0] - 0.5 <= lb[0] and lb[2] <= bounds[2] + 0.5
+                and bounds[1] - 0.5 <= lb[1] and lb[3] <= bounds[3] + 0.5):
+            continue
+        ok = True
+        for r in obstacles:
+            if _rects_overlap(lb, r, 0.0):
+                ok = False
+                break
+        if not ok:
+            continue
+        for seg in wire_segs:
+            if _seg_hits_bbox(seg[0], seg[1], lb, 0.5):
+                ok = False
+                break
+        if not ok:
+            continue
+        # 本树除首段外的其他线段也不能穿过自动网标文字框
+        first_key = edge_key(p2(walk[0][0], walk[0][1]), p2(walk[1][0], walk[1][1]))
+        for a, b in edges:
+            if edge_key(a, b) == first_key:
+                continue
+            if _seg_hits_bbox(a, b, lb, 0.0):
+                ok = False
+                break
+        if not ok:
+            continue
+        score = (0 if abs(walk[0][1] - walk[1][1]) < 0.01 else 1,
+                 round(abs(walk[0][0] - walk[1][0]) + abs(walk[0][1] - walk[1][1]), 2),
+                 u, v)
+        if best is None or score < best[0]:
+            best = (score, walk, lb)
+    if best is None:
+        return None
+    return {"pts": [[p[0], p[1]] for p in best[1]], "label": best[2],
+            "edges": [(a, b) for (a, b) in sorted(edges)]}
+
+
+def _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points):
+    """先按普通短引出线走；若自动网标无空位，再让某一引脚用足够长的水平/竖直引出段托住网标。"""
+    res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points)
+    if res is not None:
+        return res
+    order = {"right": 0, "top": 1, "left": 2, "bottom": 3}
+    cand = sorted(terms, key=lambda t: order.get(t.get("side"), 9))
+    for t in cand[:8]:
+        res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points, long_key=t["key"])
+        if res is not None:
+            return res
+    return None
+
+
+def _legend_texts(blocks):
+    """在图纸空白处放一段说明：同名网标相连（可跨页），不同名各自独立。"""
+    lines = [
+        "注：同名网标在电气上相连（可跨页）；不同名网标彼此独立。",
+        "同模块内同网的阻容/芯片已尽量用导线直接连成电路。",
+    ]
+    bw = 285.0
+    bh = 38.0
+    occ = [(b["x"], H - b["y"] - b["h"], b["x"] + b["w"], H - b["y"]) for b in blocks]
+    occ.append((TB_X0, MARGIN, W - MARGIN, MARGIN + TB_RESERVE))
+    pos = None
+    y = MARGIN + 4.0
+    while y + bh <= H - MARGIN + 0.1 and pos is None:
+        x = MARGIN + 4.0
+        while x + bw <= W - MARGIN + 0.1:
+            box = (x, y, x + bw, y + bh)
+            if not any(_rects_overlap(box, r, 6.0) for r in occ):
+                pos = (x, y)
+                break
+            x += 6.0
+        y += 4.0
+    if pos is None:
+        return []
+    x0, y0 = pos
+    return [{"text": lines[0], "x": round(x0 + 4, 1), "y": round(y0 + bh - 10, 1)},
+            {"text": lines[1], "x": round(x0 + 4, 1), "y": round(y0 + bh - 26, 1)}]
+
+
 def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=None):
-    """同模块 signal 网里，把“同一直线、朝向相对”的成对引脚用直线导线相连（多端网可连其中的成对引脚），
-    其余引脚继续用网标。返回 (wires, wired_nets, wired_pins, wire_segs, auto_labels, failed)。"""
+    """模块内同网引脚用正交树导线连通（支持多段/分支），每组只留一个自动网标；失败则保留网标。
+    返回 (wires, wired_nets, wired_pins, wire_segs, auto_labels, failed)。"""
     wires, wired_nets, wire_segs, auto_labels, failed = [], [], [], [], []
+    task_nets = set()
     wired_pins = set()
     keep_labels = dict(label_boxes)
     attr_boxes = attr_boxes or {}
 
-    for net in ir.nets:
-        if net.kind != "signal" or len(net.endpoints) < 2:
+    modules = {}
+    for ref, mod in boxes_ref.items():
+        modules.setdefault(mod, []).append(ref)
+    pins_by_ref = {}
+    for (ref, pin), pv in pin_new.items():
+        pins_by_ref.setdefault(ref, []).append((pin, pv))
+    ref_pin_count = {ref: len(pins_by_ref.get(ref, [])) for ref in boxes_ref}
+    keepout = {}
+    for ref in boxes_ref:
+        bb = new_bbox.get(ref)
+        if not bb:
             continue
-        eps = list(net.endpoints)
-        mod_name = boxes_ref.get(eps[0].ref)
-        if not mod_name or any(boxes_ref.get(e.ref) != mod_name for e in eps):
+        xs = [bb[0], bb[2]]
+        ys = [bb[1], bb[3]]
+        for _pin, pv in pins_by_ref.get(ref, []):
+            xs.append(pv["x"])
+            ys.append(pv["y"])
+        keepout[ref] = (min(xs), min(ys), max(xs), max(ys))
+
+    for blk in plan["blocks"]:
+        mod = blk["name"]
+        refs = modules.get(mod, [])
+        if not refs:
             continue
-        pins_ok = []
-        for e in eps:
-            pv = pin_new.get((e.ref, str(e.pin)))
-            if pv is None:
-                break
-            pins_ok.append((e, pv))
-        if len(pins_ok) != len(eps):
-            continue
-        blk = next(b for b in plan["blocks"] if b["name"] == mod_name)
-        bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
-        mod_refs = [r for r in boxes_ref if boxes_ref[r] == mod_name]
-        mod_pins = [(rr, pp, v) for (rr, pp), v in pin_new.items() if boxes_ref.get(rr) == mod_name]
-        mod_attrs = [ab for rr in mod_refs for ab in (attr_boxes.get(rr) or [])]
-        tw_n = _text_w(net.name)
-        used = set()
-        got_any = False
-        for i, j, _gap in _straight_pairs([p for _e, p in pins_ok]):
-            if i in used or j in used:
+        refset = set(refs)
+        bounds = (blk["x"] + 2.0, H - blk["y"] - blk["h"] + 2.0,
+                  blk["x"] + blk["w"] - 2.0, H - blk["y"] - TITLE_H + 2.0)
+        pin_points = {}
+        for ref in refs:
+            pin_points[ref] = [((ref, pin), pv["x"], pv["y"]) for pin, pv in pins_by_ref.get(ref, [])]
+
+        tasks = []
+        for net in ir.nets:
+            if net.kind == "noconnect":
                 continue
-            ea, pa = pins_ok[i]
-            eb, pb = pins_ok[j]
-            ka = (ea.ref, str(ea.pin))
-            kb = (eb.ref, str(eb.pin))
-            p, q = (pa["x"], pa["y"]), (pb["x"], pb["y"])
-            lb = _autobox_of(p, q, tw_n)
-            bad = False
-            # 导线本体不能压器件、网标、引脚、别的导线或标签间缝
-            if not (bounds[0] - 0.5 <= min(p[0], q[0]) and max(p[0], q[0]) <= bounds[2] + 0.5
-                    and bounds[1] - 0.5 <= min(p[1], q[1]) and max(p[1], q[1]) <= bounds[3] + 0.5):
-                bad = True
-            if not bad:
-                for rr in mod_refs:
-                    if _seg_hits_bbox(p, q, new_bbox[rr], margin=0.0):
-                        bad = True
-                        break
-            if not bad:
-                for key, lbox in keep_labels.items():
-                    if key == ka or key == kb:
-                        continue
-                    if boxes_ref.get(key[0]) != mod_name:
-                        continue
-                    if _seg_hits_bbox(p, q, lbox, margin=0.5):
-                        bad = True
-                        break
-            if not bad:
-                for ab in mod_attrs:
-                    if _seg_hits_bbox(p, q, ab, margin=0.2):
-                        bad = True
-                        break
-            if not bad:
-                for g in guards:
-                    if (g[1], g[2]) == ka or (g[1], g[2]) == kb or (g[1], g[3]) == ka or (g[1], g[3]) == kb:
-                        continue
-                    if _seg_hits_bbox(p, q, g[0], margin=0.3):
-                        bad = True
-                        break
-            if not bad:
-                for rr, pp, pv in mod_pins:
-                    if (rr, pp) == ka or (rr, pp) == kb:
-                        continue
-                    if (abs(p[1] - q[1]) < 0.01 and abs(pv["y"] - p[1]) < 0.6
-                            and min(p[0], q[0]) - 0.5 < pv["x"] < max(p[0], q[0]) + 0.5):
-                        bad = True
-                        break
-                    if (abs(p[0] - q[0]) < 0.01 and abs(pv["x"] - p[0]) < 0.6
-                            and min(p[1], q[1]) - 0.5 < pv["y"] < max(p[1], q[1]) + 0.5):
-                        bad = True
-                        break
-            if not bad:
-                for s1, s2, _sn in wire_segs:
-                    if _wire_conflict(p, q, (s1, s2, _sn), net.name):
-                        bad = True
-                        break
-            if not bad:
-                for ab in auto_labels:
-                    if _seg_hits_bbox(p, q, ab, margin=0.5):
-                        bad = True
-                        break
-            # 自动网标（末段中点）不能出框、压器件/网标/引脚/别的导线/别的自动网标
-            if not bad and not (bounds[0] - 0.5 <= lb[0] and lb[2] <= bounds[2] + 0.5
-                                and bounds[1] - 0.5 <= lb[1] and lb[3] <= bounds[3] + 0.5):
-                bad = True
-            if not bad:
-                for rr in mod_refs:
-                    if _rects_overlap(lb, new_bbox[rr], 0.5):
-                        bad = True
-                        break
-            if not bad:
-                for key, lbox in keep_labels.items():
-                    if key == ka or key == kb:
-                        continue
-                    if boxes_ref.get(key[0]) != mod_name:
-                        continue
-                    if _rects_overlap(lb, lbox, 0.5):
-                        bad = True
-                        break
-            if not bad:
-                for rr, pp, pv in mod_pins:
-                    if lb[0] < pv["x"] < lb[2] and lb[1] < pv["y"] < lb[3]:
-                        bad = True
-                        break
-            if not bad:
-                for ab in mod_attrs:
-                    if _rects_overlap(lb, ab, 0.5):
-                        bad = True
-                        break
-            if not bad:
-                for s1, s2, _sn in wire_segs:
-                    if _seg_hits_bbox(s1, s2, lb, margin=0.8):
-                        bad = True
-                        break
-            if not bad:
-                for ab in auto_labels:
-                    if _rects_overlap(lb, ab, 1.0):
-                        bad = True
-                        break
-            if bad:
+            if net.kind == "signal":
+                eps = list(dict.fromkeys((ep.ref, str(ep.pin)) for ep in net.endpoints
+                                         if ep.ref in refset and (ep.ref, str(ep.pin)) in pin_new))
+                if len(eps) >= 2:
+                    all_in = all(e.ref in refset for e in net.endpoints)
+                    tasks.append((0 if all_in else 1, len(eps), net.name, eps, net.kind))
+            else:
+                eps = list(dict.fromkeys((ep.ref, str(ep.pin)) for ep in net.endpoints
+                                         if ep.ref in refset and (ep.ref, str(ep.pin)) in pin_new
+                                         and ref_pin_count.get(ep.ref, 0) == 2))
+                if len(eps) >= 2:
+                    tasks.append((2, len(eps), net.name, eps, net.kind))
+        tasks.sort(key=lambda t: (t[0], t[1], t[2]))
+
+        def try_keys(keys, netname):
+            keys = [k for k in keys if k in keep_labels]
+            if len(keys) < 2:
+                return False
+            comp_rects = {ref: _inflate_rect(keepout[ref], ROUTE_COMP_CLEAR) for ref in refs if ref in keepout}
+            other_rects = []
+            for ref in refs:
+                for ab in (attr_boxes.get(ref) or []):
+                    other_rects.append(_inflate_rect(ab, ROUTE_ATTR_CLEAR))
+            for k, box in keep_labels.items():
+                if boxes_ref.get(k[0]) != mod or k in keys:
+                    continue
+                other_rects.append(_inflate_rect(box, ROUTE_LABEL_CLEAR))
+            for g in guards:
+                if g[1] not in refset:
+                    continue
+                k1, k2 = (g[1], g[2]), (g[1], g[3])
+                if k1 not in keep_labels or k2 not in keep_labels:
+                    continue
+                if k1 in keys or k2 in keys:
+                    continue
+                other_rects.append(_inflate_rect(g[0], 0.3))
+            for ab in auto_labels:
+                other_rects.append(_inflate_rect(ab, 0.5))
+            # 过滤离模块太远的障碍，避免网格点无谓变大
+            near = (bounds[0] - 40.0, bounds[1] - 40.0, bounds[2] + 40.0, bounds[3] + 40.0)
+            other_rects = [r for r in other_rects if _rects_overlap(r, near, 0.0)]
+            terms = [{"key": k, "ref": k[0], "pin": k[1],
+                      "x": pin_new[k]["x"], "y": pin_new[k]["y"], "side": pin_new[k]["side"]} for k in keys]
+            res = _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, netname, pin_points)
+            if res is None:
+                return False
+            wires.append({"net": netname, "pts": res["pts"]})
+            for a, b in res["edges"]:
+                wire_segs.append((a, b, netname))
+            auto_labels.append(res["label"])
+            if netname not in wired_nets:
+                wired_nets.append(netname)
+            for k in keys:
+                wired_pins.add(k)
+                keep_labels.pop(k, None)
+            return True
+
+        def attempt(keys, netname, depth=0):
+            if len(keys) < 2:
+                return False
+            if try_keys(keys, netname):
+                return True
+            if len(keys) > 2 and depth < 4:
+                parts = _split_cluster(keys, pin_new)
+                if len(parts) == 2 and parts[0] and parts[1] and len(parts[0]) < len(keys) and len(parts[1]) < len(keys):
+                    ok1 = attempt(parts[0], netname, depth + 1)
+                    ok2 = attempt(parts[1], netname, depth + 1)
+                    return ok1 or ok2
+            return False
+
+        for _prio, _npin, netname, eps, kind in tasks:
+            keys_all = [k for k in eps if k in keep_labels]
+            if len(keys_all) < 2:
                 continue
-            used.add(i)
-            used.add(j)
-            got_any = True
-            wires.append({"net": net.name, "pts": [[round(p[0], 1), round(p[1], 1)], [round(q[0], 1), round(q[1], 1)]]})
-            wire_segs.append((p, q, net.name))
-            auto_labels.append(lb)
-            wired_pins.add(ka)
-            wired_pins.add(kb)
-            keep_labels.pop(ka, None)
-            keep_labels.pop(kb, None)
-        if got_any:
-            wired_nets.append(net.name)
-        else:
-            failed.append(net.name)
+            if kind == "signal":
+                clusters = [keys_all]
+            else:
+                clusters = _cluster_pin_keys(keys_all, pin_new, TREE_CLUSTER_DIST)
+            for cl in clusters:
+                attempt(cl, netname)
+            task_nets.add(netname)
+
+    failed = [n for n in sorted(task_nets) if n not in wired_nets]
     return wires, wired_nets, wired_pins, wire_segs, auto_labels, failed
 
 def run(case_dir: str | Path, session: str) -> dict:
@@ -1664,6 +2102,7 @@ def run(case_dir: str | Path, session: str) -> dict:
                 boxes_ref[ref] = b["name"]; new_anchor[ref] = (nx, ny)
                 ddx, ddy = nx - float(c["x"]), ny - float(c["y"])
                 new_bbox[ref] = (float(bb.get("minX", 0)) + ddx, float(bb.get("minY", 0)) + ddy, float(bb.get("maxX", 0)) + ddx, float(bb.get("maxY", 0)) + ddy)
+        texts.extend(_legend_texts(plan["blocks"]))
         pin_new = {}
         for ref in pref:
             c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
@@ -1731,14 +2170,8 @@ def run(case_dir: str | Path, session: str) -> dict:
                     guards.append(((min(b1[0], b2[0]), y1, max(b1[2], b2[2]), y2), ref, p1, p2))
         wires, wired_nets, wired_pins, wire_segs, auto_labels, wire_failed = plan_wires(
             ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=attr_boxes)
-        # EDA 的导线 line 是 [p0,p1, p1,p2, ...] 的段对平铺格式（每相邻两点一段）
-        wire_specs = []
-        for w in wires:
-            pts = w["pts"]
-            ln = []
-            for k in range(len(pts) - 1):
-                ln.append(pts[k]); ln.append(pts[k + 1])
-            wire_specs.append({"net": w["net"], "line": ln})
+        # 每条导线是一组折线（首段中点由 EDA 自动放网标）；原样传点数组
+        wire_specs = [{"net": w["net"], "line": w["pts"]} for w in wires]
         js = (APPLY_JS.replace("__PAGE__", json.dumps(pg))
               .replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
               .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))

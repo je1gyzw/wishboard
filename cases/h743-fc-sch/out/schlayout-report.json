@@ -10,24 +10,27 @@
       "moved": 17,
       "failed": [],
       "rects": 2,
-      "texts": 2,
-      "wiresPlanned": 4,
-      "wiresCreated": 4,
+      "texts": 4,
+      "wiresPlanned": 12,
+      "wiresCreated": 12,
       "wireFailed": [],
       "wiredNets": [
-        "BEC5_SW",
-        "BEC5_FB",
-        "BEC9_SW",
-        "BEC9_FB"
-      ],
-      "wireNotWired": [
         "BEC5_BOOT",
-        "BEC9_BOOT"
+        "BEC9_BOOT",
+        "BEC5_FB",
+        "BEC5_SW",
+        "BEC9_FB",
+        "BEC9_SW",
+        "VBAT_RAW",
+        "V5",
+        "V9",
+        "GND"
       ],
+      "wireNotWired": [],
       "cleaned": {
-        "labels": 103,
-        "wires": 123,
-        "texts": 2,
+        "labels": 88,
+        "wires": 102,
+        "texts": 4,
         "rects": 2
       },
       "bbox": {
@@ -56,29 +59,34 @@
       "moved": 20,
       "failed": [],
       "rects": 3,
-      "texts": 3,
-      "wiresPlanned": 4,
-      "wiresCreated": 4,
+      "texts": 5,
+      "wiresPlanned": 13,
+      "wiresCreated": 13,
       "wireFailed": [],
       "wiredNets": [
+        "LDO_EN",
+        "V33_IMU",
+        "V33",
+        "GND",
         "OSD_RST",
+        "CANH",
+        "CANL",
+        "V5",
+        "BUZZER",
         "BUZZER_BASE",
-        "BUZZER_DRV",
-        "LDO_EN"
+        "BUZZER_DRV"
       ],
-      "wireNotWired": [
-        "BUZZER"
-      ],
+      "wireNotWired": [],
       "cleaned": {
-        "labels": 61,
-        "wires": 68,
-        "texts": 3,
+        "labels": 53,
+        "wires": 59,
+        "texts": 5,
         "rects": 3
       },
       "bbox": {
         "minX": 57,
-        "maxX": 933.6,
-        "minY": 190.10000000000002,
+        "maxX": 1043.6,
+        "minY": 190.1,
         "maxY": 726.5
       },
       "insideSheet": true,
@@ -95,34 +103,41 @@
     {
       "page": "传感器与接口",
       "refs": 20,
-      "gap": 34.0,
+      "gap": 42.0,
       "cols": 2,
       "blocks": 4,
       "moved": 20,
       "failed": [],
       "rects": 4,
-      "texts": 4,
-      "wiresPlanned": 3,
-      "wiresCreated": 3,
+      "texts": 6,
+      "wiresPlanned": 13,
+      "wiresCreated": 13,
       "wireFailed": [],
       "wiredNets": [
-        "USB_DP_IN",
+        "I2C_SCL",
+        "I2C_SDA",
+        "V33",
+        "GND",
+        "V33_IMU",
+        "SD_CD",
+        "CC1",
+        "CC2",
         "USB_DM_IN",
-        "CC2"
+        "USB_DP_IN",
+        "OSC_IN",
+        "OSC_OUT"
       ],
-      "wireNotWired": [
-        "CC1"
-      ],
+      "wireNotWired": [],
       "cleaned": {
-        "labels": 69,
-        "wires": 76,
-        "texts": 4,
+        "labels": 64,
+        "wires": 67,
+        "texts": 6,
         "rects": 4
       },
       "bbox": {
         "minX": 96.5,
-        "maxX": 1057.9,
-        "minY": 225.7,
+        "maxX": 974,
+        "minY": 116.69999999999999,
         "maxY": 726.5
       },
       "insideSheet": true,
@@ -145,20 +160,26 @@
       "moved": 32,
       "failed": [],
       "rects": 3,
-      "texts": 3,
-      "wiresPlanned": 0,
-      "wiresCreated": 0,
+      "texts": 5,
+      "wiresPlanned": 6,
+      "wiresCreated": 6,
       "wireFailed": [],
-      "wiredNets": [],
+      "wiredNets": [
+        "SBUS_IN",
+        "VBAT_ADC",
+        "GND",
+        "VBAT_RAW",
+        "V33"
+      ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 113,
-        "wires": 142,
-        "texts": 3,
+        "labels": 93,
+        "wires": 119,
+        "texts": 5,
         "rects": 3
       },
       "bbox": {
-        "minX": 57,
+        "minX": 96.5,
         "maxX": 761,
         "minY": 85.5,
         "maxY": 726.5
