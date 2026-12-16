@@ -902,6 +902,289 @@ def _straight_pair_count(center, parts, net_of, wireable):
     return n
 
 
+def _proxy_wire_cost(center, parts, net_of, kind_of):
+    """布局优化用快速代价：各网络引脚的最小生成树长度 + 非对齐拐弯惩罚（越低越顺）。"""
+    by_net = {}
+    for ref, (X, Y) in center.items():
+        part = parts[ref]
+        for p in part["pins"]:
+            net = net_of.get((ref, p["n"]))
+            if not net:
+                continue
+            if kind_of.get(net) != "signal" and len(part["pins"]) != 2:
+                continue
+            by_net.setdefault(net, []).append((X + p["dx"], Y + p["dy"]))
+    total = 0.0
+    for _net, pts in by_net.items():
+        n = len(pts)
+        if n < 2:
+            continue
+        used = [False] * n
+        best = [1e18] * n
+        best[0] = 0.0
+        for _ in range(n):
+            i = min((j for j in range(n) if not used[j]), key=lambda j: best[j])
+            used[i] = True
+            total += best[i]
+            ax, ay = pts[i]
+            for j in range(n):
+                if used[j]:
+                    continue
+                bx, by = pts[j]
+                dx, dy = abs(ax - bx), abs(ay - by)
+                bend = 0.0 if (dx < 0.6 or dy < 0.6) else 12.0
+                w = dx + dy + bend
+                if w < best[j]:
+                    best[j] = w
+    return total
+
+
+def _module_env_from_center(center, parts, net_of, kind_of, wireable):
+    xs0, ys0, xs1, ys1 = [], [], [], []
+    for ref, (X, Y) in center.items():
+        part = parts[ref]
+        boxes = [_part_box(part, X, Y)] + _attr_boxes(part, X, Y)
+        for p in part["pins"]:
+            net = net_of.get((ref, p["n"]))
+            if net and net not in wireable:
+                fp = _pin_footprint(X + p["dx"], Y + p["dy"], p["side"], net)
+                if fp:
+                    boxes.append(fp)
+        for b in boxes:
+            xs0.append(b[0]); ys0.append(b[1]); xs1.append(b[2]); ys1.append(b[3])
+    e0, e1, e2, e3 = min(xs0), min(ys0), max(xs1), max(ys1)
+    by_net = {}
+    for ref, (X, Y) in center.items():
+        for p in parts[ref]["pins"]:
+            net = net_of.get((ref, p["n"]))
+            if net and net in wireable:
+                by_net.setdefault(net, []).append({"x": X + p["dx"], "y": Y + p["dy"], "side": p["side"]})
+    for net, pins in by_net.items():
+        matched = set()
+        for i, j, _gap in _straight_pairs(pins):
+            if i in matched or j in matched:
+                continue
+            matched.add(i); matched.add(j)
+        for i, p in enumerate(pins):
+            if i in matched:
+                continue
+            fp = _pin_footprint(p["x"], p["y"], p["side"], net)
+            if not fp:
+                continue
+            e0 = min(e0, fp[0]); e1 = min(e1, fp[1]); e2 = max(e2, fp[2]); e3 = max(e3, fp[3])
+    return (e0, e1, e2, e3)
+
+
+def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
+    """优先移动无源件位置来减少走线绕路/拐弯：小步移动、成组贴近共用网络的邻近器件；
+    约束：互不重叠、属性/网标不压、模块尺寸不增大。"""
+    try:
+        cur = {r: (round(float(v[0]), 1), round(float(v[1]), 1)) for r, v in center.items()}
+    except Exception:
+        return center, env
+    old_w = env[2] - env[0]
+    old_h = env[3] - env[1]
+
+    def _power_only(ref):
+        part = parts[ref]
+        if not _is_passive(part):
+            return False
+        has_net = False
+        for p in part["pins"]:
+            net = net_of.get((ref, p["n"]))
+            if not net:
+                continue
+            has_net = True
+            if kind_of.get(net) not in ("power", "ground"):
+                return False
+        return has_net
+
+    movable = [r for r in cur if _power_only(r)]
+
+    def make_state(c, skip=()):
+        s = _PlaceState(parts, net_of, kind_of, wireable, max_w)
+        for r, (X, Y) in c.items():
+            if r in skip:
+                continue
+            s.add(r, X, Y)
+        return s
+
+    def env_ok(c):
+        e = _module_env_from_center(c, parts, net_of, kind_of, wireable)
+        return (e[2] - e[0]) <= old_w + 0.5 and (e[3] - e[1]) <= old_h + 0.5
+
+    cur_cost = _proxy_wire_cost(cur, parts, net_of, kind_of)
+
+    # 1) 同网对的无源件成组微调：贴近共用网络的邻近器件，排成整齐的并联/竖直支路
+    groups = {}
+    for r in movable:
+        pins = parts[r]["pins"]
+        if len(pins) != 2:
+            continue
+        info = []
+        ok = True
+        for p in pins:
+            net = net_of.get((r, p["n"]))
+            if not net or p.get("side") not in ("left", "right"):
+                ok = False
+                break
+            info.append((p["side"], net))
+        if not ok:
+            continue
+        info.sort(key=lambda t: 0 if t[0] == "left" else 1)
+        groups.setdefault(tuple(n for _s, n in info), []).append(r)
+
+    for key, group in groups.items():
+        if not (2 <= len(group) <= 3):
+            continue
+        gset = set(group)
+        gx = sum(cur[r][0] for r in group) / len(group)
+        gy = sum(cur[r][1] for r in group) / len(group)
+        refs = []
+        for qref in cur:
+            if qref in gset:
+                continue
+            if not any(net_of.get((qref, q["n"])) in key for q in parts[qref]["pins"]):
+                continue
+            d = abs(cur[qref][0] - gx) + abs(cur[qref][1] - gy)
+            refs.append((d, qref))
+        refs.sort()
+        refs = [qr for _d, qr in refs[:3]]
+        placements = []
+        g0 = group[0]
+        for qref in refs:
+            QX, QY = cur[qref]
+            for q in parts[qref]["pins"]:
+                qnet = net_of.get((qref, q["n"]))
+                if qnet not in key:
+                    continue
+                gp = None
+                for p in parts[g0]["pins"]:
+                    if net_of.get((g0, p["n"])) == qnet and p.get("side") == q.get("side"):
+                        gp = p
+                        break
+                if gp is None:
+                    continue
+                baseX = round(QX + q["dx"] - gp["dx"], 1)
+                baseY = round(QY + q["dy"] - gp["dy"], 1)
+                for off in (35.0, 40.0, 45.0, 50.0, 55.0):
+                    for pitch in (40.0, 45.0, 50.0, 55.0):
+                        for sgn in (-1.0, 1.0):
+                            ys = [round(baseY + sgn * (off + i * pitch), 1) for i in range(len(group))]
+                            placements.append([(group[i], baseX, ys[i]) for i in range(len(group))])
+                for pitch in (55.0, 65.0, 75.0):
+                    for sgn in (-1.0, 1.0):
+                        xs = [round(baseX + sgn * (pitch + i * pitch), 1) for i in range(len(group))]
+                        placements.append([(group[i], xs[i], baseY) for i in range(len(group))])
+        seen = set()
+        uniq = []
+        for pl in placements:
+            cx = sum(x for _r, x, _y in pl) / len(pl)
+            cy = sum(y for _r, _x, y in pl) / len(pl)
+            if abs(cx - gx) + abs(cy - gy) > 115.0:
+                continue
+            sig = tuple((r, x, y) for r, x, y in pl)
+            if sig in seen:
+                continue
+            seen.add(sig)
+            uniq.append(pl)
+        base = make_state(cur, gset)
+        best_cost = cur_cost
+        best_pl = None
+        for pl in uniq[:260]:
+            s = base
+            placed = []
+            ok = True
+            for r, x, y in pl:
+                if not s.candidate_ok(r, x, y):
+                    ok = False
+                    break
+                placed.append((r, x, y))
+                s = _PlaceState(parts, net_of, kind_of, wireable, max_w)
+                for rr, (XX, YY) in cur.items():
+                    if rr in gset:
+                        continue
+                    s.add(rr, XX, YY)
+                for rr, XX, YY in placed:
+                    s.add(rr, XX, YY)
+            if not ok:
+                continue
+            nc = dict(cur)
+            for r, x, y in pl:
+                nc[r] = (x, y)
+            if not env_ok(nc):
+                continue
+            c = _proxy_wire_cost(nc, parts, net_of, kind_of)
+            if c < best_cost - 0.5:
+                best_cost = c
+                best_pl = pl
+        if best_pl is not None:
+            for r, x, y in best_pl:
+                cur[r] = (x, y)
+            cur_cost = best_cost
+
+    # 2) 单个无源件小步微调（只接受距离原位置 80mil 内的候选）
+    def single_cands(ref, c):
+        part = parts[ref]
+        X0, Y0 = c[ref]
+        out = set()
+        for p in part["pins"]:
+            net = net_of.get((ref, p["n"]))
+            if not net:
+                continue
+            for qref, (QX, QY) in c.items():
+                if qref == ref:
+                    continue
+                qp = parts[qref]
+                for q in qp["pins"]:
+                    if net_of.get((qref, q["n"])) != net:
+                        continue
+                    bx = QX + q["dx"] - p["dx"]
+                    by = QY + q["dy"] - p["dy"]
+                    out.add((round(bx, 1), round(by, 1)))
+                    out.add((round(bx, 1), Y0))
+                    out.add((X0, round(by, 1)))
+                    if _is_passive(qp):
+                        for pitch in (45.0, 50.0, 55.0):
+                            for sgn in (1.0, -1.0):
+                                out.add((round(bx, 1), round(by + sgn * pitch, 1)))
+        for dx, dy in ((0, 20), (0, -20), (0, 40), (0, -40), (0, 60), (0, -60),
+                       (20, 0), (-20, 0), (40, 0), (-40, 0), (60, 0), (-60, 0)):
+            out.add((round(X0 + dx, 1), round(Y0 + dy, 1)))
+        out = [t for t in out if t != (round(X0, 1), round(Y0, 1)) and abs(t[0] - X0) + abs(t[1] - Y0) <= 80.0]
+        cand = sorted(out, key=lambda t: abs(t[0] - X0) + abs(t[1] - Y0))
+        return cand[:100]
+
+    for _rnd in range(2):
+        changed = False
+        for ref in movable:
+            base = make_state(cur, {ref})
+            best_cost = cur_cost
+            best_pos = cur[ref]
+            for (x, y) in single_cands(ref, cur):
+                if not base.candidate_ok(ref, x, y):
+                    continue
+                nc = dict(cur)
+                nc[ref] = (x, y)
+                if not env_ok(nc):
+                    continue
+                c = _proxy_wire_cost(nc, parts, net_of, kind_of)
+                if c < best_cost - 0.25:
+                    best_cost = c
+                    best_pos = (x, y)
+            if best_pos != cur[ref]:
+                cur[ref] = best_pos
+                cur_cost = best_cost
+                changed = True
+        if not changed:
+            break
+
+    new_env = _module_env_from_center(cur, parts, net_of, kind_of, wireable)
+    if (new_env[2] - new_env[0]) > old_w + 0.5 or (new_env[3] - new_env[1]) > old_h + 0.5:
+        return center, env
+    return cur, new_env
+
+
 def _plan_page_connections(mods, comps, ir, pref):
     import itertools
     order_idx = {}
@@ -919,6 +1202,7 @@ def _plan_page_connections(mods, comps, ir, pref):
             net_of[(ep.ref, str(ep.pin))] = net.name
             kind_of[net.name] = net.kind
     entries = []
+    wireable_by_mod = {}
     for mod in mods:
         refs = [r for r in mod["refs"] if r in parts]
         if not refs:
@@ -927,6 +1211,7 @@ def _plan_page_connections(mods, comps, ir, pref):
         wireable = {n.name for n in ir.nets
                     if n.kind == "signal" and len(n.endpoints) >= 2
                     and all(ep.ref in mod_set for ep in n.endpoints)}
+        wireable_by_mod[mod["name"]] = wireable
         vs, seen = [], set()
         for cap in CONN_WIDTHS:
             got = _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, cap)
@@ -965,6 +1250,11 @@ def _plan_page_connections(mods, comps, ir, pref):
     if best is None:
         return None
     _score, combo, placed_map, gap, cols = best
+    for b in combo:
+        wset = wireable_by_mod.get(b["name"], set())
+        c2, e2 = _refine_placement(b["center"], b["env"], parts, net_of, kind_of, wset, b.get("cap") or CONN_MAX_W)
+        b["center"] = c2
+        b["env"] = e2
     out_blocks = []
     for i, b in enumerate(combo):
         bx, by = placed_map[i]
@@ -1452,7 +1742,7 @@ def _split_cluster(keys, pin_new):
     return [g1, g2]
 
 
-def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points, long_key=None):
+def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points, long_key=None, long_len=None):
     """在模块内把同网引脚用一棵正交树连起来，返回单条折线（DFS 回走支路，EDA 一个导线组）。"""
     import bisect
     import heapq
@@ -1465,6 +1755,8 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
 
     # 1) 每个引脚先沿朝外方向走一段引出线
     infos = []
+    prot_long = None
+    prot_s = None
     for t in terms:
         d = DIRS.get(t["side"])
         if not d:
@@ -1472,8 +1764,11 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         p = p2(t["x"], t["y"])
         stub = TREE_STUB
         if long_key is not None and t["key"] == long_key:
-            stub = max(TREE_STUB, 2.0 * tw + 10.0)
+            stub = max(TREE_STUB, float(long_len) if long_len is not None else 2.0 * tw + 10.0)
         s = p2(t["x"] + d[0] * stub, t["y"] + d[1] * stub)
+        if stub > TREE_STUB:
+            prot_long = (p, s)
+            prot_s = s
         if not (lo_x - 0.01 <= s[0] <= hi_x + 0.01 and lo_y - 0.01 <= s[1] <= hi_y + 0.01):
             return None
         for ref, box in comp_rects.items():
@@ -1604,6 +1899,8 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
             if ib[0] is not None and ib[1] is not None:
                 pts.add(ib)
             if ia[0] is not None and ia[1] is not None and ib[0] is not None and ib[1] is not None:
+                if prot_long is not None and ((a == prot_long[0] and b == prot_long[1]) or (a == prot_long[1] and b == prot_long[0])):
+                    continue
                 if ia[0] == ib[0]:
                     for jy in range(min(ia[1], ib[1]), max(ia[1], ib[1]) + 1):
                         pts.add((ia[0], jy))
@@ -1624,6 +1921,21 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         for seg in wire_segs:
             if _seg2_hit(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
                 return False
+        if prot_long is not None:
+            pa, pb = prot_long
+            if _seg2_hit(p, q, pa, pb, eps=ROUTE_WIRE_CLEAR):
+                h_new = abs(p[1] - q[1]) < 0.01
+                h_old = abs(pa[1] - pb[1]) < 0.01
+                if h_new == h_old:
+                    return False
+                if h_new:
+                    ix, iy = pa[0], p[1]
+                else:
+                    ix, iy = p[0], pa[1]
+                at_s = abs(ix - prot_s[0]) < 0.01 and abs(iy - prot_s[1]) < 0.01
+                at_new = (abs(ix - p[0]) < 0.01 and abs(iy - p[1]) < 0.01) or (abs(ix - q[0]) < 0.01 and abs(iy - q[1]) < 0.01)
+                if not (at_s and at_new):
+                    return False
         return True
 
     INF = 1e18
@@ -1802,16 +2114,19 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
 
 
 def _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points):
-    """先按普通短引出线走；若自动网标无空位，再让某一引脚用足够长的水平/竖直引出段托住网标。"""
+    """先按普通短引出线走；若自动网标无空位，再让某一引脚用刚好够长的水平/竖直引出段托住网标。"""
     res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points)
     if res is not None:
         return res
     order = {"right": 0, "top": 1, "left": 2, "bottom": 3}
     cand = sorted(terms, key=lambda t: order.get(t.get("side"), 9))
+    tw = _text_w(net_name)
     for t in cand[:8]:
-        res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points, long_key=t["key"])
-        if res is not None:
-            return res
+        for extra in (3.4, 5.0, 8.0, 12.0, 20.0):
+            res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name,
+                                   pin_points, long_key=t["key"], long_len=2.0 * tw + extra)
+            if res is not None:
+                return res
     return None
 
 

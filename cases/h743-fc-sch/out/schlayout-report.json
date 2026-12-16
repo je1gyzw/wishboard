@@ -28,14 +28,14 @@
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 88,
+        "labels": 90,
         "wires": 102,
         "texts": 4,
         "rects": 2
       },
       "bbox": {
         "minX": 116.69999999999999,
-        "maxX": 926.8,
+        "maxX": 926.4,
         "minY": 215.5,
         "maxY": 726.5
       },
@@ -136,7 +136,7 @@
       },
       "bbox": {
         "minX": 96.5,
-        "maxX": 974,
+        "maxX": 973.9,
         "minY": 116.69999999999999,
         "maxY": 726.5
       },
@@ -173,8 +173,8 @@
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 93,
-        "wires": 119,
+        "labels": 92,
+        "wires": 118,
         "texts": 5,
         "rects": 3
       },
