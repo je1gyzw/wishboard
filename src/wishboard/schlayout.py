@@ -287,6 +287,753 @@ def plan_layout(modules, sizes, labels=None, meta=None):
     raise ValueError("A4 放不下这些模块（需要分页，分页尚未实现）")
 
 
+# ======================= 连接驱动排布（先摆模块→边摆边连线→框最后画） =======================
+CONN_PAD = 11.0
+CONN_PART_GAP = 4.0
+CONN_ANCHOR_GAP = 62.0
+CONN_CLUSTER_GAP = 18.0
+CONN_MARGIN = 6.0
+CONN_MAX_W = 620.0
+CONN_WIRE_MIN = 40.0
+
+
+def _pin_footprint(px, py, side, net):
+    """该引脚网标（含 30mil 引线）占据的矩形。"""
+    tw = _text_w(net)
+    if side == "right":
+        return (px, py, px + max(LABEL_STUB, LABEL_RIGHT_OFF + tw), py + _LABEL_H)
+    if side == "left":
+        return (px - max(LABEL_STUB, tw + 2.0), py, px, py + _LABEL_H)
+    if side == "bottom":
+        return (px - 8.0, py - 30.0, px, max(py, py - 30.0 + tw))
+    if side == "top":
+        return (px - 8.0, min(py, py + 30.0 - tw), px, py + 30.0)
+    return None
+
+
+def _boxes_hit(a, b, m=0.0):
+    return a[0] < b[2] + m and b[0] < a[2] + m and a[1] < b[3] + m and b[1] < a[3] + m
+
+
+_ATTR_H = 8.0
+ATTR_CLEAR = 1.5
+
+
+def _attr_text_w(text: str) -> float:
+    """器件位号/参数文字宽度（mil）：ASCII 沿用 _text_w 拟合，CJK 按 10 mil/字留足。"""
+    total = 0.0
+    for ch in str(text):
+        total += 10.0 if ord(ch) > 0x2E80 else _GLYPH_W.get(ch, 5.5)
+    return max(_LABEL_MIN, _LABEL_CONST + total)
+
+
+def _part_model(comps, ref):
+    c = comps[ref]
+    bb = c.get("bb") or {}
+    minx, maxx, miny, maxy = (float(bb.get(k, 0)) for k in ("minX", "maxX", "minY", "maxY"))
+    ax, ay = float(c.get("x", (minx + maxx) / 2.0)), float(c.get("y", (miny + maxy) / 2.0))
+    pins = []
+    for p in (c.get("pins") or []):
+        pins.append({"n": str(p["n"]), "dx": float(p["x"]) - ax, "dy": float(p["y"]) - ay, "side": p.get("side")})
+    bx0, by0, bx1, by1 = minx - ax, miny - ay, maxx - ax, maxy - ay
+    attrs = []
+    for a in (c.get("attrs") or []):
+        text = str(a.get("text") or "")
+        if not text:
+            continue
+        try:
+            dx = float(a["dx"])
+            dy = float(a["dy"])
+        except (KeyError, TypeError, ValueError):
+            if a.get("x") is None or a.get("y") is None:
+                continue
+            dx, dy = float(a["x"]) - ax, float(a["y"]) - ay
+        rot = float(a.get("rot", a.get("rotation", 0)) or 0)
+        tw, th = _attr_text_w(text), _ATTR_H
+        if abs(rot) % 180 == 90:
+            tw, th = th, tw
+        attrs.append({"text": text, "dx": dx, "dy": dy, "w": tw, "h": th, "rot": rot})
+    return {"ref": ref, "w": maxx - minx, "h": maxy - miny, "pins": pins, "attrs": attrs,
+            "bx0": bx0, "by0": by0, "bx1": bx1, "by1": by1,
+            "coffx": (bx0 + bx1) / 2.0, "coffy": (by0 + by1) / 2.0,
+            "ax": ax, "ay": ay}
+
+
+def _attr_boxes(part, X, Y):
+    """该器件可见属性文字（位号/参数）的占位矩形。文字锚点 (X,Y) 为左下角，向右上展开。"""
+    out = []
+    for a in part.get("attrs") or []:
+        ax, ay = X + a["dx"], Y + a["dy"]
+        w, h = a["w"], a["h"]
+        if abs(a.get("rot", 0)) % 180 == 90:
+            out.append((ax - h, ay, ax, ay + w))
+        else:
+            out.append((ax, ay, ax + w, ay + h))
+    return out
+
+
+def _is_passive(part):
+    return len(part["pins"]) == 2 and sorted(str(p["side"]) for p in part["pins"]) == ["left", "right"]
+
+
+def _part_box(part, X, Y):
+    return (X + part["bx0"], Y + part["by0"], X + part["bx1"], Y + part["by1"])
+
+
+class _PlaceState:
+    def __init__(self, parts, net_of, kind_of, wireable, max_w):
+        self.parts = parts
+        self.net_of = net_of
+        self.kind_of = kind_of
+        self.wireable = wireable
+        self.max_w = max_w
+        self.center = {}
+        self.pbox = {}
+        self.lbox = {}
+        self.plbox = {}
+        self.abox = {}
+        self.pins = []
+        self.by_net = {}
+        self.minx = None
+        self.maxx = None
+
+    def add(self, ref, X, Y):
+        part = self.parts[ref]
+        self.center[ref] = (X, Y)
+        pb = _part_box(part, X, Y)
+        self.pbox[ref] = pb
+        abs_box = _attr_boxes(part, X, Y)
+        self.abox[ref] = abs_box
+        boxes = [pb] + list(abs_box)
+        for p in part["pins"]:
+            ax, ay = X + p["dx"], Y + p["dy"]
+            net = self.net_of.get((ref, p["n"]))
+            if net and net not in self.wireable:
+                fp = _pin_footprint(ax, ay, p["side"], net)
+                if fp:
+                    boxes.append(fp)
+        for bx in boxes:
+            self.minx = bx[0] if self.minx is None else min(self.minx, bx[0])
+            self.maxx = bx[2] if self.maxx is None else max(self.maxx, bx[2])
+        for p in part["pins"]:
+            ax, ay = X + p["dx"], Y + p["dy"]
+            self.pins.append((ref, p["n"], ax, ay, p["side"]))
+            net = self.net_of.get((ref, p["n"]))
+            if net:
+                self.by_net.setdefault(net, []).append((ref, p["n"], {"x": ax, "y": ay, "side": p["side"]}))
+                fp = _pin_footprint(ax, ay, p["side"], net)
+                if fp:
+                    self.plbox[(ref, p["n"])] = fp
+                    if net not in self.wireable:
+                        self.lbox[(ref, p["n"])] = fp
+
+    def span_ok(self, ref, X, Y, max_w):
+        part = self.parts[ref]
+        boxes = [_part_box(part, X, Y)] + _attr_boxes(part, X, Y)
+        lo = min(b[0] for b in boxes)
+        hi = max(b[2] for b in boxes)
+        if self.minx is not None:
+            lo = min(lo, self.minx)
+            hi = max(hi, self.maxx)
+        return (hi - lo) <= max_w + 0.01
+
+    def candidate_ok(self, ref, X, Y):
+        part = self.parts[ref]
+        pb = _part_box(part, X, Y)
+        attrs_new = _attr_boxes(part, X, Y)
+        for r2, b2 in self.pbox.items():
+            if r2 != ref and _boxes_hit(pb, b2, CONN_PART_GAP):
+                return False
+        existing_attrs = [(r2, a2) for r2, lst in self.abox.items() if r2 != ref for a2 in lst]
+        # 新器件本体 / 属性文字 与已有属性文字 / 本体 互不压
+        for r2, b2 in self.pbox.items():
+            if r2 == ref:
+                continue
+            for a in attrs_new:
+                if _boxes_hit(a, b2, ATTR_CLEAR):
+                    return False
+        for _r2, a2 in existing_attrs:
+            if _boxes_hit(pb, a2, ATTR_CLEAR):
+                return False
+            for a in attrs_new:
+                if _boxes_hit(a, a2, ATTR_CLEAR):
+                    return False
+        nl, nlp, npins = [], [], []
+        for p in part["pins"]:
+            ax, ay = X + p["dx"], Y + p["dy"]
+            npins.append((ax, ay, p["n"]))
+            net = self.net_of.get((ref, p["n"]))
+            if net:
+                fp = _pin_footprint(ax, ay, p["side"], net)
+                if fp:
+                    if net not in self.wireable:
+                        nl.append(fp)
+                    else:
+                        nlp.append(fp)
+        pl_other = {k: v for k, v in self.plbox.items() if k[0] != ref}
+        l_other = {k: v for k, v in self.lbox.items() if k[0] != ref}
+        for fp in nl:
+            for r2, b2 in self.pbox.items():
+                if r2 != ref and _boxes_hit(fp, b2, 3.0):
+                    return False
+            for fp2 in self.lbox.values():
+                if _boxes_hit(fp, fp2, 4.0):
+                    return False
+            for fp2 in pl_other.values():
+                if _boxes_hit(fp, fp2, 4.0):
+                    return False
+            for _r2, a2 in existing_attrs:
+                if _boxes_hit(fp, a2, ATTR_CLEAR):
+                    return False
+            for (r2, _n2, x2, y2, _s2) in self.pins:
+                if r2 != ref and fp[0] - 1.0 <= x2 <= fp[2] + 1.0 and fp[1] - 1.0 <= y2 <= fp[3] + 1.0:
+                    return False
+        # 可直连引脚仍可能留网标：其网标占位不能压已有固定网标/属性文字/引脚
+        for fp in nlp:
+            for _k, fp2 in l_other.items():
+                if _boxes_hit(fp, fp2, 4.0):
+                    return False
+            for _r2, a2 in existing_attrs:
+                if _boxes_hit(fp, a2, ATTR_CLEAR):
+                    return False
+            for (r2, _n2, x2, y2, _s2) in self.pins:
+                if r2 != ref and fp[0] - 1.0 <= x2 <= fp[2] + 1.0 and fp[1] - 1.0 <= y2 <= fp[3] + 1.0:
+                    return False
+        # 新属性文字不压已有网标、引脚；新网标不压已有属性文字
+        for a in attrs_new:
+            for (r2, _n2), fp2 in pl_other.items():
+                if _boxes_hit(a, fp2, ATTR_CLEAR):
+                    return False
+            for (r2, _n2, x2, y2, _s2) in self.pins:
+                if r2 != ref and a[0] - 1.0 <= x2 <= a[2] + 1.0 and a[1] - 1.0 <= y2 <= a[3] + 1.0:
+                    return False
+            for fp in nl + nlp:
+                if _boxes_hit(a, fp, 0.0):
+                    return False
+        for fp2 in self.lbox.values():
+            if _boxes_hit(pb, fp2, 2.0):
+                return False
+        for ax, ay, _nn in npins:
+            for fp2 in self.lbox.values():
+                if fp2[0] - 1.0 <= ax <= fp2[2] + 1.0 and fp2[1] - 1.0 <= ay <= fp2[3] + 1.0:
+                    return False
+            for _r2, a2 in existing_attrs:
+                if a2[0] - 1.0 <= ax <= a2[2] + 1.0 and a2[1] - 1.0 <= ay <= a2[3] + 1.0:
+                    return False
+            for (r2, _n2, x2, y2, _s2) in self.pins:
+                if r2 != ref and abs(ax - x2) < 8.0 and abs(ay - y2) < 8.0:
+                    return False
+        return True
+
+
+def _passive_candidates(st, r):
+    part = st.parts[r]
+    out = []
+    non_gnd = {st.net_of.get((r, p["n"])) for p in part["pins"]} - {None}
+    non_gnd = {n for n in non_gnd if st.kind_of.get(n) != "ground"}
+    for p_s in part["pins"]:
+        net = st.net_of.get((r, p_s["n"]))
+        if not net:
+            continue
+        if non_gnd and st.kind_of.get(net) == "ground":
+            continue
+        is_w = net in st.wireable
+        tw = _text_w(net)
+        if is_w:
+            D = max(CONN_WIRE_MIN, 2.0 * tw + 26.0)
+        else:
+            D = max(LABEL_STUB, LABEL_RIGHT_OFF + tw) + max(LABEL_STUB, tw + 2.0) + 10.0
+        kindw = {"signal": 0.0, "power": 18.0}.get(st.kind_of.get(net), 55.0)
+        for (_r2, _n2, q) in st.by_net.get(net, []):
+            if p_s["side"] == "left" and q["side"] == "right":
+                sign = 1.0
+            elif p_s["side"] == "right" and q["side"] == "left":
+                sign = -1.0
+            else:
+                continue
+            baseX = q["x"] + sign * D - p_s["dx"]
+            baseY = q["y"] - p_s["dy"]
+            sgn_pen = 0.0 if sign > 0 else 5.0
+            out.append((kindw + (0.0 if is_w else 6.0) + sgn_pen, baseX, baseY))
+            for k in range(1, 13):
+                for off in (-k * 15.0, k * 15.0):
+                    out.append((kindw + (0.0 if is_w else 6.0) + sgn_pen + 5.0 + abs(off) * 0.35, baseX, baseY + off))
+        # 同侧近放：引脚朝向与目标同侧，不能直线相接，但可贴近后让走线绕一小段
+        for (_r2, _n2, q) in st.by_net.get(net, []):
+            if p_s["side"] == q["side"]:
+                if p_s["side"] == "right":
+                    baseX = q["x"] + 12.0 - p_s["dx"]
+                else:
+                    baseX = q["x"] - 12.0 - p_s["dx"]
+                baseY = q["y"] - p_s["dy"]
+                sc = kindw + (0.0 if is_w else 6.0) + 28.0
+                out.append((sc, baseX, baseY))
+                for k in range(1, 9):
+                    for off in (-k * 15.0, k * 15.0):
+                        out.append((sc + 5.0 + abs(off) * 0.35, baseX, baseY + off))
+    out.sort(key=lambda t: t[0])
+    return out
+
+
+def _anchor_order(anchors, parts, net_of, kind_of, order_idx):
+    if len(anchors) <= 1:
+        return list(anchors)
+    aset = set(anchors)
+    sig = {}
+    for net in {net_of.get((r, p["n"])) for r in anchors for p in parts[r]["pins"]}:
+        if not net or kind_of.get(net) != "signal":
+            continue
+        rs = sorted({r for r in anchors for p in parts[r]["pins"] if net_of.get((r, p["n"])) == net})
+        for i in range(len(rs)):
+            for j in range(i + 1, len(rs)):
+                sig[(rs[i], rs[j])] = sig.get((rs[i], rs[j]), 0) + 1
+    def weight(a, b):
+        return sig.get((a, b), 0) + sig.get((b, a), 0)
+    rem = list(anchors)
+    first = max(rem, key=lambda r: (sum(weight(r, o) for o in rem if o != r), -order_idx.get(r, 0)))
+    order = [first]
+    rem.remove(first)
+    while rem:
+        nxt = max(rem, key=lambda r: (sum(weight(o, r) for o in order), -order_idx.get(r, 0)))
+        order.append(nxt)
+        rem.remove(nxt)
+    return order
+
+
+def _place_anchor(st, r):
+    part = st.parts[r]
+    placed_anchors = [q for q in st.center if not _is_passive(st.parts[q])]
+    yvotes = {}
+    for qr in placed_anchors:
+        qc = st.center[qr]
+        for qpin in st.parts[qr]["pins"]:
+            if qpin["side"] != "right":
+                continue
+            qnet = st.net_of.get((qr, qpin["n"]))
+            if not qnet or st.kind_of.get(qnet) != "signal":
+                continue
+            for npin in part["pins"]:
+                if npin["side"] == "left" and st.net_of.get((r, npin["n"])) == qnet:
+                    Y = round(qc[1] + qpin["dy"] - npin["dy"], 1)
+                    yvotes[Y] = yvotes.get(Y, 0) + 1
+    if yvotes:
+        Y = max(yvotes.items(), key=lambda kv: (kv[1], -abs(kv[0])))[0]
+    else:
+        Y = 0.0
+    right_edge = max(st.pbox[q][2] for q in st.pbox)
+    X = right_edge + CONN_ANCHOR_GAP - part["bx0"]
+    if st.pbox and not st.span_ok(r, X, Y, st.max_w):
+        # 当前锚点行放不下：另起一行（不再强行对齐；左侧缩进留给挂在该锚点左侧的小件）
+        _place_anchor_new_row(st, r)
+        return
+    for q in list(st.pbox):
+        qpart = st.parts[q]
+        qc = st.center[q]
+        for qpin in qpart["pins"]:
+            if qpin["side"] != "right":
+                continue
+            qnet = st.net_of.get((q, qpin["n"]))
+            if not qnet:
+                continue
+            qpx, qpy = qc[0] + qpin["dx"], qc[1] + qpin["dy"]
+            for npin in part["pins"]:
+                if npin["side"] != "left":
+                    continue
+                nnet = st.net_of.get((r, npin["n"]))
+                if not nnet:
+                    continue
+                npy = Y + npin["dy"]
+                if nnet == qnet and qnet in st.wireable:
+                    if abs(npy - qpy) < 4.0:
+                        D = max(CONN_WIRE_MIN, 2.0 * _text_w(qnet) + 26.0)
+                        X = max(X, qpx + D - npin["dx"])
+                else:
+                    qfp = _pin_footprint(qpx, qpy, "right", qnet)
+                    if qpy - 12.0 < npy < qpy + 12.0:
+                        ext_left = max(LABEL_STUB, _text_w(nnet) + 2.0)
+                        X = max(X, qfp[2] + 8.0 + ext_left - npin["dx"])
+    for _ in range(40):
+        if st.pbox and not st.span_ok(r, X, Y, st.max_w):
+            break
+        if st.candidate_ok(r, X, Y):
+            st.add(r, X, Y)
+            return
+        X += 12.0
+    _place_anchor_new_row(st, r)
+
+
+def _place_anchor_new_row(st, r):
+    """锚点另起一行放下：逐行向下找空位，属性文字与已有内容冲突就继续让开。"""
+    part = st.parts[r]
+    if st.pbox:
+        left_box = min(b[0] for b in st.pbox.values())
+        bottom = min(b[1] for b in st.pbox.values())
+    else:
+        left_box, bottom = 0.0, 0.0
+    step = CONN_ANCHOR_GAP * 0.7
+    for row in range(24):
+        Y = bottom - step * (row + 1) - part["by1"]
+        for xshift in (115.0, 60.0, 15.0):
+            X0 = left_box + xshift - part["bx0"]
+            if st.pbox and not st.span_ok(r, X0, Y, st.max_w):
+                continue
+            for k in range(30):
+                X = X0 + k * 12.0
+                if st.pbox and not st.span_ok(r, X, Y, st.max_w):
+                    break
+                if st.candidate_ok(r, X, Y):
+                    st.add(r, X, Y)
+                    return
+    raise ValueError("anchor 放不下")
+
+
+def _bump_place(st, refs, order_idx):
+    refs = sorted(refs, key=lambda r: order_idx.get(r, 0))
+    if st.pbox:
+        bx0 = st.minx
+        by0 = min(b[1] for b in st.pbox.values()) - 60.0
+    else:
+        bx0, by0 = 0.0, 0.0
+    cursor_x, row_y, row_h = bx0, by0, 0.0
+    for r in refs:
+        part = st.parts[r]
+        ok = False
+        x, y = cursor_x, row_y
+        for _ in range(400):
+            if x + part["w"] > bx0 + st.max_w + 0.01:
+                cursor_x = bx0
+                x = bx0
+                row_y = row_y - max(row_h, part["h"]) - 26.0
+                y = row_y
+                row_h = 0.0
+            ax, ay = x - part["bx0"], y - part["by1"]
+            if st.candidate_ok(r, ax, ay):
+                st.add(r, ax, ay)
+                cursor_x = x + part["w"] + 18.0
+                row_h = max(row_h, part["h"])
+                ok = True
+                break
+            x += 15.0
+        if not ok:
+            return False
+    return True
+
+
+def _layout_cluster(refs, parts, net_of, kind_of, wireable, order_idx, max_w):
+    anchors = [r for r in refs if not _is_passive(parts[r])]
+    smalls = [r for r in refs if _is_passive(parts[r])]
+    st = _PlaceState(parts, net_of, kind_of, wireable, max_w)
+    if anchors:
+        order = _anchor_order(anchors, parts, net_of, kind_of, order_idx)
+        st.add(order[0], 0.0, 0.0)
+        for r in order[1:]:
+            _place_anchor(st, r)
+    rem = list(smalls)
+    while rem and anchors:
+        best = None
+        for r in rem:
+            for sc, X, Y in _passive_candidates(st, r):
+                if st.candidate_ok(r, X, Y):
+                    key = (sc, order_idx.get(r, 0))
+                    if best is None or key < best[0]:
+                        best = (key, r, X, Y)
+                    break
+        if best is None:
+            break
+        _k, r, X, Y = best
+        st.add(r, X, Y)
+        rem.remove(r)
+    if rem or not anchors:
+        if not _bump_place(st, rem if anchors else refs, order_idx):
+            raise ValueError("cluster bump 放不下")
+    return st
+
+
+def _cluster_env(st):
+    ab = [b for boxes in st.abox.values() for b in boxes]
+    xs0 = [b[0] for b in st.pbox.values()] + [b[0] for b in st.lbox.values()] + [b[0] for b in ab]
+    xs1 = [b[2] for b in st.pbox.values()] + [b[2] for b in st.lbox.values()] + [b[2] for b in ab]
+    ys0 = [b[1] for b in st.pbox.values()] + [b[1] for b in st.lbox.values()] + [b[1] for b in ab]
+    ys1 = [b[3] for b in st.pbox.values()] + [b[3] for b in st.lbox.values()] + [b[3] for b in ab]
+    return (min(xs0), min(ys0), max(xs1), max(ys1))
+
+
+def _build_clusters(refs, parts, net_of, kind_of, order_idx):
+    parent = {r: r for r in refs}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for r in refs:
+        for p in parts[r]["pins"]:
+            net = net_of.get((r, p["n"]))
+            if not net or kind_of.get(net) != "signal":
+                continue
+            others = [o for o in refs if o != r and any(net_of.get((o, q["n"])) == net for q in parts[o]["pins"])]
+            for o in others:
+                union(r, o)
+    groups = {}
+    for r in refs:
+        groups.setdefault(find(r), []).append(r)
+    clusters = [sorted(v, key=lambda x: order_idx.get(x, 0)) for v in groups.values()]
+    clusters.sort(key=lambda v: min(order_idx.get(x, 0) for x in v))
+    # 没有信号连接的孤立无源件：按共享电源网络挂到最合适的簇（平局时选附着最少的簇）
+    extras = {i: 0 for i in range(len(clusters))}
+    for r in list(refs):
+        if not _is_passive(parts[r]):
+            continue
+        idx = next(i for i, c in enumerate(clusters) if r in c)
+        if len(clusters[idx]) > 1:
+            continue
+        anchor_clusters = [i for i, c in enumerate(clusters) if i != idx and any(not _is_passive(parts[o]) for o in c)]
+        if not anchor_clusters:
+            continue
+        nets_r = {net_of.get((r, p["n"])) for p in parts[r]["pins"]}
+        nets_r = {n for n in nets_r if n and kind_of.get(n) != "ground"}
+        best = None
+        for i in anchor_clusters:
+            c = clusters[i]
+            shared = 0
+            for o in c:
+                nets_o = {net_of.get((o, p["n"])) for p in parts[o]["pins"]}
+                shared += len(nets_r & {n for n in nets_o if n and kind_of.get(n) != "ground"})
+            if shared > 0:
+                key = (-shared, extras[i], i)
+                if best is None or key < best[0]:
+                    best = (key, i)
+        if best is not None:
+            ti = best[1]
+            clusters[ti].append(r)
+            clusters[idx].remove(r)
+            extras[ti] += 1
+    clusters = [sorted(c, key=lambda x: order_idx.get(x, 0)) for c in clusters if c]
+    clusters.sort(key=lambda v: min(order_idx.get(x, 0) for x in v))
+    return clusters
+
+
+def _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, max_w):
+    refs = [r for r in mod["refs"] if r in parts]
+    clusters = _build_clusters(refs, parts, net_of, kind_of, order_idx)
+    placed_clusters = []
+    for c in clusters:
+        try:
+            st = _layout_cluster(c, parts, net_of, kind_of, wireable, order_idx, max_w)
+        except ValueError:
+            return None
+        placed_clusters.append(st)
+    envs = [_cluster_env(st) for st in placed_clusters]
+    cur_x, cur_y, row_h = 0.0, 0.0, 0.0
+    offsets = []
+    for env in envs:
+        w = env[2] - env[0]
+        h = env[3] - env[1]
+        if cur_x > 0 and cur_x + w > max_w + 0.01:
+            cur_x = 0.0
+            cur_y -= row_h + CONN_CLUSTER_GAP
+            row_h = 0.0
+        offsets.append((cur_x - env[0], cur_y - env[3]))
+        cur_x += w + CONN_CLUSTER_GAP
+        row_h = max(row_h, h)
+    center = {}
+    for st, (ox, oy) in zip(placed_clusters, offsets):
+        for ref, (X, Y) in st.center.items():
+            center[ref] = (X + ox, Y + oy)
+    xs0, ys0, xs1, ys1 = [], [], [], []
+    for st, (ox, oy) in zip(placed_clusters, offsets):
+        e = _cluster_env(st)
+        xs0.append(e[0] + ox)
+        ys0.append(e[1] + oy)
+        xs1.append(e[2] + ox)
+        ys1.append(e[3] + oy)
+    env = (min(xs0), min(ys0), max(xs1), max(ys1))
+    # 可直连网里没配成直线的引脚会保留网标：把它们的网标占位也算进模块包围盒，避免网标出框
+    by_net = {}
+    for ref, (X, Y) in center.items():
+        for p in parts[ref]["pins"]:
+            net = net_of.get((ref, p["n"]))
+            if net and net in wireable:
+                by_net.setdefault(net, []).append({"x": X + p["dx"], "y": Y + p["dy"], "side": p["side"]})
+    e0, e1, e2, e3 = env
+    for net, pins in by_net.items():
+        matched = set()
+        for i, j, _gap in _straight_pairs(pins):
+            if i in matched or j in matched:
+                continue
+            matched.add(i); matched.add(j)
+        for i, p in enumerate(pins):
+            if i in matched:
+                continue
+            fp = _pin_footprint(p["x"], p["y"], p["side"], net)
+            if not fp:
+                continue
+            e0 = min(e0, fp[0]); e1 = min(e1, fp[1]); e2 = max(e2, fp[2]); e3 = max(e3, fp[3])
+    env = (e0, e1, e2, e3)
+    return center, env
+
+
+CONN_WIDTHS = (620.0, 520.0, 420.0, 320.0, 250.0)
+
+
+def _straight_pair_count(center, parts, net_of, wireable):
+    """估算该模块布局里能直接拉成单段直线的成对引脚数（用于优先选能直连的变体）。"""
+    by_net = {}
+    for ref, (X, Y) in center.items():
+        for p in parts[ref]["pins"]:
+            net = net_of.get((ref, p["n"]))
+            if net and net in wireable:
+                by_net.setdefault(net, []).append({"x": X + p["dx"], "y": Y + p["dy"], "side": p["side"]})
+    n = 0
+    for _net, pins in by_net.items():
+        used = set()
+        for i, j, _gap in _straight_pairs(pins):
+            if i in used or j in used:
+                continue
+            used.add(i)
+            used.add(j)
+            n += 1
+    return n
+
+
+def _plan_page_connections(mods, comps, ir, pref):
+    import itertools
+    order_idx = {}
+    for i, r in enumerate(pref):
+        order_idx[r] = i
+    parts = {}
+    for r in pref:
+        if r in comps and "pid" in comps[r]:
+            parts[r] = _part_model(comps, r)
+    net_of, kind_of = {}, {}
+    for net in ir.nets:
+        if net.kind == "noconnect":
+            continue
+        for ep in net.endpoints:
+            net_of[(ep.ref, str(ep.pin))] = net.name
+            kind_of[net.name] = net.kind
+    entries = []
+    for mod in mods:
+        refs = [r for r in mod["refs"] if r in parts]
+        if not refs:
+            continue
+        mod_set = set(mod["refs"])
+        wireable = {n.name for n in ir.nets
+                    if n.kind == "signal" and len(n.endpoints) >= 2
+                    and all(ep.ref in mod_set for ep in n.endpoints)}
+        vs, seen = [], set()
+        for cap in CONN_WIDTHS:
+            got = _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, cap)
+            if got is None:
+                continue
+            center, env = got
+            minx, miny, maxx, maxy = env
+            w = (maxx - minx) + 2.0 * CONN_MARGIN + 2.0 * CONN_PAD
+            h = (maxy - miny) + 2.0 * CONN_MARGIN + 2.0 * CONN_PAD + TITLE_H
+            key = (round(w, 1), round(h, 1))
+            if key in seen:
+                continue
+            seen.add(key)
+            vs.append({"name": mod["name"], "note": mod.get("note", ""), "w": w, "h": h,
+                       "center": center, "env": env, "cap": cap,
+                       "links": _straight_pair_count(center, parts, net_of, wireable)})
+        if not vs:
+            return None
+        entries.append(vs)
+    best = None
+    pack_cache = {}
+    max_area = (W - 2.0 * MARGIN) * (H - 2.0 * MARGIN)
+    for combo in itertools.product(*entries):
+        if sum(b["w"] * b["h"] for b in combo) > max_area * 1.35:
+            continue
+        ckey = tuple((round(b["w"], 1), round(b["h"], 1)) for b in combo)
+        if ckey not in pack_cache:
+            pack_cache[ckey] = _pack_modules_page(list(combo), min_gap=20.0)
+        packed = pack_cache[ckey]
+        if packed is None:
+            continue
+        placed_map, gap, cols = packed
+        score = gap * 10.0 - cols * 4.0 + sum(b["h"] for b in combo) * 0.001 + sum(b.get("links", 0) for b in combo) * 120.0
+        if best is None or score > best[0]:
+            best = (score, combo, placed_map, gap, cols)
+    if best is None:
+        return None
+    _score, combo, placed_map, gap, cols = best
+    out_blocks = []
+    for i, b in enumerate(combo):
+        bx, by = placed_map[i]
+        env = b["env"]
+        minx, maxy = env[0], env[3]
+        content_top = (H - by) - TITLE_H - CONN_PAD - CONN_MARGIN
+        content_left = bx + CONN_PAD + CONN_MARGIN
+        anchor_page = {}
+        for ref, (lx, ly) in b["center"].items():
+            anchor_page[ref] = (round(content_left + (lx - minx), 1), round(content_top - (maxy - ly), 1))
+        out_blocks.append({"name": b["name"], "note": b["note"], "x": bx, "y": by, "w": b["w"], "h": b["h"],
+                           "anchor": anchor_page})
+    return {"gap": gap, "cols": cols, "blocks": out_blocks, "planner": "connections",
+            "caps": {b["name"]: b["cap"] for b in combo}}
+
+
+def _pack_modules_page(blocks, min_gap=24.0):
+    import itertools
+    usable_w = W - 2.0 * MARGIN
+    usable_h = H - 2.0 * MARGIN
+    n = len(blocks)
+    if n == 0:
+        return {}, 0.0, 1
+
+    def attempt(k, g):
+        best = None
+        for assign in itertools.product(range(k), repeat=n):
+            if len(set(assign)) != k:
+                continue
+            groups = [[i for i in range(n) if assign[i] == c] for c in range(k)]
+            for grp in groups:
+                grp.sort(key=lambda i: (-blocks[i]["h"], i))
+            col_w = [max(blocks[i]["w"] for i in grp) for grp in groups]
+            if sum(col_w) + (k - 1) * g > usable_w + 1e-6:
+                continue
+            x = float(MARGIN)
+            placed, ok = {}, True
+            for ci, grp in enumerate(groups):
+                y = float(MARGIN)
+                for i in grp:
+                    blk = blocks[i]
+                    lim = MARGIN + usable_h - (TB_RESERVE if (x + blk["w"]) > TB_X0 else 0.0)
+                    if y + blk["h"] > lim + 0.5:
+                        ok = False
+                        break
+                    placed[i] = (x, y)
+                    y += blk["h"] + g
+                if not ok:
+                    break
+                x += col_w[ci] + g
+            if ok:
+                used_w = x - g - MARGIN
+                bottom = max(placed[i][1] + blocks[i]["h"] for i in placed)
+                sc = used_w + bottom * 0.6
+                if best is None or sc < best[0]:
+                    best = (sc, placed)
+        return None if best is None else best[1]
+
+    for g in (60.0, 50.0, 42.0, 34.0, 26.0, 20.0, 18.0):
+        if g < min_gap:
+            continue
+        for k in (2, 3, 1, 4):
+            if k > n:
+                continue
+            r = attempt(k, g)
+            if r is not None:
+                return r, g, k
+    return None
+
 def _seg_hits_bbox(p1, p2, box, margin=CLEAR):
     x1, y1 = p1; x2, y2 = p2
     minx, miny, maxx, maxy = box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin
@@ -360,31 +1107,52 @@ def _expand_rect(b):
     return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
 
 
+def _autobox_of(p0, p1, tw):
+    """预测 EDA 在导线首段中点放的自动网标包围盒（水平段向右排，竖直段在左侧竖排）。"""
+    mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
+    if abs(p0[1] - p1[1]) < 0.01:
+        return (mx, my, mx + tw, my + _LABEL_H)
+    return (mx - _LABEL_H, my, mx, my + tw)
+
+
 def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None, net=None):
-    """正交走线：引脚朝外走引出段后，用 Hanan 坐标网格 + Dijkstra 绕过所有障碍（含端点器件自身包围盒）。
-    默认短引出段；若路径会压到端点自己的网标文字，再试加长引出段（右侧跨过文字右缘、左侧跨过文字左缘）。"""
+    """正交走线：两端引脚先沿朝外方向各走一段足够长的引出线（让首段自动网标整个落在引出段上、
+    拐点在线标之外），再用 Hanan 坐标网格 + Dijkstra 绕过障碍。"""
     import heapq
-    da, db = DIRS.get(pa["side"]), DIRS.get(pb["side"])
-    if not da or not db: return None
+    da, db = DIRS.get(pa.get("side")), DIRS.get(pb.get("side"))
+    if not da or not db:
+        return None
     ax, ay, bx, by = pa["x"], pa["y"], pb["x"], pb["y"]
     tw = _text_w(net) if net else 0.0
-    # 右侧端点引脚：EDA 把导线的自动网标放在首段中点并向右排；
-    # 若首段长 L 后在 pin.x+L 处向上拐，当 L < 2*字宽+余量 时竖线会切到自己的网标文字 → 禁掉这种上拐
-    guard = []
+    # EDA 把自动网标放在导线最后一段的中点：水平段向右排、竖直段向上排。
+    # 终点引出段要让网标落在引脚外侧的空位里（左侧/下侧引脚网标朝器件方向排，必须够长）；
+    # 起点不产生网标，只留一小段朝外引出。
+    stub_a = 8.0
+    need_long = pb.get("side") in ("left", "bottom")
+    stub_b = (max(10.0, 2.0 * tw + 16.0) if need_long else 8.0) if tw else 8.0
+    a1 = (ax + da[0] * stub_a, ay + da[1] * stub_a)
+    b1 = (bx + db[0] * stub_b, by + db[1] * stub_b)
+    own_labels = []
     if tw:
-        for p in (pa, pb):
-            if p["side"] == "right":
-                guard.append((p["x"], p["y"], tw))
+        own_labels.append(_autobox_of(b1, (bx, by), tw))
 
     def attempt():
-        a1 = (ax, ay)
-        b1 = (bx, by)
         rects = [_expand_rect(b) for b in obstacles]
         if pins:
             rects += [(px - 4, py - 4, px + 4, py + 4) for px, py in pins]
+        rects += own_labels
         lo_x, lo_y, hi_x, hi_y = bounds
-        if not (lo_x <= a1[0] <= hi_x and lo_y <= a1[1] <= hi_y and lo_x <= b1[0] <= hi_x and lo_y <= b1[1] <= hi_y):
+        for p in (a1, b1):
+            if not (lo_x <= p[0] <= hi_x and lo_y <= p[1] <= hi_y):
+                return None
+        if any(_seg_hits_bbox((ax, ay), a1, r, margin=0) for r in rects):
             return None
+        if any(_seg_hits_bbox((bx, by), b1, r, margin=0) for r in rects):
+            return None
+        if wires:
+            for w in wires:
+                if _wire_conflict((ax, ay), a1, w, net) or _wire_conflict((bx, by), b1, w, net):
+                    return None
         xs = {a1[0], b1[0], lo_x, hi_x}
         ys = {a1[1], b1[1], lo_y, hi_y}
         for r in rects:
@@ -394,36 +1162,51 @@ def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None, net=None):
         xs = sorted(x for x in xs if lo_x - 0.01 <= x <= hi_x + 0.01)
         ys = sorted(y for y in ys if lo_y - 0.01 <= y <= hi_y + 0.01)
 
-        def near(v, arr):
-            return min(range(len(arr)), key=lambda i: abs(arr[i] - v))
+        def _dedupe(vals, eps=0.05):
+            out = []
+            for v in vals:
+                if not out or abs(v - out[-1]) > eps:
+                    out.append(v)
+            return out
+        xs = _dedupe(xs)
+        ys = _dedupe(ys)
+        # 引出段端点必须精确落在网格坐标里
+        for v in (a1[0], b1[0]):
+            if not any(abs(x - v) <= 1e-9 for x in xs):
+                k = min(range(len(xs)), key=lambda i: abs(xs[i] - v))
+                if abs(xs[k] - v) <= 0.05:
+                    xs[k] = v
+                else:
+                    xs.append(v)
+            xs.sort()
+        for v in (a1[1], b1[1]):
+            if not any(abs(y - v) <= 1e-9 for y in ys):
+                k = min(range(len(ys)), key=lambda i: abs(ys[i] - v))
+                if abs(ys[k] - v) <= 0.05:
+                    ys[k] = v
+                else:
+                    ys.append(v)
+            ys.sort()
+        xi0, yi0 = xs.index(a1[0]), ys.index(a1[1])
+        xi1, yi1 = xs.index(b1[0]), ys.index(b1[1])
+        nx, ny = len(xs), len(ys)
 
         def free(p, q):
             if abs(p[0] - q[0]) < 0.01 and abs(p[1] - q[1]) < 0.01:
                 return False
             if any(_seg_hits_bbox(p, q, r, margin=0) for r in rects):
                 return False
-            if guard and abs(p[0] - q[0]) < 0.01 and q[1] > p[1]:
-                for gx, gy, gw in guard:
-                    if p[1] <= gy + 0.01 < q[1] and gx + 0.01 < p[0] < gx + 2.0 * gw + 6.0:
-                        return False
             if wires and any(_wire_conflict(p, q, w, net) for w in wires):
                 return False
             return True
 
-        # 引脚坐标必须精确落在网格坐标集里（a1/b1 即引脚点）
-        xs = sorted(set(xs) | {ax, bx})
-        ys = sorted(set(ys) | {ay, by})
-        xi0, yi0 = near(ax, xs), near(ay, ys)
-        xi1, yi1 = near(bx, xs), near(by, ys)
-        nx, ny = len(xs), len(ys)
-        # 状态 = (ix, iy, 方向 1横/2纵)；代价含 5 mil 折弯惩罚
         dist = {}
         prev = {}
         heap = []
-        for st in ((xi0, yi0, 1), (xi0, yi0, 2)):
-            dist[st] = 0.0
-            prev[st] = None
-            heapq.heappush(heap, (0.0, st))
+        st0 = (xi0, yi0, 1 if da[0] != 0 else 2)
+        dist[st0] = 0.0
+        prev[st0] = None
+        heapq.heappush(heap, (0.0, st0))
         goal = None
         while heap:
             d, st = heapq.heappop(heap)
@@ -438,8 +1221,6 @@ def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None, net=None):
                 jx, jy = ix + dix, iy + diy
                 if not (0 <= jx < nx and 0 <= jy < ny):
                     continue
-                if jx == xi0 and jy == yi0:
-                    continue  # 不回访起点引脚
                 q = (xs[jx], ys[jy])
                 if not free(p, q):
                     continue
@@ -470,19 +1251,16 @@ def _route_two(pa, pb, obstacles, bounds, wires=None, pins=None, net=None):
                 continue
             out.append(q)
         out.append(clean[-1])
-        # 直连导线自带的网标文字（EDA 放在首段中点）不能顶出模块框
-        if tw and len(out) >= 2:
-            p0, p1 = out[0], out[1]
-            mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
-            if abs(p0[1] - p1[1]) < 0.01:
-                b = (mx, my, mx + tw, my + _LABEL_H)
-            else:
-                b = (mx - _LABEL_H, my, mx, my + tw)
-            if not (lo_x - 0.5 <= b[0] and b[2] <= hi_x + 0.5 and lo_y - 0.5 <= b[1] and b[3] <= hi_y + 0.5):
-                return None
         return out
 
-    return attempt()
+    res = attempt()
+    if res is None and stub_b > 8.0:
+        # 长引出段被障碍挡住时退回短引出段（网标避让由调用方校验）
+        a1 = (ax + da[0] * 8.0, ay + da[1] * 8.0)
+        b1 = (bx + db[0] * 8.0, by + db[1] * 8.0)
+        own_labels[:] = [_autobox_of(b1, (bx, by), tw)] if tw else []
+        res = attempt()
+    return res
 
 
 LIST_JS = """
@@ -503,7 +1281,29 @@ for (const ref of __REFS__) {
   const bb = await eda.sch_Primitive.getPrimitivesBBox([pid]);
   var pins = [];
   try { const geo = await eda.sch_SourcePin.getGeometry({ ...identity, primitiveId: pid }); for (const p of ((geo && geo.ok && geo.value) || [])) pins.push({ n: String(p.pinNumber), x: p.x, y: p.y, side: p.side }); } catch (e) {}
-  out.comps[ref] = { pid: pid, x: g.value.x, y: g.value.y, bb: bb, pins: pins };
+  var attrs = [];
+  try {
+    const arr = await eda.sch_PrimitiveAttribute.getAll(pid) || [];
+    const vals = {};
+    for (const a of arr) { try { const k = a.getState_Key(); if (k) vals[k] = a.getState_Value(); } catch (e) {} }
+    for (const a of arr) {
+      let key = null, val = null, vis = null, ax = null, ay = null, rot = 0;
+      try { key = a.getState_Key(); } catch (e) {}
+      if (key !== "Designator" && key !== "Name") continue;
+      try { val = a.getState_Value(); vis = a.getState_ValueVisible(); } catch (e) {}
+      if (vis === false) continue;
+      let text = String(val == null ? "" : val);
+      if (text.indexOf("={") === 0 && text.charAt(text.length - 1) === "}") {
+        const kn = text.slice(2, -1);
+        text = String(vals[kn] == null ? "" : vals[kn]);
+      }
+      if (!text) continue;
+      try { ax = a.getState_X(); ay = a.getState_Y(); rot = a.getState_Rotation() || 0; } catch (e) {}
+      if (ax == null || ay == null) continue;
+      attrs.push({ text: text, dx: Math.round((ax - g.value.x) * 10) / 10, dy: Math.round((ay - g.value.y) * 10) / 10, rot: rot });
+    }
+  } catch (e) {}
+  out.comps[ref] = { pid: pid, x: g.value.x, y: g.value.y, bb: bb, pins: pins, attrs: attrs };
 }
 return out;
 """
@@ -525,7 +1325,7 @@ try { for (const id of (await eda.sch_PrimitiveRectangle.getAllPrimitiveId() || 
 for (const m of __MOVES__) { const r = await eda.sch_SourcePrimitiveComponent.update({ ...identity, primitiveId: m.pid, x: m.x, y: m.y }); if (r.ok) out.moved++; else out.failed.push({ ref: m.ref, err: r.error && r.error.code }); }
 for (const b of __BOXES__) { try { const rr = await eda.sch_SourcePrimitiveRectangle.add({ ...identity, x: b.left, y: b.bottom, width: b.w, height: b.h }); if (rr && rr.ok) out.rects++; } catch (e) {} }
 for (const t of __TEXTS__) { try { const r = await eda.sch_SourcePrimitiveText.add({ ...identity, text: t.text, x: t.x, y: t.y }); if (r.ok) out.texts++; } catch (e) {} }
-for (const w of __WIRES__) { try { const r = await eda.sch_SourcePrimitiveWire.add({ ...identity, line: w.pts, net: w.net }); if (r.ok) out.wires++; else out.wireFailed.push({ net: w.net, err: r.error && r.error.code }); } catch (e) { out.wireFailed.push({ net: w.net, err: String((e && e.message) || e).slice(0, 60) }); } }
+for (const w of __WIRES__) { try { const r = await eda.sch_SourcePrimitiveWire.add({ ...identity, line: w.line, net: w.net }); if (r.ok) out.wires++; else out.wireFailed.push({ net: w.net, err: r.error && r.error.code }); } catch (e) { out.wireFailed.push({ net: w.net, err: String((e && e.message) || e).slice(0, 60) }); } }
 try { await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 20000 }); } catch (e) {}
 return out;
 """
@@ -563,6 +1363,176 @@ def _page_display(case: Path) -> dict[str, str]:
             return {}
     return {}
 
+
+
+def _straight_pairs(pins_ok):
+    """找出“同一直线、朝向相对”的成对引脚（可直连），按间距从小到大排。pins_ok 元素需含 x/y/side。"""
+    out = []
+    for i in range(len(pins_ok)):
+        pa = pins_ok[i]
+        for j in range(i + 1, len(pins_ok)):
+            pb = pins_ok[j]
+            sa, sb = pa["side"], pb["side"]
+            if sa == "right" and sb == "left" and abs(pa["y"] - pb["y"]) < 0.01 and pa["x"] < pb["x"]:
+                out.append((i, j, pb["x"] - pa["x"]))
+            elif sa == "left" and sb == "right" and abs(pa["y"] - pb["y"]) < 0.01 and pb["x"] < pa["x"]:
+                out.append((i, j, pa["x"] - pb["x"]))
+            elif sa == "top" and sb == "bottom" and abs(pa["x"] - pb["x"]) < 0.01 and pa["y"] < pb["y"]:
+                out.append((i, j, pb["y"] - pa["y"]))
+            elif sa == "bottom" and sb == "top" and abs(pa["x"] - pb["x"]) < 0.01 and pb["y"] < pa["y"]:
+                out.append((i, j, pa["y"] - pb["y"]))
+    out.sort(key=lambda t: (t[2], t[0], t[1]))
+    return out
+
+
+def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=None):
+    """同模块 signal 网里，把“同一直线、朝向相对”的成对引脚用直线导线相连（多端网可连其中的成对引脚），
+    其余引脚继续用网标。返回 (wires, wired_nets, wired_pins, wire_segs, auto_labels, failed)。"""
+    wires, wired_nets, wire_segs, auto_labels, failed = [], [], [], [], []
+    wired_pins = set()
+    keep_labels = dict(label_boxes)
+    attr_boxes = attr_boxes or {}
+
+    for net in ir.nets:
+        if net.kind != "signal" or len(net.endpoints) < 2:
+            continue
+        eps = list(net.endpoints)
+        mod_name = boxes_ref.get(eps[0].ref)
+        if not mod_name or any(boxes_ref.get(e.ref) != mod_name for e in eps):
+            continue
+        pins_ok = []
+        for e in eps:
+            pv = pin_new.get((e.ref, str(e.pin)))
+            if pv is None:
+                break
+            pins_ok.append((e, pv))
+        if len(pins_ok) != len(eps):
+            continue
+        blk = next(b for b in plan["blocks"] if b["name"] == mod_name)
+        bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
+        mod_refs = [r for r in boxes_ref if boxes_ref[r] == mod_name]
+        mod_pins = [(rr, pp, v) for (rr, pp), v in pin_new.items() if boxes_ref.get(rr) == mod_name]
+        mod_attrs = [ab for rr in mod_refs for ab in (attr_boxes.get(rr) or [])]
+        tw_n = _text_w(net.name)
+        used = set()
+        got_any = False
+        for i, j, _gap in _straight_pairs([p for _e, p in pins_ok]):
+            if i in used or j in used:
+                continue
+            ea, pa = pins_ok[i]
+            eb, pb = pins_ok[j]
+            ka = (ea.ref, str(ea.pin))
+            kb = (eb.ref, str(eb.pin))
+            p, q = (pa["x"], pa["y"]), (pb["x"], pb["y"])
+            lb = _autobox_of(p, q, tw_n)
+            bad = False
+            # 导线本体不能压器件、网标、引脚、别的导线或标签间缝
+            if not (bounds[0] - 0.5 <= min(p[0], q[0]) and max(p[0], q[0]) <= bounds[2] + 0.5
+                    and bounds[1] - 0.5 <= min(p[1], q[1]) and max(p[1], q[1]) <= bounds[3] + 0.5):
+                bad = True
+            if not bad:
+                for rr in mod_refs:
+                    if _seg_hits_bbox(p, q, new_bbox[rr], margin=0.0):
+                        bad = True
+                        break
+            if not bad:
+                for key, lbox in keep_labels.items():
+                    if key == ka or key == kb:
+                        continue
+                    if boxes_ref.get(key[0]) != mod_name:
+                        continue
+                    if _seg_hits_bbox(p, q, lbox, margin=0.5):
+                        bad = True
+                        break
+            if not bad:
+                for ab in mod_attrs:
+                    if _seg_hits_bbox(p, q, ab, margin=0.2):
+                        bad = True
+                        break
+            if not bad:
+                for g in guards:
+                    if (g[1], g[2]) == ka or (g[1], g[2]) == kb or (g[1], g[3]) == ka or (g[1], g[3]) == kb:
+                        continue
+                    if _seg_hits_bbox(p, q, g[0], margin=0.3):
+                        bad = True
+                        break
+            if not bad:
+                for rr, pp, pv in mod_pins:
+                    if (rr, pp) == ka or (rr, pp) == kb:
+                        continue
+                    if (abs(p[1] - q[1]) < 0.01 and abs(pv["y"] - p[1]) < 0.6
+                            and min(p[0], q[0]) - 0.5 < pv["x"] < max(p[0], q[0]) + 0.5):
+                        bad = True
+                        break
+                    if (abs(p[0] - q[0]) < 0.01 and abs(pv["x"] - p[0]) < 0.6
+                            and min(p[1], q[1]) - 0.5 < pv["y"] < max(p[1], q[1]) + 0.5):
+                        bad = True
+                        break
+            if not bad:
+                for s1, s2, _sn in wire_segs:
+                    if _wire_conflict(p, q, (s1, s2, _sn), net.name):
+                        bad = True
+                        break
+            if not bad:
+                for ab in auto_labels:
+                    if _seg_hits_bbox(p, q, ab, margin=0.5):
+                        bad = True
+                        break
+            # 自动网标（末段中点）不能出框、压器件/网标/引脚/别的导线/别的自动网标
+            if not bad and not (bounds[0] - 0.5 <= lb[0] and lb[2] <= bounds[2] + 0.5
+                                and bounds[1] - 0.5 <= lb[1] and lb[3] <= bounds[3] + 0.5):
+                bad = True
+            if not bad:
+                for rr in mod_refs:
+                    if _rects_overlap(lb, new_bbox[rr], 0.5):
+                        bad = True
+                        break
+            if not bad:
+                for key, lbox in keep_labels.items():
+                    if key == ka or key == kb:
+                        continue
+                    if boxes_ref.get(key[0]) != mod_name:
+                        continue
+                    if _rects_overlap(lb, lbox, 0.5):
+                        bad = True
+                        break
+            if not bad:
+                for rr, pp, pv in mod_pins:
+                    if lb[0] < pv["x"] < lb[2] and lb[1] < pv["y"] < lb[3]:
+                        bad = True
+                        break
+            if not bad:
+                for ab in mod_attrs:
+                    if _rects_overlap(lb, ab, 0.5):
+                        bad = True
+                        break
+            if not bad:
+                for s1, s2, _sn in wire_segs:
+                    if _seg_hits_bbox(s1, s2, lb, margin=0.8):
+                        bad = True
+                        break
+            if not bad:
+                for ab in auto_labels:
+                    if _rects_overlap(lb, ab, 1.0):
+                        bad = True
+                        break
+            if bad:
+                continue
+            used.add(i)
+            used.add(j)
+            got_any = True
+            wires.append({"net": net.name, "pts": [[round(p[0], 1), round(p[1], 1)], [round(q[0], 1), round(q[1], 1)]]})
+            wire_segs.append((p, q, net.name))
+            auto_labels.append(lb)
+            wired_pins.add(ka)
+            wired_pins.add(kb)
+            keep_labels.pop(ka, None)
+            keep_labels.pop(kb, None)
+        if got_any:
+            wired_nets.append(net.name)
+        else:
+            failed.append(net.name)
+    return wires, wired_nets, wired_pins, wire_segs, auto_labels, failed
 
 def run(case_dir: str | Path, session: str) -> dict:
     case = Path(case_dir).resolve()
@@ -638,33 +1608,36 @@ def run(case_dir: str | Path, session: str) -> dict:
                 links[r] = hits
             centered_meta[mod["name"]] = {"big": big, "small": small, "links": links}
         labels_info = _label_blocks(comps, pref, ir, sizes)
-        try:
-            plan = plan_layout(mods, sizes, labels_info, centered_meta)
-        except ValueError:
-            plan = plan_layout(mods, sizes, labels_info)
-        # 把网标占位也算进模块框：框内放不下就把内容右移并加宽模块框（只影响溢出的模块）
-        mod_refs = {m["name"]: m["refs"] for m in mods}
-        for b in plan["blocks"]:
-            minx = maxx = None
-            for ref in mod_refs.get(b["name"], []):
-                if ref not in b["pos"] or ref not in sizes:
-                    continue
-                px = b["pos"][ref][0]
-                le, re = _ref_label_extents(labels_info, ref)
-                if minx is None or px - le < minx:
-                    minx = px - le
-                if maxx is None or px + sizes[ref][0] + re > maxx:
-                    maxx = px + sizes[ref][0] + re
-            if minx is None:
-                continue
-            shift = 2.0 - minx if minx < 2.0 else 0.0
-            if shift > 0:
+        # 连接驱动排布器：按网络把相连引脚对齐，再打包进页；失败才退回旧排布
+        plan = _plan_page_connections(mods, comps, ir, pref)
+        if plan is None:
+            try:
+                plan = plan_layout(mods, sizes, labels_info, centered_meta)
+            except ValueError:
+                plan = plan_layout(mods, sizes, labels_info)
+            # 把网标占位也算进模块框：框内放不下就把内容右移并加宽模块框（只影响溢出的模块）
+            mod_refs = {m["name"]: m["refs"] for m in mods}
+            for b in plan["blocks"]:
+                minx = maxx = None
                 for ref in mod_refs.get(b["name"], []):
-                    if ref in b["pos"]:
-                        b["pos"][ref] = (b["pos"][ref][0] + shift, b["pos"][ref][1])
-                maxx += shift
-            if maxx + 2.0 > b["w"]:
-                b["w"] = maxx + 2.0
+                    if ref not in b["pos"] or ref not in sizes:
+                        continue
+                    px = b["pos"][ref][0]
+                    le, re = _ref_label_extents(labels_info, ref)
+                    if minx is None or px - le < minx:
+                        minx = px - le
+                    if maxx is None or px + sizes[ref][0] + re > maxx:
+                        maxx = px + sizes[ref][0] + re
+                if minx is None:
+                    continue
+                shift = 2.0 - minx if minx < 2.0 else 0.0
+                if shift > 0:
+                    for ref in mod_refs.get(b["name"], []):
+                        if ref in b["pos"]:
+                            b["pos"][ref] = (b["pos"][ref][0] + shift, b["pos"][ref][1])
+                    maxx += shift
+                if maxx + 2.0 > b["w"]:
+                    b["w"] = maxx + 2.0
         moves, boxes, texts, boxes_ref = [], [], [], {}
         new_anchor, new_bbox = {}, {}
         for b in plan["blocks"]:
@@ -674,12 +1647,19 @@ def run(case_dir: str | Path, session: str) -> dict:
             texts.append({"text": cap, "x": round(b["x"] + 10, 1), "y": round(top - 22, 1)})
             mod = next(m for m in mods if m["name"] == b["name"])
             for ref in mod["refs"]:
-                dx, dy = b["pos"][ref]; w, h = sizes[ref]
-                tx = b["x"] + dx + w / 2; ty = H - (b["y"] + dy + h / 2)
+                if ref not in comps:
+                    continue
                 c = comps[ref]; bb = c.get("bb") or {}
-                cx = (float(bb.get("minX", 0)) + float(bb.get("maxX", 0))) / 2
-                cy = (float(bb.get("minY", 0)) + float(bb.get("maxY", 0))) / 2
-                nx = round(tx - (cx - float(c["x"])), 1); ny = round(ty - (cy - float(c["y"])), 1)
+                if "anchor" in b:
+                    if ref not in b["anchor"]:
+                        continue
+                    nx, ny = b["anchor"][ref]
+                else:
+                    dx, dy = b["pos"][ref]; w, h = sizes[ref]
+                    tx = b["x"] + dx + w / 2; ty = H - (b["y"] + dy + h / 2)
+                    cx = (float(bb.get("minX", 0)) + float(bb.get("maxX", 0))) / 2
+                    cy = (float(bb.get("minY", 0)) + float(bb.get("maxY", 0))) / 2
+                    nx = round(tx - (cx - float(c["x"])), 1); ny = round(ty - (cy - float(c["y"])), 1)
                 moves.append({"ref": ref, "pid": c["pid"], "x": nx, "y": ny})
                 boxes_ref[ref] = b["name"]; new_anchor[ref] = (nx, ny)
                 ddx, ddy = nx - float(c["x"]), ny - float(c["y"])
@@ -689,6 +1669,12 @@ def run(case_dir: str | Path, session: str) -> dict:
             c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
             for p in (c.get("pins") or []):
                 pin_new[(ref, str(p["n"]))] = {"x": float(p["x"]) - ox + nx, "y": float(p["y"]) - oy + ny, "side": p.get("side")}
+        attr_boxes = {}
+        for ref in pref:
+            if ref not in new_anchor:
+                continue
+            nx, ny = new_anchor[ref]
+            attr_boxes[ref] = _attr_boxes(_part_model(comps, ref), nx, ny)
         # 预测网标文字占位（别让直连导线从别人的网标文字上穿过去）
         net_of = {}
         for net in ir.nets:
@@ -743,128 +1729,21 @@ def run(case_dir: str | Path, session: str) -> dict:
                 y2 = pin_new[(ref, p2)]["y"]
                 if y2 - y1 > 0.2:
                     guards.append(((min(b1[0], b2[0]), y1, max(b1[2], b2[2]), y2), ref, p1, p2))
-        wires, wired_nets, wire_segs = [], [], []
-        auto_labels = []  # 已布直连导线自带的网标占位（EDA 放在首段中点），后面的导线不能压
-
-        def _chain_orders(pins_ok):
-            k = len(pins_ok)
-            if k == 2:
-                return [[0, 1]]
-            pv = [p for _e, p in pins_ok]
-
-            def dist(i, j):
-                return abs(pv[i]["x"] - pv[j]["x"]) + abs(pv[i]["y"] - pv[j]["y"])
-
-            orders = [list(range(k)), list(reversed(range(k)))]
-            for start in range(k):
-                rem = [i for i in range(k) if i != start]
-                order = [start]
-                cur = start
-                while rem:
-                    nxt = min(rem, key=lambda j: dist(cur, j))
-                    order.append(nxt)
-                    rem.remove(nxt)
-                    cur = nxt
-                if order not in orders:
-                    orders.append(order)
-            return orders
-
-        for net in ir.nets:
-            if net.kind != "signal" or len(net.endpoints) < 2:
-                continue
-            eps = list(net.endpoints)
-            mod_name = boxes_ref.get(eps[0].ref)
-            if not mod_name or any(boxes_ref.get(e.ref) != mod_name for e in eps):
-                continue
-            pins_ok = []
-            for e in eps:
-                pv = pin_new.get((e.ref, str(e.pin)))
-                if pv is None:
-                    break
-                pins_ok.append((e, pv))
-            if len(pins_ok) != len(eps):
-                continue
-            blk = next(b for b in plan["blocks"] if b["name"] == mod_name)
-            bounds = (blk["x"] + 2, H - blk["y"] - blk["h"] + 2, blk["x"] + blk["w"] - 2, H - blk["y"] - TITLE_H + 2)
-            # 器件包围盒上下再留出位号/型号文字的高度（走线别压在 U11 下方 "RT9013-33GB" 这类文字上）
-            obstacles = [(new_bbox[r][0], new_bbox[r][1] - 12.0, new_bbox[r][2], new_bbox[r][3] + 2.0)
-                         for r in boxes_ref if boxes_ref[r] == mod_name]
-            ep_keys = {(e.ref, str(e.pin)) for e in eps}
-            obstacles += [(*box, 1.0) for (rr, pp), box in label_boxes.items()
-                          if boxes_ref.get(rr) == mod_name and (rr, pp) not in ep_keys]
-            obstacles += [(*g[0], 0.3) for g in guards
-                          if (g[1], g[2]) not in ep_keys and (g[1], g[3]) not in ep_keys]
-            obstacles += [(*b, 1.5) for b in auto_labels]
-            others = [(v["x"], v["y"]) for (rr, pp), v in pin_new.items()
-                      if boxes_ref.get(rr) == mod_name and (rr, pp) not in ep_keys]
-            tw_n = _text_w(net.name)
-
-            def _autobox(pts):
-                p0, p1 = pts[0], pts[1]
-                mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
-                if abs(p0[1] - p1[1]) < 0.01:
-                    return (mx, my, mx + tw_n, my + _LABEL_H)
-                return (mx - _LABEL_H, my, mx, my + tw_n)
-
-            best = None
-            for order in _chain_orders(pins_ok):
-                temp = list(wire_segs)
-                order_extra = []
-                new_labels = []
-                paths = []
-                ok = True
-                for a, b in zip(order, order[1:]):
-                    pts = _route_two(pins_ok[a][1], pins_ok[b][1], obstacles + order_extra, bounds, temp, others, net.name)
-                    if not pts:
-                        ok = False
-                        break
-                    paths.append(pts)
-                    ab = _autobox(pts)
-                    new_labels.append(ab)
-                    order_extra.append((*ab, 1.5))
-                    for kk in range(len(pts) - 1):
-                        temp.append((pts[kk], pts[kk + 1], net.name))
-                if ok:
-                    bad = False
-                    for i, lb in enumerate(new_labels):
-                        for s1, s2, _sn in wire_segs:
-                            if _seg_hits_bbox(s1, s2, lb, margin=0.8):
-                                bad = True
-                                break
-                        if bad:
-                            break
-                        # 同网链的其它段也不许穿过自己的自动网标文字（首段贴标签不算）
-                        for j, pj in enumerate(paths):
-                            for kk in range(len(pj) - 1):
-                                if j == i and kk == 0:
-                                    continue
-                                if _seg_hits_bbox(pj[kk], pj[kk + 1], lb, margin=0.0):
-                                    bad = True
-                                    break
-                            if bad:
-                                break
-                        if bad:
-                            break
-                        for eb in auto_labels:
-                            if _rects_overlap(lb, eb, 1.0):
-                                bad = True
-                                break
-                        if bad:
-                            break
-                    if not bad:
-                        best = (paths, temp, new_labels)
-                        break
-            if best:
-                paths, wire_segs, new_labels = best
-                auto_labels.extend(new_labels)
-                for pts in paths:
-                    wires.append({"net": net.name, "pts": [[round(x, 1), round(y, 1)] for x, y in pts]})
-                wired_nets.append(net.name)
+        wires, wired_nets, wired_pins, wire_segs, auto_labels, wire_failed = plan_wires(
+            ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=attr_boxes)
+        # EDA 的导线 line 是 [p0,p1, p1,p2, ...] 的段对平铺格式（每相邻两点一段）
+        wire_specs = []
+        for w in wires:
+            pts = w["pts"]
+            ln = []
+            for k in range(len(pts) - 1):
+                ln.append(pts[k]); ln.append(pts[k + 1])
+            wire_specs.append({"net": w["net"], "line": ln})
         js = (APPLY_JS.replace("__PAGE__", json.dumps(pg))
               .replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
               .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))
               .replace("__TEXTS__", json.dumps(texts, ensure_ascii=False))
-              .replace("__WIRES__", json.dumps(wires, ensure_ascii=False)))
+              .replace("__WIRES__", json.dumps(wire_specs, ensure_ascii=False)))
         applied = run_invoke(session, js, timeout_ms=600_000) or {}
         chk = run_invoke(session, CHECK_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)).replace("__TB_LINE__", str(MARGIN + TB_RESERVE)).replace("__TB_X0__", str(TB_X0)), timeout_ms=180_000) or {}
         inside = (chk.get("minX", -1) >= MARGIN - 10 and chk.get("maxX", 9999) <= W - MARGIN + 10 and chk.get("minY", -1) >= MARGIN - 10 and chk.get("maxY", 9999) <= H - MARGIN + 10)
@@ -872,7 +1751,7 @@ def run(case_dir: str | Path, session: str) -> dict:
             "page": pg, "refs": len(pref), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
             "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
             "wiresPlanned": len(wires), "wiresCreated": applied.get("wires"), "wireFailed": applied.get("wireFailed"),
-            "wiredNets": wired_nets, "cleaned": applied.get("cleaned"),
+            "wiredNets": wired_nets, "wireNotWired": wire_failed, "cleaned": applied.get("cleaned"),
             "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside,
             "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "titleBlockHits": chk.get("tbHits"), "pageInfo": chk.get("page"),
         }

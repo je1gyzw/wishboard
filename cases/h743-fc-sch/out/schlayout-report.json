@@ -4,7 +4,7 @@
     {
       "page": "主控与电源",
       "refs": 17,
-      "gap": 35,
+      "gap": 60.0,
       "cols": 2,
       "blocks": 2,
       "moved": 17,
@@ -15,21 +15,26 @@
       "wiresCreated": 4,
       "wireFailed": [],
       "wiredNets": [
-        "BEC5_BOOT",
+        "BEC5_SW",
         "BEC5_FB",
+        "BEC9_SW",
+        "BEC9_FB"
+      ],
+      "wireNotWired": [
+        "BEC5_BOOT",
         "BEC9_BOOT"
       ],
       "cleaned": {
-        "labels": 104,
-        "wires": 124,
+        "labels": 103,
+        "wires": 123,
         "texts": 2,
         "rects": 2
       },
       "bbox": {
-        "minX": 101.69999999999999,
-        "maxX": 1062.1000499996992,
-        "minY": 192,
-        "maxY": 703
+        "minX": 116.69999999999999,
+        "maxX": 926.8,
+        "minY": 215.5,
+        "maxY": 726.5
       },
       "insideSheet": true,
       "overlaps": 0,
@@ -45,32 +50,36 @@
     {
       "page": "通信与交互",
       "refs": 20,
-      "gap": 55,
+      "gap": 60.0,
       "cols": 2,
       "blocks": 3,
       "moved": 20,
       "failed": [],
       "rects": 3,
       "texts": 3,
-      "wiresPlanned": 3,
-      "wiresCreated": 3,
+      "wiresPlanned": 4,
+      "wiresCreated": 4,
       "wireFailed": [],
       "wiredNets": [
         "OSD_RST",
         "BUZZER_BASE",
+        "BUZZER_DRV",
+        "LDO_EN"
+      ],
+      "wireNotWired": [
         "BUZZER"
       ],
       "cleaned": {
-        "labels": 62,
-        "wires": 70,
+        "labels": 61,
+        "wires": 68,
         "texts": 3,
         "rects": 3
       },
       "bbox": {
-        "minX": 88,
-        "maxX": 1064.6,
-        "minY": 185,
-        "maxY": 703
+        "minX": 57,
+        "maxX": 933.6,
+        "minY": 190.10000000000002,
+        "maxY": 726.5
       },
       "insideSheet": true,
       "overlaps": 0,
@@ -86,31 +95,35 @@
     {
       "page": "传感器与接口",
       "refs": 20,
-      "gap": 45,
-      "cols": 3,
+      "gap": 34.0,
+      "cols": 2,
       "blocks": 4,
       "moved": 20,
       "failed": [],
       "rects": 4,
       "texts": 4,
-      "wiresPlanned": 5,
-      "wiresCreated": 5,
+      "wiresPlanned": 3,
+      "wiresCreated": 3,
       "wireFailed": [],
       "wiredNets": [
+        "USB_DP_IN",
         "USB_DM_IN",
         "CC2"
       ],
+      "wireNotWired": [
+        "CC1"
+      ],
       "cleaned": {
         "labels": 69,
-        "wires": 78,
+        "wires": 76,
         "texts": 4,
         "rects": 4
       },
       "bbox": {
-        "minX": 88,
-        "maxX": 1058.9,
-        "minY": 281.5,
-        "maxY": 703
+        "minX": 96.5,
+        "maxX": 1057.9,
+        "minY": 225.7,
+        "maxY": 726.5
       },
       "insideSheet": true,
       "overlaps": 0,
@@ -126,8 +139,8 @@
     {
       "page": "排母引出与外围",
       "refs": 32,
-      "gap": 45,
-      "cols": 3,
+      "gap": 60.0,
+      "cols": 2,
       "blocks": 3,
       "moved": 32,
       "failed": [],
@@ -137,6 +150,7 @@
       "wiresCreated": 0,
       "wireFailed": [],
       "wiredNets": [],
+      "wireNotWired": [],
       "cleaned": {
         "labels": 113,
         "wires": 142,
@@ -144,10 +158,10 @@
         "rects": 3
       },
       "bbox": {
-        "minX": 97.5,
-        "maxX": 1035.2,
-        "minY": 224,
-        "maxY": 703
+        "minX": 57,
+        "maxX": 761,
+        "minY": 85.5,
+        "maxY": 726.5
       },
       "insideSheet": true,
       "overlaps": 0,
