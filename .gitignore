@@ -37,3 +37,6 @@ design/**/*.png
 
 # 被系统拦下的损坏工程副本，不入库
 _junk/
+
+# 本地交接文档（不上传 GitHub）
+CODEX_HANDOFF.md
