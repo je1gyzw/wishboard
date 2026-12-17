@@ -1,0 +1,72 @@
+{
+  "project": "h743-symbol-lab",
+  "components": 94,
+  "pages": [
+    "主控与电源",
+    "传感器与接口",
+    "通信与交互",
+    "排母引出与外围"
+  ],
+  "ir": {
+    "nets": 154,
+    "endpoints_connected": 380,
+    "endpoints_noconnect": 71
+  },
+  "netlist_verification": {
+    "total": 451,
+    "matched": 451,
+    "missing": 0,
+    "wrong": 0,
+    "badNoConnect": 0,
+    "extra": 0,
+    "pass": true
+  },
+  "symbols": {
+    "NetLabel": 258,
+    "Power": 46,
+    "Ground": 41,
+    "AnalogGround": 1,
+    "ProtectGround": 1,
+    "OffPage": {
+      "total": 24,
+      "In": 12,
+      "Out": 3,
+      "BI": 9
+    },
+    "NetPort": {
+      "total": 9,
+      "IN": 3,
+      "OUT": 3,
+      "BI": 3
+    },
+    "TestPoint": 5,
+    "ShortCircuitFlag": 2,
+    "DifferentialPairsFlag": 1,
+    "Bus": 1,
+    "NoConnect": 71
+  },
+  "measured": {
+    "ground_net_final": "AGND",
+    "offpage_requires_wire": true,
+    "offpage_name_align_start_value": 2,
+    "offpage_name_align_end_value": 8,
+    "differentialPair_empty": true,
+    "differentialPairGroups_empty": true,
+    "bus_netClass": [
+      "PWM[1:10]"
+    ],
+    "testpoints_connected": [
+      "TP1",
+      "TP2",
+      "TP3",
+      "TP4",
+      "TP5"
+    ]
+  },
+  "outputs": [
+    "out/sch-p1-mcu-power.png",
+    "out/sch-p2-sensor-io.png",
+    "out/sch-p3-comm.png",
+    "out/sch-p4-headers.png"
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "case": "h743-symbol-lab",
+  "pages": [
+    {
+      "page": "主控与电源",
+      "refs": 17,
+      "gap": 60.0,
+      "cols": 2,
+      "blocks": 2,
+      "moved": 17,
+      "failed": [],
+      "rects": 2,
+      "texts": 4,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
+      "wireFailed": [],
+      "wiredNets": [],
+      "wireNotWired": [],
+      "cleaned": {
+        "labels": 0,
+        "wires": 0,
+        "texts": 4,
+        "rects": 2
+      },
+      "bbox": {
+        "minX": 116.69999999999999,
+        "maxX": 926.4,
+        "minY": 215.5,
+        "maxY": 726.5
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    },
+    {
+      "page": "通信与交互",
+      "refs": 20,
+      "gap": 60.0,
+      "cols": 2,
+      "blocks": 3,
+      "moved": 20,
+      "failed": [],
+      "rects": 3,
+      "texts": 5,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
+      "wireFailed": [],
+      "wiredNets": [],
+      "wireNotWired": [],
+      "cleaned": {
+        "labels": 0,
+        "wires": 0,
+        "texts": 0,
+        "rects": 0
+      },
+      "bbox": {
+        "minX": 57,
+        "maxX": 1043.6,
+        "minY": 190.10000000000002,
+        "maxY": 726.5
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    },
+    {
+      "page": "传感器与接口",
+      "refs": 20,
+      "gap": 42.0,
+      "cols": 2,
+      "blocks": 4,
+      "moved": 20,
+      "failed": [],
+      "rects": 4,
+      "texts": 6,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
+      "wireFailed": [],
+      "wiredNets": [],
+      "wireNotWired": [],
+      "cleaned": {
+        "labels": 0,
+        "wires": 0,
+        "texts": 0,
+        "rects": 0
+      },
+      "bbox": {
+        "minX": 96.5,
+        "maxX": 973.9,
+        "minY": 116.69999999999999,
+        "maxY": 726.5
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    },
+    {
+      "page": "排母引出与外围",
+      "refs": 37,
+      "gap": 60.0,
+      "cols": 2,
+      "blocks": 4,
+      "moved": 37,
+      "failed": [],
+      "rects": 4,
+      "texts": 6,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
+      "wireFailed": [],
+      "wiredNets": [],
+      "wireNotWired": [],
+      "cleaned": {
+        "labels": 0,
+        "wires": 0,
+        "texts": 0,
+        "rects": 0
+      },
+      "bbox": {
+        "minX": 96.5,
+        "maxX": 1018.4,
+        "minY": 67.5,
+        "maxY": 726.5
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    }
+  ],
+  "pass": true
+}

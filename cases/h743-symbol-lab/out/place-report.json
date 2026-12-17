@@ -1,0 +1,18 @@
+{
+  "case": "h743-symbol-lab",
+  "relocate": {
+    "relocated": true,
+    "movedFrom": "E:\\画PCB\\h743-symbol-lab",
+    "projectDir": "E:\\项目二\\design\\h743-symbol-lab",
+    "session": "852cce2c-6d2d-4663-a997-890b17ed9c89"
+  },
+  "session": "852cce2c-6d2d-4663-a997-890b17ed9c89",
+  "projectName": "h743-symbol-lab",
+  "projectId": "4a9cddf1cb9b53a6a98c391cb41691f6e5a5af80dfa5df2c4030b5b7dcf8283b",
+  "schematic": "Schematic1",
+  "page": "主控与电源",
+  "placed": 94,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}
