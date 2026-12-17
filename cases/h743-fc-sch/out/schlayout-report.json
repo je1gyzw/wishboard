@@ -61,8 +61,8 @@
       "failed": [],
       "rects": 3,
       "texts": 5,
-      "wiresPlanned": 15,
-      "wiresCreated": 15,
+      "wiresPlanned": 17,
+      "wiresCreated": 17,
       "wireFailed": [],
       "wiredNets": [
         "LDO_EN",
@@ -163,17 +163,15 @@
       "failed": [],
       "rects": 3,
       "texts": 5,
-      "wiresPlanned": 10,
-      "wiresCreated": 10,
+      "wiresPlanned": 6,
+      "wiresCreated": 6,
       "wireFailed": [],
       "wiredNets": [
-        "V33",
-        "V9",
-        "V5",
-        "GND",
         "SBUS_IN",
         "VBAT_ADC",
-        "VBAT_RAW"
+        "GND",
+        "VBAT_RAW",
+        "V33"
       ],
       "wireNotWired": [],
       "cleaned": {

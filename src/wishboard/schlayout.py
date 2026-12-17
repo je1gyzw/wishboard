@@ -1903,8 +1903,8 @@ def _split_cluster(keys, pin_new):
     return [g1, g2]
 
 
-def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points, long_key=None, long_len=None):
-    """在模块内把同网引脚用一棵正交树连起来，返回单条折线（DFS 回走支路，EDA 一个导线组）。"""
+def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points, long_key=None, long_len=None, wire_space=3.0):
+    """在模块内把同网引脚用一棵正交树连起来；wire_space 为平行导线最小间距（0.03~0.05in）。"""
     import bisect
     import heapq
 
@@ -1927,6 +1927,41 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
     prot_long = None
     prot_s = None
     cur_stub = None
+    route_goal_pts = set()
+
+    def _point_on_seg(pt, a, b):
+        if abs(a[0] - b[0]) < 0.01:
+            if abs(pt[0] - a[0]) > 0.05:
+                return False
+            lo, hi = sorted((a[1], b[1]))
+            return lo - 0.05 <= pt[1] <= hi + 0.05
+        if abs(a[1] - b[1]) < 0.01:
+            if abs(pt[1] - a[1]) > 0.05:
+                return False
+            lo, hi = sorted((a[0], b[0]))
+            return lo - 0.05 <= pt[0] <= hi + 0.05
+        return False
+
+    def _parallel_close(p, q, a, b, space, touch_blocks=True):
+        h1 = abs(p[1] - q[1]) < 0.01
+        h2 = abs(a[1] - b[1]) < 0.01
+        if h1 != h2:
+            return False
+        if h1:
+            dist = abs(p[1] - a[1])
+            lo = max(min(p[0], q[0]), min(a[0], b[0]))
+            hi = min(max(p[0], q[0]), max(a[0], b[0]))
+        else:
+            dist = abs(p[0] - a[0])
+            lo = max(min(p[1], q[1]), min(a[1], b[1]))
+            hi = min(max(p[1], q[1]), max(a[1], b[1]))
+        overlap = hi - lo
+        if dist < 0.05:
+            if overlap > 0.05:
+                return True
+            return touch_blocks and overlap > -0.05
+        return dist < space and overlap > 0.05
+
     for t in terms:
         d = DIRS.get(t["side"])
         if not d:
@@ -1950,10 +1985,17 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
             if _seg_hits_bbox(p, s, box, 0.0):
                 return None
         for seg in l_ws:
-            if _seg2_hit(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
-                if len(seg) > 2 and seg[2] != net_name and _clean_crossing(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
-                    continue
-                return None
+            h1 = abs(p[1] - s[1]) < 0.01
+            h2 = abs(seg[0][1] - seg[1][1]) < 0.01
+            if h1 == h2:
+                if _parallel_close(p, s, seg[0], seg[1], wire_space):
+                    return None
+                continue
+            if not _seg2_hit(p, s, seg[0], seg[1], eps=0.05):
+                continue
+            if len(seg) > 2 and seg[2] != net_name and _clean_crossing(p, s, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                continue
+            return None
         for kk, ox, oy in pin_points.get(t["ref"], []):
             if kk == t["key"]:
                 continue
@@ -1967,8 +2009,11 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
     xs = {round(lo_x, 2), round(hi_x, 2)}
     ys = {round(lo_y, 2), round(hi_y, 2)}
     for inf in infos:
-        xs.add(inf["s"][0])
-        ys.add(inf["s"][1])
+        for pt in (inf["s"], inf["p"]):
+            if lo_x - 0.01 <= pt[0] <= hi_x + 0.01:
+                xs.add(pt[0])
+            if lo_y - 0.01 <= pt[1] <= hi_y + 0.01:
+                ys.add(pt[1])
     for r in obstacles:
         for v in (r[0], r[2]):
             if lo_x - 0.01 <= v <= hi_x + 0.01:
@@ -1982,6 +2027,17 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
                 xs.add(round(pt[0], 2))
             if lo_y - 0.01 <= pt[1] <= hi_y + 0.01:
                 ys.add(round(pt[1], 2))
+        # 为平行走线预留 0.03/0.05in 车道
+        if abs(seg[0][0] - seg[1][0]) < 0.01:
+            for off in (-5.0, -3.0, 3.0, 5.0):
+                v = round(seg[0][0] + off, 2)
+                if lo_x - 0.01 <= v <= hi_x + 0.01:
+                    xs.add(v)
+        elif abs(seg[0][1] - seg[1][1]) < 0.01:
+            for off in (-5.0, -3.0, 3.0, 5.0):
+                v = round(seg[0][1] + off, 2)
+                if lo_y - 0.01 <= v <= hi_y + 0.01:
+                    ys.add(v)
 
     def norm(vals, extras):
         vals = sorted(float(v) for v in vals)
@@ -2108,6 +2164,9 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
             if ib[0] is not None and ib[1] is not None:
                 pts.add(ib)
             if ia[0] is not None and ia[1] is not None and ib[0] is not None and ib[1] is not None:
+                if (a in term_nodes) or (b in term_nodes):
+                    # 引脚引出段上不设中间分支点，避免在引脚旁 1~2mil 处打 T 结
+                    continue
                 if prot_long is not None and ((a == prot_long[0] and b == prot_long[1]) or (a == prot_long[1] and b == prot_long[0])):
                     continue
                 if ia[0] == ib[0]:
@@ -2129,19 +2188,25 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
                 return False
         if cur_stub is not None:
             sp, ss = cur_stub
-            if (abs(sp[1] - ss[1]) < 0.01 and abs(p[1] - q[1]) < 0.01 and abs(p[1] - sp[1]) < 0.5):
-                a = sorted((p[0], q[0])); b = sorted((sp[0], ss[0]))
-                if min(a[1], b[1]) - max(a[0], b[0]) > 0.05:
-                    return False
-            if (abs(sp[0] - ss[0]) < 0.01 and abs(p[0] - q[0]) < 0.01 and abs(p[0] - sp[0]) < 0.5):
-                a = sorted((p[1], q[1])); b = sorted((sp[1], ss[1]))
-                if min(a[1], b[1]) - max(a[0], b[0]) > 0.05:
-                    return False
+            if _parallel_close(p, q, sp, ss, wire_space, touch_blocks=False):
+                return False
+        for (ea, eb) in edges:
+            if _parallel_close(p, q, ea, eb, wire_space):
+                return False
+            if _seg2_hit(p, q, ea, eb, eps=0.05):
+                h1 = abs(p[1] - q[1]) < 0.01
+                h2 = abs(ea[1] - eb[1]) < 0.01
+                if h1 != h2:
+                    pk = (round(p[0], 2), round(p[1], 2))
+                    qk = (round(q[0], 2), round(q[1], 2))
+                    if (pk in route_goal_pts and _point_on_seg(p, ea, eb)) or (qk in route_goal_pts and _point_on_seg(q, ea, eb)):
+                        continue
+                return False
         for seg in l_ws:
             h1 = abs(p[1] - q[1]) < 0.01
             h2 = abs(seg[0][1] - seg[1][1]) < 0.01
             if h1 == h2:
-                if _seg2_hit(p, q, seg[0], seg[1], eps=ROUTE_WIRE_CLEAR):
+                if _parallel_close(p, q, seg[0], seg[1], wire_space):
                     return False
                 continue
             if not _seg2_hit(p, q, seg[0], seg[1], eps=0.05):
@@ -2177,6 +2242,9 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         si = (idx_of(xs, start[0]), idx_of(ys, start[1]))
         if si[0] is None or si[1] is None:
             return None
+        route_goal_pts.clear()
+        for gk in goals:
+            route_goal_pts.add((round(xs[gk[0]], 2), round(ys[gk[1]], 2)))
         if si in goals and si not in wire_nodes:
             return [start]
         dist = {}
@@ -2237,6 +2305,7 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         out.append(chain[-1])
         return out
 
+    term_nodes = {p2(inf["p"][0], inf["p"][1]) for inf in infos}
     t0 = infos[0]
     add_edge(t0["p"], t0["s"])
     remaining = list(infos[1:])
@@ -2261,7 +2330,6 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
         for a, b in zip(path, path[1:]):
             add_edge(a, b)
 
-    term_nodes = {p2(inf["p"][0], inf["p"][1]) for inf in infos}
     changed = True
     while changed:
         changed = False
@@ -2377,21 +2445,23 @@ def _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name
     return {"edges": [(a, b) for (a, b) in sorted(edges)], "label_anchor": best[1], "label": best[2]}
 
 def _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points):
-    """先按普通短引出线走；若自动网标无空位，再让某一引脚用刚好够长的水平/竖直引出段托住网标。"""
-    res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin_points)
-    if res is not None and res.get("label_anchor") is not None:
-        return res
-    if res is None:
-        return None
+    """平行导线间距优先 0.05in，空间不够退到 0.03in；网标无空位时用长引出段托住网标。"""
+    tw = _text_w(net_name)
     order = {"right": 0, "top": 1, "left": 2, "bottom": 3}
     cand = sorted(terms, key=lambda t: order.get(t.get("side"), 9))
-    tw = _text_w(net_name)
-    for t in cand[:8]:
-        for extra in (3.4, 5.0, 8.0, 12.0, 20.0):
-            res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name,
-                                   pin_points, long_key=t["key"], long_len=2.0 * tw + extra)
-            if res is not None and res.get("label_anchor") is not None:
-                return res
+    for wire_space in (5.0, 3.0):
+        res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name,
+                               pin_points, wire_space=wire_space)
+        if res is not None and res.get("label_anchor") is not None:
+            return res
+        if res is not None:
+            for t in cand[:8]:
+                for extra in (3.4, 5.0, 8.0, 12.0, 20.0):
+                    res = _route_tree_once(terms, comp_rects, other_rects, wire_segs, bounds, net_name,
+                                           pin_points, long_key=t["key"], long_len=2.0 * tw + extra,
+                                           wire_space=wire_space)
+                    if res is not None and res.get("label_anchor") is not None:
+                        return res
     return None
 
 
@@ -2426,6 +2496,9 @@ def _legend_texts(blocks):
 def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=None):
     """模块内同网引脚用正交树导线连通（支持多段/分支），每组只留一个自动网标；失败则保留网标。
     返回 (wires, wired_nets, wired_pins, wire_segs, auto_labels, failed)。"""
+    import os
+    if os.environ.get("WB_NO_DIRECT_WIRES") == "1":
+        return [], [], set(), [], [], []
     wires, wired_nets, wire_segs, auto_labels, failed = [], [], [], [], []
     task_nets = set()
     wired_pins = set()
@@ -2455,6 +2528,9 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
         mod = blk["name"]
         refs = modules.get(mod, [])
         if not refs:
+            continue
+        # 纯排母/接插件引出模块不画直连线，统一用网标（排母之间保持可读）
+        if all(str(r).startswith("J") for r in refs):
             continue
         refset = set(refs)
         bounds = (blk["x"] + 2.0, H - blk["y"] - blk["h"] + 2.0,
