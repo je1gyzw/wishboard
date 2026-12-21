@@ -131,3 +131,50 @@
 
 用户决定：**暂停本案例的 PCB 布线**，优先级转到「原理图排版质量」（分模块、不重叠、不出图框、可改图纸尺寸、可多页、带中文模块说明）。
 布线问题与两次实测记录保留在本文档，待新阶段再处理（三选项：换 LQFP-100 的 STM32H743VIT6 / 缩小布线范围 / 如实收尾）。
+
+## 2026-12-21 22:20 再次尝试 PCB 布线：4 层 + GND 内电层 + 分批布线，得到 DRC 0 的部分布线板
+
+本轮从当前 `design/h743-fc`（89 器件、449 焊盘、83 个有焊盘网络、120.2×110.2 mm 板框、4 个启用信号层 1/2/15/16、0 走线 0 过孔）继续。
+布局复核：**不同网络焊盘包围盒重叠 0 处**（`.tmp/analyze_fc_geom.py`）。
+
+### 失败/超时的整板自动布线尝试
+
+| 尝试 | 配置 | 实测 |
+| --- | --- | --- |
+| A：4 信号层 | ULTRA_FAST，layers 1/2/15/16，clearance 6 / padClearance 6 / width 6 / via 24/12，PWR/GND 加宽，rounds 6、pfPasses 6 | 首遍 46.5s，日志列出 45 个网络 first pass 未闭合；之后 20 分钟停留在 progress 20%，无新日志，手动 `cancelAutoJob` 取消（几何丢弃） |
+| B：Inner1 做 GND 平面 | layers 1/2/16 signal + layer 15 plane GND，pours layer15 GND，cluster []、clusterTries 0 | 首遍 25.3s，33 个网络 open；360~529s 出现 `pf early stop at pass 24 overlaps 19 best 51`（A/B 两次时间略有差异）；之后 15+ 分钟无新日志，取消 |
+| C：整板 1 次 | 同 B，直接跑全部网络 | 未再重复，耗时不可控 |
+
+### 分批布线（成功写出部分结果）
+
+保持 B 的 4 层/GND 平面配置，`existingPrimitiveMode: KEEP`，用 `skipNets` 每次只布一小批网络（`.tmp/fc_batch_route.py`）：
+
+| 批次 | 结果 |
+| --- | --- |
+| 先布非 U1 的 28 个网络（skipNets=U1 的 55 个网络） | **30s 内 completed**：写入 655 段导线、158 个过孔、GND 层15 铺铜 1 个；保存后回读 ratlines=106 |
+| 第1批 U1 网络 I2C_SDA/I2C_SCL/SPI_SCK/SPI_MOSI/SPI_MISO/SWDIO/SWCLK/NRST | 18s completed：lines 863 / vias 194 / ratlines 85 |
+| 第2批 PWM1~PWM8 | 9s completed：lines 918 / vias 205 / ratlines 82（部分网络成功，PWM1/2/3/4/8 仍有飞线） |
+| 第3批 PWM9/PWM10/LED_PWM/SERVO1/SERVO2 | 45s completed：lines 959 / vias 209 / ratlines 81（仅 SERVO1 飞线减少） |
+| 第4~6批 UART*/USB_DP/USB_DM | completed 但**无线新增**（日志：sealed precheck、net open、open UART...） |
+| V33 单网络 | 135s completed：lines 1097 / vias 230 / ratlines 56（V33 飞线从 30 降到 5） |
+| 单个重试 PWM1/CAN_RX/BOOT0/USB_DP/I2C_SCL/SWCLK | 9s completed 但均无新增导线 |
+
+### 当前板子状态（已保存）
+
+- `design/h743-fc/pcb/PCB1.epcb2`：**1097 段导线、230 个过孔、GND 内层（层15）铺铜 1 个、剩余 56 条飞线**。
+- **DRC：0 条**（`.tmp/fc_drc.js` 两次 checkDetailed，42.9s；未连通飞线不计入 DRC 违规）。
+- 剩余 56 条飞线集中在 U1 BGA 信号脚（以及 V33 5 条）：
+  `V33(5)`、PWM1/2/3/4/8(各1)、PWM9/10(各1)、LED_PWM、SERVO2、I2C_SCL、SWCLK、UART1/2/3/4/6/7/8 的 RX/TX（多数各1）、USB_DP/USB_DM、OSC_IN/OSC_OUT(各2)、SD_CS/SD_CD(2)、SPI 相关、CAN_RX/TX、BOOT0、NRST?（NRST 部分已连，实际以飞线表为准）、RSSI_ADC/CURR_ADC/VBAT_ADC、ICM_INT/BMI_INT/BUZZER_CTRL/OSD_CS 等。
+- 现象/判断：前几批 U1 信号走线在 BGA 顶层形成阻挡；后续批次日志出现 `sealed precheck: .J2(UART2_TX) .K7(UART3_RX)`、`net ... open after first pass`，单网络重试也失败。该 BGA 焊盘 12.6 mil、pitch 31.5 mil（0.8mm），板默认 via 外径 0.61mm/最小 0.5mm，无法在焊盘间放 via，只能靠顶层通道逃线；这是剩余网络无法自动布通的主要物理限制（需要重新规划 BGA 扇出/换 LQFP-100/放宽 via 规则或接受部分布线）。
+- 备份/现场脚本：
+  - 布线前干净工程备份：`.tmp/h743-fc-before-route/`
+  - 当前部分布线工程备份：`.tmp/h743-fc-partial-1097/`
+  - 脚本：`.tmp/fc_start4.js`、`fc_start5.js`、`fc_start6.js`、`fc_start7.js`、`fc_batch_route.py`、`fc_ratlines.js`、`fc_drc.js`、`probe_fc_pcb.js`、`export-geom2.js`、`.tmp/h743-geom.json`
+- 另：`h743-fc-sch` 的四页最新原理图版本（89 器件、446/446）对应的 `design/h743-fc-sch/pcb/PCB1.epcb2` 仍是空白模板；本次改的是 `design/h743-fc` 原工程 PCB。
+
+### 下一步可选
+
+1. 用户接受当前**部分布线**（DRC 0、56 飞线）作为阶段成果，或继续手工布剩余网络；
+2. 改 U1 为 LQFP-100 的 STM32H743VIT6（需重建器件/网表/摆放，自动布线更友好）；
+3. 修改 BGA 封装/扇出策略（更小 via/HDI 或手工扇出）后重试自动布线；
+4. 把 `h743-fc-sch` 的最新网表同步到 PCB 工程后再做最终布线。

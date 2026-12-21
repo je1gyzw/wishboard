@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-21",
+  "target": "design/h743-fc/h743-fc.eprj3",
+  "board": {
+    "width_mm": 120.2,
+    "height_mm": 110.2,
+    "signal_layers": [
+      1,
+      2,
+      15,
+      16
+    ],
+    "pads": 449,
+    "components": 89,
+    "nets_with_pads": 83,
+    "diff_net_pad_overlaps": 0
+  },
+  "attempts": [
+    {
+      "name": "A_4layer_full",
+      "layers": [
+        1,
+        2,
+        15,
+        16
+      ],
+      "result": "canceled",
+      "reason": "first pass 46.5s, 45 nets open, stuck at progress 20 for >20min"
+    },
+    {
+      "name": "B_plane_gnd_cluster_off",
+      "layers": [
+        1,
+        2,
+        16
+      ],
+      "plane": "15:GND",
+      "result": "canceled",
+      "reason": "pf early stop pass24 overlaps19 best51 at 360-529s, then >15min no logs"
+    },
+    {
+      "name": "C_staged",
+      "result": "partial_saved",
+      "batches": 10
+    }
+  ],
+  "partial_board": {
+    "lines": 1097,
+    "vias": 230,
+    "pours": [
+      {
+        "layer": 15,
+        "net": "GND"
+      }
+    ],
+    "ratlines": 56,
+    "drc": 0,
+    "drc_duration_s": 42.9
+  },
+  "remaining_ratlines_by_net": {
+    "V33": 5,
+    "RSSI_ADC": 2,
+    "CURR_ADC": 2,
+    "VBAT_ADC": 3,
+    "SBUS_RX": 2,
+    "SD_CD": 2,
+    "OSC_IN": 2,
+    "OSC_OUT": 2,
+    "PWM1": 1,
+    "PWM2": 1,
+    "PWM3": 1,
+    "PWM4": 1,
+    "PWM8": 1,
+    "PWM9": 1,
+    "PWM10": 1,
+    "LED_PWM": 1,
+    "SERVO2": 1,
+    "I2C_SCL": 1,
+    "SWCLK": 1,
+    "UART1_RX": 1,
+    "UART1_TX": 1,
+    "UART2_TX": 1,
+    "UART3_RX": 1,
+    "UART3_TX": 1,
+    "UART4_RX": 1,
+    "UART4_TX": 1,
+    "UART6_RX": 1,
+    "UART6_TX": 1,
+    "UART7_RX": 1,
+    "UART7_TX": 1,
+    "UART8_RX": 1,
+    "UART8_TX": 1,
+    "USB_DP": 1,
+    "USB_DM": 1,
+    "BOOT0": 1,
+    "SD_CS": 1,
+    "ICM_INT": 1,
+    "BMI_INT": 1,
+    "CAN_RX": 1,
+    "CAN_TX": 1,
+    "BUZZER_CTRL": 1,
+    "OSD_CS": 1
+  },
+  "backups": {
+    "before_route": ".tmp/h743-fc-before-route",
+    "partial": ".tmp/h743-fc-partial-1097"
+  }
+}
