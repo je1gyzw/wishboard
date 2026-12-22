@@ -11,8 +11,8 @@
       "blocks": 4,
       "moved": 15,
       "failed": [],
-      "rects": 4,
-      "texts": 6,
+      "rects": 5,
+      "texts": 13,
       "wiresPlanned": 13,
       "wiresCreated": 13,
       "wireFailed": [],
@@ -30,8 +30,8 @@
       "cleaned": {
         "labels": 13,
         "wires": 13,
-        "texts": 6,
-        "rects": 4
+        "texts": 13,
+        "rects": 5
       },
       "bbox": {
         "minX": 91.5,
@@ -105,6 +105,26 @@
           "主控核心板",
           "声光提示"
         ]
+      },
+      "notes": {
+        "ok": true,
+        "configured": 1,
+        "placed": 1,
+        "unplaced": [],
+        "items": [
+          {
+            "ref": "USB-C1",
+            "text": "CC1/CC2 5.1k 下拉用于 5V 受电识别",
+            "x": 46.0,
+            "y": 90.0
+          }
+        ]
+      },
+      "wireCheck": {
+        "ok": true,
+        "planned": 13,
+        "created": 13,
+        "failed": []
       },
       "rules": {
         "componentsPresent": {
@@ -183,6 +203,26 @@
           ],
           "ok": true
         },
+        "wireCheck": {
+          "ok": true,
+          "planned": 13,
+          "created": 13,
+          "failed": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 1,
+          "placed": 1,
+          "unplaced": [],
+          "items": [
+            {
+              "ref": "USB-C1",
+              "text": "CC1/CC2 5.1k 下拉用于 5V 受电识别",
+              "x": 46.0,
+              "y": 90.0
+            }
+          ]
+        },
         "titleBlock": {
           "ok": true,
           "missingConfig": [],
@@ -238,7 +278,7 @@
       "moved": 17,
       "failed": [],
       "rects": 3,
-      "texts": 5,
+      "texts": 6,
       "wiresPlanned": 14,
       "wiresCreated": 14,
       "wireFailed": [],
@@ -256,7 +296,7 @@
       "cleaned": {
         "labels": 14,
         "wires": 14,
-        "texts": 5,
+        "texts": 6,
         "rects": 3
       },
       "bbox": {
@@ -393,6 +433,26 @@
           "温湿度与 O3 传感",
           "PM2.5 检测"
         ]
+      },
+      "notes": {
+        "ok": true,
+        "configured": 1,
+        "placed": 1,
+        "unplaced": [],
+        "items": [
+          {
+            "ref": "U2",
+            "text": "CO2/VOC 传感器远离热源与强气流；ZPH01 需 5V 供电",
+            "x": 46.0,
+            "y": 46.0
+          }
+        ]
+      },
+      "wireCheck": {
+        "ok": true,
+        "planned": 14,
+        "created": 14,
+        "failed": []
       },
       "rules": {
         "componentsPresent": {
@@ -533,6 +593,26 @@
           ],
           "ok": true
         },
+        "wireCheck": {
+          "ok": true,
+          "planned": 14,
+          "created": 14,
+          "failed": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 1,
+          "placed": 1,
+          "unplaced": [],
+          "items": [
+            {
+              "ref": "U2",
+              "text": "CO2/VOC 传感器远离热源与强气流；ZPH01 需 5V 供电",
+              "x": 46.0,
+              "y": 46.0
+            }
+          ]
+        },
         "titleBlock": {
           "ok": true,
           "missingConfig": [],
@@ -588,7 +668,7 @@
       "moved": 6,
       "failed": [],
       "rects": 1,
-      "texts": 3,
+      "texts": 4,
       "wiresPlanned": 3,
       "wiresCreated": 3,
       "wireFailed": [],
@@ -601,7 +681,7 @@
       "cleaned": {
         "labels": 3,
         "wires": 3,
-        "texts": 3,
+        "texts": 4,
         "rects": 1
       },
       "bbox": {
@@ -662,6 +742,26 @@
         "geometricOrder": [
           "2.8寸触摸彩屏"
         ]
+      },
+      "notes": {
+        "ok": true,
+        "configured": 1,
+        "placed": 1,
+        "unplaced": [],
+        "items": [
+          {
+            "ref": null,
+            "text": "触摸屏 I2C1 上拉 4.7k 位于本页 R3/R4",
+            "x": 46.0,
+            "y": 90.0
+          }
+        ]
+      },
+      "wireCheck": {
+        "ok": true,
+        "planned": 3,
+        "created": 3,
+        "failed": []
       },
       "rules": {
         "componentsPresent": {
@@ -725,6 +825,26 @@
             }
           ],
           "ok": true
+        },
+        "wireCheck": {
+          "ok": true,
+          "planned": 3,
+          "created": 3,
+          "failed": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 1,
+          "placed": 1,
+          "unplaced": [],
+          "items": [
+            {
+              "ref": null,
+              "text": "触摸屏 I2C1 上拉 4.7k 位于本页 R3/R4",
+              "x": 46.0,
+              "y": 90.0
+            }
+          ]
         },
         "titleBlock": {
           "ok": true,
@@ -847,6 +967,20 @@
       }
     ]
   },
+  "blockDiagram": {
+    "enabled": true,
+    "ok": true,
+    "page": "主控与电源",
+    "preferredPage": "主控与电源",
+    "lines": [
+      "系统框图 / 电源树",
+      "主控与电源：电源入口与 USB-C → 3.3V 转换与滤波 → 主控核心板 → 声光提示",
+      "传感与显示：CO2 与 VOC 传感 → 温湿度与 O3 传感 → PM2.5 检测",
+      "触摸彩屏：2.8寸触摸彩屏",
+      "电源树：VBUS_5V → U7 → VCC_3V3",
+      "地网络：GND（单地）"
+    ]
+  },
   "rules": {
     "pages": {
       "主控与电源": {
@@ -925,6 +1059,26 @@
             }
           ],
           "ok": true
+        },
+        "wireCheck": {
+          "ok": true,
+          "planned": 13,
+          "created": 13,
+          "failed": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 1,
+          "placed": 1,
+          "unplaced": [],
+          "items": [
+            {
+              "ref": "USB-C1",
+              "text": "CC1/CC2 5.1k 下拉用于 5V 受电识别",
+              "x": 46.0,
+              "y": 90.0
+            }
+          ]
         },
         "titleBlock": {
           "ok": true,
@@ -1087,6 +1241,26 @@
           ],
           "ok": true
         },
+        "wireCheck": {
+          "ok": true,
+          "planned": 14,
+          "created": 14,
+          "failed": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 1,
+          "placed": 1,
+          "unplaced": [],
+          "items": [
+            {
+              "ref": "U2",
+              "text": "CO2/VOC 传感器远离热源与强气流；ZPH01 需 5V 供电",
+              "x": 46.0,
+              "y": 46.0
+            }
+          ]
+        },
         "titleBlock": {
           "ok": true,
           "missingConfig": [],
@@ -1172,6 +1346,26 @@
           ],
           "ok": true
         },
+        "wireCheck": {
+          "ok": true,
+          "planned": 3,
+          "created": 3,
+          "failed": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 1,
+          "placed": 1,
+          "unplaced": [],
+          "items": [
+            {
+              "ref": null,
+              "text": "触摸屏 I2C1 上拉 4.7k 位于本页 R3/R4",
+              "x": 46.0,
+              "y": 90.0
+            }
+          ]
+        },
         "titleBlock": {
           "ok": true,
           "missingConfig": [],
@@ -1194,6 +1388,105 @@
           "changed": true
         }
       }
+    },
+    "domains": {
+      "ok": true,
+      "order": [
+        {
+          "page": "主控与电源",
+          "name": "电源入口与 USB-C",
+          "domain": "power",
+          "flow": 1.0
+        },
+        {
+          "page": "主控与电源",
+          "name": "3.3V 转换与滤波",
+          "domain": "power",
+          "flow": 2.0
+        },
+        {
+          "page": "主控与电源",
+          "name": "主控核心板",
+          "domain": "digital",
+          "flow": 3.0
+        },
+        {
+          "page": "主控与电源",
+          "name": "声光提示",
+          "domain": "mixed",
+          "flow": 4.0
+        },
+        {
+          "page": "传感与显示",
+          "name": "CO2 与 VOC 传感",
+          "domain": "analog",
+          "flow": 1.0
+        },
+        {
+          "page": "传感与显示",
+          "name": "温湿度与 O3 传感",
+          "domain": "analog",
+          "flow": 2.0
+        },
+        {
+          "page": "传感与显示",
+          "name": "PM2.5 检测",
+          "domain": "analog",
+          "flow": 3.0
+        },
+        {
+          "page": "触摸彩屏",
+          "name": "2.8寸触摸彩屏",
+          "domain": "digital",
+          "flow": 1.0
+        }
+      ],
+      "violations": [],
+      "domains": [
+        "analog",
+        "digital",
+        "mixed",
+        "power"
+      ]
+    },
+    "grounding": {
+      "ok": true,
+      "groundNets": [
+        "GND"
+      ],
+      "ties": [],
+      "groups": [
+        [
+          "GND"
+        ]
+      ],
+      "note": "single-ground"
+    },
+    "netNames": {
+      "ok": true,
+      "checked": 29,
+      "bad": []
+    },
+    "version": {
+      "ok": true,
+      "titleVersion": "V1.0",
+      "specVersion": "V1.0",
+      "revisions": [],
+      "latestRevision": null
+    },
+    "blockDiagram": {
+      "enabled": true,
+      "ok": true,
+      "page": "主控与电源",
+      "preferredPage": "主控与电源",
+      "lines": [
+        "系统框图 / 电源树",
+        "主控与电源：电源入口与 USB-C → 3.3V 转换与滤波 → 主控核心板 → 声光提示",
+        "传感与显示：CO2 与 VOC 传感 → 温湿度与 O3 传感 → PM2.5 检测",
+        "触摸彩屏：2.8寸触摸彩屏",
+        "电源树：VBUS_5V → U7 → VCC_3V3",
+        "地网络：GND（单地）"
+      ]
     },
     "pass": true
   },

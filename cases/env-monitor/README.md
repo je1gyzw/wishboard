@@ -7,7 +7,7 @@
 | 规格 `spec.json` | 桌面级空气质量监测仪：PM2.5、CO2、VOC、O3、温湿度 + 2.8 寸彩色触摸屏（实时数据/历史曲线），USB-C 5V 供电，170×120 mm 板框，4 层 |
 | 器件清单 | **38 个**（主控系统板 1、传感器 5、显示屏 1、LDO 1、USB-C 1、蜂鸣器+驱动 2、LED+电阻 12、电容 15） |
 | 映射 `map` | **38/38 命中**立创库，无警告 |
-| 原理图 | 三页中文页名：`主控与电源`、`传感与显示`、`触摸彩屏`；8 个功能模块；摆放 38/38、重叠 0；网表逐引脚校验 **189/189**（44 个 NC）；标题栏字段齐全、模块框不压标题栏、near 19/19、流向校验通过 |
+| 原理图 | 三页中文页名：`主控与电源`、`传感与显示`、`触摸彩屏`；8 个功能模块；摆放 38/38、重叠 0；网表逐引脚校验 **189/189**（44 个 NC）；标题栏字段齐全、模块框不压标题栏、near 19/19、流向/信号域/接地/网标/版本/notes/系统框图校验全部通过 |
 | PCB | **4 层**（铜层 1/2/15/16），170×120 mm；手工模块化布局 38/38（板外 0、包围盒重叠 0、不同网焊盘重叠 0） |
 | 布线 | 自动布线 + 槽区手工修正：**408 段走线 / 65 个过孔 / 0 飞线 / DRC 0** |
 | 制造文件 | `Gerber.zip`（含 GTL、GBL、G1、G2、丝印、阻焊、钢网、板框、钻孔）、`BOM.csv`、`PickAndPlace.csv`、`Netlist.net`，见 `out/pcb-report.json` |
@@ -44,7 +44,13 @@
 - 标题栏信息（`schematic.json` → `titleBlock`）：公司=env-monitor 项目组、绘制=je1gyzw、审阅=自检、版本=V1.0、物料编码=ENV-MON-001；排版开始前写入三页并回读校验。
 - 就近约束（`schematic.json` → `near`）：C1–C15 去耦电容就近所属芯片电源脚，R5/R6/R7/R10 就近对应信号脚，共 19 项全部通过（阈值见配置）。
 - 全图元检查：器件、模块框、文字、导线均不出 A4 图框、不压标题栏（`titleBlockHits=0`）；器件重叠 0；未用引脚 44/44 已放非连接标识（`badNoConnect=[]`）。
-- 导出预览：`out/sch-p1-main-power.png`、`out/sch-p2-sensors-display.png`、`out/sch-p3-touch-display.png`；布局与规则报告 `out/schlayout-report.json`（含 `rules`、`titleBlock`、`near`、`flow`）；网表校验 `out/schematic-report.json`（189/189）。
+- P1 质量规则：
+  - **信号域**：模块标 `domain`（power/analog/digital/mixed），同页同域连续；地网络检查 `GND` 单地通过（多地域时须有 0Ω/磁珠等跨接器件并说明回流）；网标命名 lint 29/29 合法。
+  - **注意事项 notes**：3 条（USB-C 受电识别、CO2/VOC 远离热源与 ZPH01 5V、触摸屏 I2C 上拉）自动放入空白区并避让模块框/图例/标题栏。
+  - **系统框图/电源树**：多页自动在 P1 空白处生成，含各页模块流向与 `VBUS_5V → U7 → VCC_3V3` 电源树、地网络信息。
+  - **版本管理**：`spec.json` 的 `version=V1.0` 与标题栏 `Version` 回读一致；`revisions/` 存在时报告修订列表。
+  - **导线校验**：直连导线计划=创建（13/13、14/14、3/3），失败 0；EDA 自动结点 + 网表 189/189 一致。
+- 导出预览：`out/sch-p1-main-power.png`、`out/sch-p2-sensors-display.png`、`out/sch-p3-touch-display.png`；布局与规则报告 `out/schlayout-report.json`（含 `rules`、`titleBlock`、`near`、`flow`、`notes`、`wireCheck`、`blockDiagram` 等）；网表校验 `out/schematic-report.json`（189/189，含 `rules`）。
 
 ## PCB 设计说明
 
@@ -77,3 +83,4 @@
 - **未铺铜**：当前四层只走线，未添加内层整面地平面/覆铜（如需更低地阻抗可在后续加 GND 覆铜并重跑 DRC）。
 - 制造文件编码：`BOM.csv`、`PickAndPlace.csv` 为 EDA 原生 UTF-16（Excel 可直接打开），`Netlist.net` 为 UTF-8 JSON。
 - 手工布局脚本与布线/收尾脚本在本地 `.tmp/`（不入库）；工程本体在 `design/env-monitor/env-monitor.eprj3`。
+- 自动拆页尚未实现：A4 放不下时仍需在 `schematic.json` 的 `pages/modules` 中人工分页（env-monitor 已按功能拆为 3 页）。

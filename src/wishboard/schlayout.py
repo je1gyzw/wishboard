@@ -8,7 +8,19 @@ from pathlib import Path
 
 from .eda import run_invoke
 from .ir import IR
-from .schrules import check_flow, check_near, check_title_block, near_distance, near_max_mil
+from .schrules import (
+    check_domains,
+    check_flow,
+    check_grounding,
+    check_net_names,
+    check_near,
+    check_notes,
+    check_title_block,
+    check_version,
+    check_wires,
+    near_distance,
+    near_max_mil,
+)
 
 W, H = 1170, 825
 MARGIN = 40
@@ -1974,7 +1986,12 @@ const pages = __PAGES__;
 const out = { pages: [] };
 const FIELD_MAP = { company: ["Company", false], drawn: ["Drawed", false], reviewed: ["Reviewed", false], partNumber: ["Part Number", true], version: ["Version", false] };
 const WANT = ["Company", "Drawed", "Reviewed", "Part Number", "Version", "@Project Name", "@Schematic Name", "@Page Name", "@Page Count", "@Page No", "@Create Date", "@Update Date", "Size"];
-const all = await eda.dmt_Schematic.getAllSchematicPagesInfo() || [];
+let all = [];
+for (let wi = 0; wi < 40; wi++) {
+  all = await eda.dmt_Schematic.getAllSchematicPagesInfo() || [];
+  if (all.length && all.some(function (x) { return pages.indexOf(x.name) >= 0; })) break;
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("tw" + wi, 500, r); });
+}
 for (const name of pages) {
   const p = all.find(function (x) { return x.name === name; }) || all.find(function (x) { return x.uuid === name; });
   if (!p) { out.pages.push({ page: name, ok: false, err: "PAGE_NOT_FOUND" }); continue; }
@@ -2666,7 +2683,34 @@ def _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, net_name, pin
     return None
 
 
-def _legend_texts(blocks):
+def _note_text_w(text):
+    total = 0.0
+    for ch in str(text):
+        total += 10.0 if ord(ch) > 0x2E80 else _GLYPH_W.get(ch, 5.5)
+    return max(12.0, total + 6.0)
+
+
+def _free_rect(occ, bw, bh, step_x=6.0, step_y=4.0):
+    """从图纸左下角开始扫描一块不碰任何占位矩形的空白区（y 向上）。"""
+    y = MARGIN + 4.0
+    while y + bh <= H - MARGIN + 0.1:
+        x = MARGIN + 4.0
+        while x + bw <= W - MARGIN + 0.1:
+            box = (x, y, x + bw, y + bh)
+            if not any(_rects_overlap(box, r, 6.0) for r in occ):
+                return (x, y)
+            x += step_x
+        y += step_y
+    return None
+
+
+def _text_occ(t):
+    w = _note_text_w(t.get("text", ""))
+    x, y = float(t.get("x", 0)), float(t.get("y", 0))
+    return (x - 2.0, y - 4.0, x + w + 2.0, y + 10.0)
+
+
+def _legend_texts(blocks, extra_occ=None):
     """在图纸空白处放一段说明：同名网标相连（可跨页），不同名各自独立。"""
     lines = [
         "注：同名网标在电气上相连（可跨页）；不同名网标彼此独立。",
@@ -2676,22 +2720,115 @@ def _legend_texts(blocks):
     bh = 38.0
     occ = [(b["x"], H - b["y"] - b["h"], b["x"] + b["w"], H - b["y"]) for b in blocks]
     occ.append((TB_X0, MARGIN, W - MARGIN, MARGIN + TB_RESERVE))
-    pos = None
-    y = MARGIN + 4.0
-    while y + bh <= H - MARGIN + 0.1 and pos is None:
-        x = MARGIN + 4.0
-        while x + bw <= W - MARGIN + 0.1:
-            box = (x, y, x + bw, y + bh)
-            if not any(_rects_overlap(box, r, 6.0) for r in occ):
-                pos = (x, y)
-                break
-            x += 6.0
-        y += 4.0
+    occ.extend(extra_occ or [])
+    pos = _free_rect(occ, bw, bh)
     if pos is None:
         return []
     x0, y0 = pos
     return [{"text": lines[0], "x": round(x0 + 4, 1), "y": round(y0 + bh - 10, 1)},
             {"text": lines[1], "x": round(x0 + 4, 1), "y": round(y0 + bh - 26, 1)}]
+
+
+def _note_ok(box, occ, margin=3.0):
+    if box[0] < MARGIN or box[2] > W - MARGIN or box[1] < MARGIN or box[3] > H - MARGIN:
+        return False
+    if _rects_overlap(box, (TB_X0, MARGIN, W - MARGIN, MARGIN + TB_RESERVE), 4.0):
+        return False
+    return not any(_rects_overlap(box, r, margin) for r in occ)
+
+
+def _place_notes(note_items, new_bbox, base_occ):
+    """特殊器件/注意事项标注：优先贴近目标器件，放不下则退到页面空白区；避让所有占位。"""
+    occ = list(base_occ)
+    placed, info, unplaced = [], [], []
+    for note in note_items:
+        text = str(note.get("text") or "").strip()
+        if not text:
+            continue
+        ref = str(note.get("ref") or "").strip()
+        shown = text if (not ref or text.startswith(ref)) else ref + "：" + text
+        tw, th = _note_text_w(shown), 10.0
+        cands = []
+        if ref and ref in new_bbox:
+            x0, y0, x1, y1 = new_bbox[ref]
+            for delta in (10.0, 16.0, 24.0, 34.0, 46.0, 60.0):
+                cands += [(x0, y0 - th - delta), (x0, y1 + delta),
+                          (x1 + 8.0, (y0 + y1) / 2.0 - th / 2.0),
+                          (x0 - tw - 8.0, (y0 + y1) / 2.0 - th / 2.0)]
+        pos = None
+        for x, y in cands:
+            box = (x, y - 2.0, x + tw + 2.0, y + th + 2.0)
+            if _note_ok(box, occ, 3.0):
+                pos = (x, y)
+                break
+        if pos is None:
+            free = _free_rect(occ, tw + 4.0, th + 4.0)
+            if free is not None:
+                pos = (free[0] + 2.0, free[1] + 2.0)
+        if pos is None:
+            unplaced.append({"ref": ref or None, "text": text, "err": "NO_SPACE"})
+            continue
+        x, y = pos
+        box = (x, y - 2.0, x + tw + 2.0, y + th + 2.0)
+        occ.append(box)
+        placed.append({"text": shown, "x": round(x, 1), "y": round(y, 1)})
+        info.append({"ref": ref or None, "text": text, "x": round(x, 1), "y": round(y, 1)})
+    return placed, info, unplaced
+
+
+def _power_tree_lines(ir):
+    power = [n for n in ir.nets if getattr(n, "kind", None) == "power"]
+    ground = [n.name for n in ir.nets if getattr(n, "kind", None) == "ground"]
+    lines = []
+    if power:
+        ref_nets = {}
+        for n in power:
+            for ep in n.endpoints:
+                ref_nets.setdefault(ep.ref, set()).add(n.name)
+        conv, used = [], set()
+        for ref, nets in ref_nets.items():
+            if len(nets) >= 2:
+                ordered = [n.name for n in power if n.name in nets]
+                conv.append("电源树：" + ordered[0] + " → " + ref + " → " + " / ".join(ordered[1:]))
+                used.update(ordered)
+        if conv:
+            lines.extend(conv)
+        else:
+            lines.append("电源网络：" + " / ".join(n.name for n in power))
+        others = [n.name for n in power if n.name not in used] if conv else []
+        if others:
+            lines.append("其它电源：" + " / ".join(others))
+    if ground:
+        lines.append("地网络：" + " / ".join(ground) + ("（单地）" if len(ground) == 1 else "（多地需汇接）"))
+    return lines
+
+
+def _block_diagram_lines(ir, modules, pages_order):
+    lines = ["系统框图 / 电源树"]
+    for pg in pages_order:
+        mods = sorted([m for m in modules if m.get("page") == pg],
+                      key=lambda m: (float(m.get("flow", 0) or 0), int(m.get("order", 0) or 0)))
+        if mods:
+            lines.append(pg + "：" + " → ".join(str(m.get("name") or "") for m in mods))
+    lines.extend(_power_tree_lines(ir))
+    return lines
+
+
+def _place_block_diagram(lines, occ):
+    if not lines:
+        return None
+    width = min(max(_note_text_w(l) for l in lines) + 24.0, 480.0)
+    height = 16.0 * len(lines) + 12.0
+    free = _free_rect(occ, width, height)
+    if free is None:
+        return None
+    x0, y0 = free
+    rect = (round(x0, 1), round(y0, 1), round(x0 + width, 1), round(y0 + height, 1))
+    texts = []
+    for i, line in enumerate(lines):
+        texts.append({"text": line, "x": round(x0 + 10.0, 1),
+                      "y": round(y0 + height - 14.0 - 14.0 * i, 1)})
+    return {"rect": rect, "texts": texts, "lines": lines}
 
 
 def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=None):
@@ -2870,6 +3007,42 @@ def run(case_dir: str | Path, session: str) -> dict:
         for m in modules:
             for r in m["refs"]:
                 ref_page[r] = m["page"]
+    # P1 规则：信号域/接地/网标命名/版本管理
+    domain_rep = check_domains(modules)
+    grounding_rep = check_grounding(ir, raw_sch.get("groundTies") or [])
+    net_name_rep = check_net_names(ir)
+    try:
+        spec_raw = json.loads((case / "spec.json").read_text(encoding="utf-8")) if (case / "spec.json").exists() else {}
+    except Exception:
+        spec_raw = {}
+    rev_dir = case / "revisions"
+    revisions = sorted(p.name for p in rev_dir.glob("REV-*.json")) if rev_dir.exists() else []
+    version_rep = check_version(title_cfg, spec_raw.get("version"), revisions)
+    notes_cfg = raw_sch.get("notes") or []
+    notes_by_page = {}
+    mods_by_name = {m["name"]: m for m in modules}
+    for note in notes_cfg:
+        if not isinstance(note, dict) or not str(note.get("text") or "").strip():
+            continue
+        if note.get("page"):
+            rawpg = str(note["page"])
+            pg_note = disp.get(rawpg, rawpg)
+        elif note.get("ref"):
+            pg_note = ref_page.get(str(note["ref"]), first)
+        elif note.get("module"):
+            pg_note = (mods_by_name.get(str(note["module"])) or {}).get("page") or first
+        else:
+            pg_note = first
+        notes_by_page.setdefault(pg_note, []).append(note)
+    if "blockDiagram" in raw_sch:
+        diagram_enabled = bool(raw_sch.get("blockDiagram"))
+        bd_cfg = raw_sch.get("blockDiagram")
+        pref_page = disp.get(str(bd_cfg.get("page")), str(bd_cfg.get("page"))) if isinstance(bd_cfg, dict) and bd_cfg.get("page") else order[0]
+    else:
+        diagram_enabled = len(order) >= 3
+        pref_page = order[0]
+    diagram_lines = _block_diagram_lines(ir, modules, order) if diagram_enabled else []
+    diagram_state = {"enabled": diagram_enabled, "placed": False, "page": None, "lines": diagram_lines, "preferredPage": pref_page, "prefDone": False}
     pages_out = []
     for pg in order:
         mods = sorted([m for m in modules if m["page"] == pg], key=lambda m: (float(m.get("flow", 0)), m.get("order", 0)))
@@ -2978,7 +3151,32 @@ def run(case_dir: str | Path, session: str) -> dict:
                 boxes_ref[ref] = b["name"]; new_anchor[ref] = (nx, ny)
                 ddx, ddy = nx - float(c["x"]), ny - float(c["y"])
                 new_bbox[ref] = (float(bb.get("minX", 0)) + ddx, float(bb.get("minY", 0)) + ddy, float(bb.get("maxX", 0)) + ddx, float(bb.get("maxY", 0)) + ddy)
-        texts.extend(_legend_texts(plan["blocks"]))
+        occ = [(b["left"], b["bottom"], b["left"] + b["w"], b["bottom"] + b["h"]) for b in boxes]
+        occ.append((TB_X0, MARGIN, W - MARGIN, MARGIN + TB_RESERVE))
+        legend = _legend_texts(plan["blocks"], extra_occ=occ)
+        texts.extend(legend)
+        for t in legend:
+            occ.append(_text_occ(t))
+        if diagram_enabled and not diagram_state["placed"]:
+            allow = (pg == pref_page) or diagram_state["prefDone"] or (pref_page not in order)
+            if allow:
+                placed_d = _place_block_diagram(diagram_lines, occ)
+                if placed_d is not None:
+                    x0, y0, x1, y1 = placed_d["rect"]
+                    boxes.append({"left": round(x0, 1), "bottom": round(y0, 1), "w": round(x1 - x0, 1), "h": round(y1 - y0, 1)})
+                    texts.extend(placed_d["texts"])
+                    occ.append(placed_d["rect"])
+                    diagram_state["placed"] = True
+                    diagram_state["page"] = pg
+            if pg == pref_page:
+                diagram_state["prefDone"] = True
+        note_items = notes_by_page.get(pg, [])
+        note_texts, notes_info, notes_unplaced = _place_notes(note_items, new_bbox, occ)
+        texts.extend(note_texts)
+        for t in note_texts:
+            occ.append(_text_occ(t))
+        notes_rep = check_notes(len(note_items), len(notes_info), notes_unplaced)
+        notes_rep["items"] = notes_info
         pin_new = {}
         for ref in pref:
             c = comps[ref]; ox, oy = float(c["x"]), float(c["y"]); nx, ny = new_anchor[ref]
@@ -3158,6 +3356,7 @@ def run(case_dir: str | Path, session: str) -> dict:
         tb_collision = {"hits": tb_hits, "detail": chk.get("tbDetail") or {}, "samples": chk.get("tbSamples") or [], "ok": tb_hits == 0}
         comp_present = {"expected": len(pref), "moved": applied.get("moved"), "ok": applied.get("moved") == len(moves) and not (applied.get("failed") or [])}
         no_overlap = {"componentOverlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "ok": chk.get("overlaps") == 0 and chk.get("unchecked") == 0}
+        wire_rep = check_wires(len(wires), applied.get("wires") or 0, applied.get("wireFailed") or [])
         page_rep = {
             "page": pg, "refs": len(pref), "planner": plan.get("planner", "packing"), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
             "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
@@ -3166,12 +3365,14 @@ def run(case_dir: str | Path, session: str) -> dict:
             "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside, "allInsideSheet": all_inside,
             "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "titleBlockHits": tb_hits,
             "titleBlockDetail": chk.get("tbDetail") or {}, "titleBlockSamples": chk.get("tbSamples") or [], "pageInfo": chk.get("page"),
-            "near": near_rep, "flow": flow_rep,
+            "near": near_rep, "flow": flow_rep, "notes": notes_rep, "wireCheck": wire_rep,
             "rules": {"componentsPresent": comp_present, "noOverlap": no_overlap, "moduleLabels": module_labels,
-                      "titleBlockCollision": tb_collision, "flow": flow_rep, "near": near_rep},
+                      "titleBlockCollision": tb_collision, "flow": flow_rep, "near": near_rep,
+                      "wireCheck": wire_rep, "notes": notes_rep},
         }
         page_rep["pass"] = bool(comp_present["ok"] and no_overlap["ok"] and module_labels["ok"] and tb_collision["ok"]
-                                and flow_rep["ok"] and near_rep["ok"] and inside and all_inside)
+                                and flow_rep["ok"] and near_rep["ok"] and wire_rep["ok"] and notes_rep["ok"]
+                                and inside and all_inside)
         pages_out.append(page_rep)
     # 标题栏回读校验（写入已在排版前完成）
     tb_by_page = {str(x.get("page")): x for x in tb_pages}
@@ -3190,11 +3391,19 @@ def run(case_dir: str | Path, session: str) -> dict:
             page_rep["pass"] = False
             tb_all_ok = False
         tb_page_reports.append(chk_tb)
+    bd_rep = {"enabled": diagram_enabled, "ok": (not diagram_enabled) or bool(diagram_state["placed"]),
+              "page": diagram_state["page"], "preferredPage": pref_page, "lines": diagram_lines}
+    global_ok = bool(domain_rep["ok"] and grounding_rep["ok"] and net_name_rep["ok"] and version_rep["ok"] and bd_rep["ok"])
+    pages_ok = all(pg["pass"] for pg in pages_out)
     report = {"case": case.name, "planner": "connections" if all(pg.get("planner") == "connections" for pg in pages_out) else "mixed",
               "pages": pages_out,
               "titleBlock": {"ok": tb_all_ok, "config": title_cfg, "pages": tb_page_reports},
-              "rules": {"pages": {p["page"]: p.get("rules") for p in pages_out}, "pass": all(p["pass"] for p in pages_out)},
-              "pass": all(p["pass"] for p in pages_out)}
+              "blockDiagram": bd_rep,
+              "rules": {"pages": {p["page"]: p.get("rules") for p in pages_out},
+                        "domains": domain_rep, "grounding": grounding_rep, "netNames": net_name_rep,
+                        "version": version_rep, "blockDiagram": bd_rep,
+                        "pass": bool(pages_ok and global_ok)},
+              "pass": bool(pages_ok and global_ok)}
     (case / "out").mkdir(parents=True, exist_ok=True)
     (case / "out" / "schlayout-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report

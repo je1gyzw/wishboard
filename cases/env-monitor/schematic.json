@@ -70,7 +70,7 @@
       "page": "P1",
       "flow": 4,
       "function": "actuator",
-      "domain": "power",
+      "domain": "mixed",
       "refs": [
         "Q1",
         "BZ1",
@@ -258,5 +258,22 @@
       "kind": "termination",
       "maxMil": 90
     }
-  }
+  },
+  "blockDiagram": true,
+  "notes": [
+    {
+      "page": "P1",
+      "ref": "USB-C1",
+      "text": "CC1/CC2 5.1k 下拉用于 5V 受电识别"
+    },
+    {
+      "page": "P2",
+      "ref": "U2",
+      "text": "CO2/VOC 传感器远离热源与强气流；ZPH01 需 5V 供电"
+    },
+    {
+      "page": "P3",
+      "text": "触摸屏 I2C1 上拉 4.7k 位于本页 R3/R4"
+    }
+  ]
 }

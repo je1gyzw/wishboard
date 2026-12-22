@@ -73,3 +73,66 @@ def test_auto_modules_are_functional_and_flow_numbered():
     assert "电源入口与接口" in names and "电源转换与稳压" in names and "主控核心" in names and "去耦与滤波电容" in names
     assert [m["flow"] for m in mods] == sorted(m["flow"] for m in mods)
     assert all(m.get("function") and m.get("domain") for m in mods)
+
+
+def test_check_domains_requires_valid_and_contiguous():
+    mods = [
+        {"name": "A", "domain": "power", "flow": 1},
+        {"name": "B", "domain": "power", "flow": 2},
+        {"name": "C", "domain": "digital", "flow": 3},
+        {"name": "D", "domain": "mixed", "flow": 4},
+    ]
+    assert R.check_domains(mods)["ok"] is True
+    bad = mods + [{"name": "E", "domain": "power", "flow": 5}]
+    res = R.check_domains(bad)
+    assert not res["ok"] and any(v["err"] == "DOMAIN_NOT_CONTIGUOUS" for v in res["violations"])
+    assert not R.check_domains([{"name": "A", "domain": "weird", "flow": 1}])["ok"]
+
+
+def test_check_grounding_single_and_multiple():
+    from wishboard.ir import Component, Endpoint, IR, Net
+    single = IR(project="t", board_mm=(10, 10), components=[Component(ref="U1", part="p", footprint="f")],
+                nets=[Net(name="GND", kind="ground", endpoints=[Endpoint(ref="U1", pin="1")])])
+    assert R.check_grounding(single)["ok"] is True
+    comps = [Component(ref="U1", part="p", footprint="f"), Component(ref="U2", part="p", footprint="f"), Component(ref="R1", part="0R", footprint="f")]
+    nets = [
+        Net(name="AGND", kind="ground", endpoints=[Endpoint(ref="U1", pin="1")]),
+        Net(name="PGND", kind="ground", endpoints=[Endpoint(ref="U2", pin="1")]),
+    ]
+    untied = IR(project="t", board_mm=(10, 10), components=comps, nets=nets)
+    assert R.check_grounding(untied)["ok"] is False
+    # 0Ω 跨接器件两端分别接 AGND/PGND，则两个地网络汇接
+    nets2 = [
+        Net(name="AGND", kind="ground", endpoints=[Endpoint(ref="U1", pin="1"), Endpoint(ref="R1", pin="1")]),
+        Net(name="PGND", kind="ground", endpoints=[Endpoint(ref="U2", pin="1"), Endpoint(ref="R1", pin="2")]),
+    ]
+    tied2 = IR(project="t", board_mm=(10, 10), components=comps, nets=nets2)
+    assert R.check_grounding(tied2)["ok"] is True
+    assert R.check_grounding(tied2)["ties"][0]["ref"] == "R1"
+
+
+def test_check_net_names_lint():
+    from wishboard.ir import Component, Endpoint, IR, Net
+    c = [Component(ref="U1", part="p", footprint="f"), Component(ref="U2", part="p", footprint="f")]
+    good = IR(project="t", board_mm=(10, 10), components=c, nets=[
+        Net(name="VCC_3V3", kind="power", endpoints=[Endpoint(ref="U1", pin="1"), Endpoint(ref="U2", pin="1")]),
+        Net(name="NC_U1_2", kind="noconnect", endpoints=[Endpoint(ref="U1", pin="2")]),
+    ])
+    assert R.check_net_names(good)["ok"] is True
+    bad = IR(project="t", board_mm=(10, 10), components=c, nets=[
+        Net(name="$1N2", kind="signal", endpoints=[Endpoint(ref="U1", pin="1"), Endpoint(ref="U2", pin="1")]),
+    ])
+    res = R.check_net_names(bad)
+    assert not res["ok"] and "$1N2" in res["bad"]
+
+
+def test_check_wires_notes_version_helpers():
+    assert R.check_wires(3, 3, [])["ok"] is True
+    assert R.check_wires(3, 2, [])["ok"] is False
+    assert R.check_wires(2, 2, ["X"])["ok"] is False
+    assert R.check_notes(2, 2, [])["ok"] is True
+    assert R.check_notes(2, 1, ["NO_SPACE"])["ok"] is False
+    cfg = {"version": "V1.0"}
+    assert R.check_version(cfg, "V1.0", ["REV-01.json"])["ok"] is True
+    assert R.check_version(cfg, "V2.0")["ok"] is False
+    assert R.check_version({"version": ""})["ok"] is False

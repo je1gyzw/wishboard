@@ -339,6 +339,11 @@ def run(
         "badNoConnect": final["badNoConnect"],
         "extra": final["extra"],
         "pass": final["pass"],
+        "rules": {
+            "netlist": {"total": final["total"], "matched": final["matched"], "ok": bool(final["pass"])},
+            "noConnect": {"configured": len(noconnect), "placed": placed.get("noConnect", 0),
+                          "bad": len(final["badNoConnect"]), "ok": not final["badNoConnect"]},
+        },
     }
     out = case / "out"
     out.mkdir(parents=True, exist_ok=True)

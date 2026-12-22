@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 NEAR_DEFAULT_MAX = {
@@ -173,3 +174,111 @@ def check_flow(blocks: list[dict[str, Any]]) -> dict[str, Any]:
         geo_indices.extend(col)
     geo_names = [blocks[i]["name"] for i in geo_indices]
     return {"ok": flow_names == geo_names, "flowOrder": flow_names, "geometricOrder": geo_names}
+
+VALID_DOMAINS = ("power", "analog", "digital", "mixed", "rf", "high_speed", "high_current", "sensitive")
+
+
+def check_domains(modules: list[dict[str, Any]]) -> dict[str, Any]:
+    """模块信号域合法性 + 每页内同域模块连续（mixed 可穿插）。"""
+    bad: list[dict[str, Any]] = []
+    order = []
+    pages: list[str] = []
+    for m in modules:
+        pg = str(m.get("page") or "_all")
+        if pg not in pages:
+            pages.append(pg)
+    for pg in pages:
+        ordered = sorted([m for m in modules if str(m.get("page") or "_all") == pg],
+                         key=lambda m: (float(m.get("flow", 0) or 0), int(m.get("order", 0) or 0)))
+        last: dict[str, int] = {}
+        for i, m in enumerate(ordered):
+            dom = str(m.get("domain") or "").strip()
+            if dom not in VALID_DOMAINS:
+                bad.append({"module": m.get("name"), "domain": dom, "err": "INVALID_DOMAIN", "page": pg})
+            elif dom != "mixed":
+                if dom in last and last[dom] != i - 1:
+                    bad.append({"module": m.get("name"), "domain": dom, "err": "DOMAIN_NOT_CONTIGUOUS", "page": pg})
+                last[dom] = i
+            order.append({"page": pg, "name": m.get("name"), "domain": dom, "flow": m.get("flow")})
+    return {"ok": not bad, "order": order, "violations": bad,
+            "domains": sorted({str(m.get("domain")) for m in modules if m.get("domain")})}
+
+
+def check_grounding(ir, ties: list[str] | None = None) -> dict[str, Any]:
+    """地网络检查：多于 1 个地网时必须有器件跨接（0Ω/磁珠/网络桥）汇接成同一地组。"""
+    ground_nets = [n.name for n in ir.nets if getattr(n, "kind", None) == "ground"]
+    gset = set(ground_nets)
+    if len(ground_nets) <= 1:
+        return {"ok": True, "groundNets": ground_nets, "ties": [], "groups": [ground_nets],
+                "note": "single-ground" if ground_nets else "no-ground"}
+    parent = {n: n for n in ground_nets}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    tie_refs = set(ties or [])
+    net_refs: dict[str, set[str]] = {}
+    for net in ir.nets:
+        if net.kind == "noconnect":
+            continue
+        for ep in net.endpoints:
+            net_refs.setdefault(ep.ref, set()).add(net.name)
+    found = []
+    for c in ir.components:
+        nets = sorted(net_refs.get(c.ref, set()) & gset)
+        if len(nets) >= 2 or (c.ref in tie_refs and nets):
+            found.append({"ref": c.ref, "nets": nets})
+            for n in nets[1:]:
+                union(nets[0], n)
+    groups: dict[str, list[str]] = {}
+    for n in ground_nets:
+        groups.setdefault(find(n), []).append(n)
+    return {"ok": len(groups) == 1, "groundNets": ground_nets, "ties": found,
+            "groups": [sorted(v) for v in groups.values()],
+            "note": "tied" if len(groups) == 1 else "multiple-grounds-need-tie"}
+
+
+_NET_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_+\-]*$")
+
+
+def check_net_names(ir) -> dict[str, Any]:
+    """网标命名 lint：非空、无空白/$ 自动名、字母开头且只含字母数字_+-。"""
+    bad = []
+    checked = 0
+    for net in ir.nets:
+        if net.kind == "noconnect":
+            continue
+        checked += 1
+        name = str(net.name or "")
+        if not name or "$" in name or not _NET_NAME_RE.match(name):
+            bad.append(name)
+    return {"ok": not bad, "checked": checked, "bad": bad}
+
+
+def check_wires(planned: int, created: int, failed: list[Any] | None = None) -> dict[str, Any]:
+    failed = failed or []
+    return {"ok": int(created or 0) == int(planned or 0) and not failed,
+            "planned": planned, "created": created, "failed": failed}
+
+
+def check_notes(configured: int, placed: int, unplaced: list[Any] | None = None) -> dict[str, Any]:
+    unplaced = unplaced or []
+    return {"ok": placed == configured and not unplaced, "configured": configured,
+            "placed": placed, "unplaced": unplaced}
+
+
+def check_version(title_cfg: dict[str, Any], spec_version: Any = None, revisions: list[str] | None = None) -> dict[str, Any]:
+    v = str((title_cfg or {}).get("version") or "").strip()
+    sv = str(spec_version or "").strip()
+    revs = list(revisions or [])
+    ok = bool(v) and (not sv or v == sv)
+    return {"ok": ok, "titleVersion": v, "specVersion": sv or None,
+            "revisions": revs, "latestRevision": revs[-1] if revs else None}
