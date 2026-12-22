@@ -8,38 +8,69 @@
     {
       "page": "P2",
       "name": "传感与显示",
-      "note": "CO2 / VOC / 温湿度 / O3 / PM2.5 / 触摸彩屏"
+      "note": "CO2 / VOC / 温湿度 / O3 / PM2.5 传感"
+    },
+    {
+      "page": "P3",
+      "name": "触摸彩屏",
+      "note": "2.8 寸 TFT 触摸屏与 I2C 上拉"
     }
   ],
+  "titleBlock": {
+    "company": "env-monitor 项目组",
+    "drawn": "je1gyzw",
+    "reviewed": "自检",
+    "partNumber": "ENV-MON-001",
+    "version": "V1.0"
+  },
   "modules": [
+    {
+      "name": "电源入口与 USB-C",
+      "page": "P1",
+      "flow": 1,
+      "function": "power_input",
+      "domain": "power",
+      "refs": [
+        "USB-C1",
+        "R1",
+        "R2"
+      ],
+      "note": "USB-C 5V 输入与 CC 5.1k 下拉"
+    },
+    {
+      "name": "3.3V 转换与滤波",
+      "page": "P1",
+      "flow": 2,
+      "function": "power_conversion",
+      "domain": "power",
+      "refs": [
+        "U7",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "LED1",
+        "R11"
+      ],
+      "note": "AMS1117-3.3 稳压与输入/输出去耦、电源指示"
+    },
     {
       "name": "主控核心板",
       "page": "P1",
+      "flow": 3,
+      "function": "mcu",
+      "domain": "digital",
       "refs": [
         "U1"
       ],
       "note": "STM32F103C8T6 系统板（3.3V 供电）"
     },
     {
-      "name": "电源与 USB-C",
-      "page": "P1",
-      "refs": [
-        "USB-C1",
-        "U7",
-        "C1",
-        "C2",
-        "C3",
-        "C4",
-        "R1",
-        "R2",
-        "LED1",
-        "R11"
-      ],
-      "note": "USB-C 5V 输入 → AMS1117-3.3 → 3.3V"
-    },
-    {
       "name": "声光提示",
       "page": "P1",
+      "flow": 4,
+      "function": "actuator",
+      "domain": "power",
       "refs": [
         "Q1",
         "BZ1",
@@ -51,6 +82,9 @@
     {
       "name": "CO2 与 VOC 传感",
       "page": "P2",
+      "flow": 1,
+      "function": "sensor",
+      "domain": "analog",
       "refs": [
         "U2",
         "U3",
@@ -63,6 +97,9 @@
     {
       "name": "温湿度与 O3 传感",
       "page": "P2",
+      "flow": 2,
+      "function": "sensor",
+      "domain": "analog",
       "refs": [
         "U4",
         "U5",
@@ -75,22 +112,151 @@
       "note": "SHT40 + ZMOD4510"
     },
     {
-      "name": "PM2.5 与触摸彩屏",
+      "name": "PM2.5 检测",
       "page": "P2",
+      "flow": 3,
+      "function": "sensor",
+      "domain": "analog",
       "refs": [
         "U6",
+        "R6",
+        "R7",
+        "C12",
+        "C13"
+      ],
+      "note": "ZPH01 粉尘传感器（UART）"
+    },
+    {
+      "name": "2.8寸触摸彩屏",
+      "page": "P3",
+      "flow": 1,
+      "function": "display",
+      "domain": "digital",
+      "refs": [
         "LCD1",
         "R3",
         "R4",
-        "R6",
-        "R7",
         "R10",
-        "C12",
-        "C13",
         "C14",
         "C15"
       ],
-      "note": "ZPH01 + 2.8寸 TFT 触摸屏 + I2C 上拉"
+      "note": "HS280S010B ST7789V + 触摸 SPI + I2C 上拉"
     }
-  ]
+  ],
+  "near": {
+    "C1": {
+      "target": "U7",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 90
+    },
+    "C2": {
+      "target": "U7",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 90
+    },
+    "C3": {
+      "target": "U7",
+      "pin": "4",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C4": {
+      "target": "U7",
+      "pin": "2",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C5": {
+      "target": "U2",
+      "pin": "7",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C6": {
+      "target": "U2",
+      "pin": "7",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C7": {
+      "target": "U3",
+      "pin": "2",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C8": {
+      "target": "U4",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C9": {
+      "target": "U5",
+      "net": "VCC_3V3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C10": {
+      "target": "U5",
+      "net": "VCC_3V3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C11": {
+      "target": "U5",
+      "net": "VCC_3V3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C12": {
+      "target": "U6",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 85
+    },
+    "C13": {
+      "target": "U6",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 85
+    },
+    "C14": {
+      "target": "LCD1",
+      "pin": "1",
+      "kind": "decap",
+      "maxMil": 140
+    },
+    "C15": {
+      "target": "LCD1",
+      "pin": "1",
+      "kind": "decap",
+      "maxMil": 140
+    },
+    "R5": {
+      "target": "U5",
+      "pin": "11",
+      "kind": "pullup",
+      "maxMil": 90
+    },
+    "R6": {
+      "target": "U6",
+      "pin": "4",
+      "kind": "termination",
+      "maxMil": 90
+    },
+    "R7": {
+      "target": "U6",
+      "pin": "2",
+      "kind": "termination",
+      "maxMil": 90
+    },
+    "R10": {
+      "target": "LCD1",
+      "pin": "8",
+      "kind": "termination",
+      "maxMil": 90
+    }
+  }
 }

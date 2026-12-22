@@ -1,102 +1,1201 @@
 {
   "case": "env-monitor",
+  "planner": "connections",
   "pages": [
     {
       "page": "主控与电源",
       "refs": 15,
-      "gap": 60.0,
+      "planner": "connections",
+      "gap": 34.0,
       "cols": 2,
-      "blocks": 3,
+      "blocks": 4,
       "moved": 15,
       "failed": [],
-      "rects": 3,
-      "texts": 5,
-      "wiresPlanned": 11,
-      "wiresCreated": 11,
+      "rects": 4,
+      "texts": 6,
+      "wiresPlanned": 13,
+      "wiresCreated": 13,
       "wireFailed": [],
       "wiredNets": [
-        "VCC_3V3",
-        "GND",
         "CC1",
         "CC2",
-        "LED_A",
         "VBUS_5V",
+        "GND",
+        "LED_A",
+        "VCC_3V3",
         "BUZZER_DRV",
         "BUZZER_BASE"
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 30,
-        "wires": 39,
-        "texts": 5,
-        "rects": 3
+        "labels": 13,
+        "wires": 13,
+        "texts": 6,
+        "rects": 4
       },
       "bbox": {
-        "minX": 102.70000000000005,
-        "maxX": 833.8,
-        "minY": 248.5,
+        "minX": 91.5,
+        "maxX": 743.7,
+        "minY": 211.5,
         "maxY": 726.5
       },
       "insideSheet": true,
+      "allInsideSheet": true,
       "overlaps": 0,
       "unchecked": 0,
       "titleBlockHits": 0,
+      "titleBlockDetail": {},
+      "titleBlockSamples": [],
       "pageInfo": {
         "Size": "A4",
         "W": 1170,
         "H": 825
       },
-      "pass": true
+      "near": {
+        "total": 4,
+        "passed": 4,
+        "failed": [],
+        "items": [
+          {
+            "ref": "C1",
+            "target": "U7",
+            "kind": "decap",
+            "maxMil": 90.0,
+            "distMil": 50.6,
+            "ok": true
+          },
+          {
+            "ref": "C2",
+            "target": "U7",
+            "kind": "decap",
+            "maxMil": 90.0,
+            "distMil": 73.8,
+            "ok": true
+          },
+          {
+            "ref": "C3",
+            "target": "U7",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 40.0,
+            "ok": true
+          },
+          {
+            "ref": "C4",
+            "target": "U7",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 68.4,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      "flow": {
+        "ok": true,
+        "flowOrder": [
+          "电源入口与 USB-C",
+          "3.3V 转换与滤波",
+          "主控核心板",
+          "声光提示"
+        ],
+        "geometricOrder": [
+          "电源入口与 USB-C",
+          "3.3V 转换与滤波",
+          "主控核心板",
+          "声光提示"
+        ]
+      },
+      "rules": {
+        "componentsPresent": {
+          "expected": 15,
+          "moved": 15,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 4,
+          "captions": 4,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "电源入口与 USB-C",
+            "3.3V 转换与滤波",
+            "主控核心板",
+            "声光提示"
+          ],
+          "geometricOrder": [
+            "电源入口与 USB-C",
+            "3.3V 转换与滤波",
+            "主控核心板",
+            "声光提示"
+          ]
+        },
+        "near": {
+          "total": 4,
+          "passed": 4,
+          "failed": [],
+          "items": [
+            {
+              "ref": "C1",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 90.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C2",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 90.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "C3",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 40.0,
+              "ok": true
+            },
+            {
+              "ref": "C4",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 68.4,
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "page": "主控与电源",
+          "changed": true
+        }
+      },
+      "pass": true,
+      "titleBlock": {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "page": "主控与电源",
+        "changed": true
+      }
     },
     {
       "page": "传感与显示",
-      "refs": 23,
+      "refs": 17,
+      "planner": "connections",
       "gap": 60.0,
       "cols": 2,
       "blocks": 3,
-      "moved": 23,
+      "moved": 17,
       "failed": [],
       "rects": 3,
       "texts": 5,
-      "wiresPlanned": 15,
-      "wiresCreated": 15,
+      "wiresPlanned": 14,
+      "wiresCreated": 14,
       "wireFailed": [],
       "wiredNets": [
         "I2C1_SCL",
         "I2C1_SDA",
         "VCC_3V3",
         "GND",
-        "LCD_BL",
+        "ZMOD_RES",
         "ZPH_RX",
         "ZPH_TX",
         "VBUS_5V"
       ],
-      "wireNotWired": [
-        "ZMOD_RES"
-      ],
+      "wireNotWired": [],
       "cleaned": {
-        "labels": 36,
-        "wires": 47,
+        "labels": 14,
+        "wires": 14,
         "texts": 5,
         "rects": 3
       },
       "bbox": {
         "minX": 102.5,
-        "maxX": 975.8,
-        "minY": 103.70000000000005,
-        "maxY": 726.5
+        "maxX": 813.6,
+        "minY": 110.1,
+        "maxY": 724.5
       },
       "insideSheet": true,
+      "allInsideSheet": true,
       "overlaps": 0,
       "unchecked": 0,
       "titleBlockHits": 0,
+      "titleBlockDetail": {},
+      "titleBlockSamples": [],
       "pageInfo": {
         "Size": "A4",
         "W": 1170,
         "H": 825
       },
-      "pass": true
+      "near": {
+        "total": 12,
+        "passed": 12,
+        "failed": [],
+        "items": [
+          {
+            "ref": "C5",
+            "target": "U2",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 55.5,
+            "ok": true
+          },
+          {
+            "ref": "C6",
+            "target": "U2",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 73.8,
+            "ok": true
+          },
+          {
+            "ref": "C7",
+            "target": "U3",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 50.6,
+            "ok": true
+          },
+          {
+            "ref": "C8",
+            "target": "U4",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 53.7,
+            "ok": true
+          },
+          {
+            "ref": "C9",
+            "target": "U5",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 50.6,
+            "ok": true
+          },
+          {
+            "ref": "C10",
+            "target": "U5",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 54.4,
+            "ok": true
+          },
+          {
+            "ref": "C11",
+            "target": "U5",
+            "kind": "decap",
+            "maxMil": 80.0,
+            "distMil": 73.8,
+            "ok": true
+          },
+          {
+            "ref": "C12",
+            "target": "U6",
+            "kind": "decap",
+            "maxMil": 85.0,
+            "distMil": 50.6,
+            "ok": true
+          },
+          {
+            "ref": "C13",
+            "target": "U6",
+            "kind": "decap",
+            "maxMil": 85.0,
+            "distMil": 73.8,
+            "ok": true
+          },
+          {
+            "ref": "R5",
+            "target": "U5",
+            "kind": "pullup",
+            "maxMil": 90.0,
+            "distMil": 50.6,
+            "ok": true
+          },
+          {
+            "ref": "R6",
+            "target": "U6",
+            "kind": "termination",
+            "maxMil": 90.0,
+            "distMil": 28.8,
+            "ok": true
+          },
+          {
+            "ref": "R7",
+            "target": "U6",
+            "kind": "termination",
+            "maxMil": 90.0,
+            "distMil": 40.0,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      "flow": {
+        "ok": true,
+        "flowOrder": [
+          "CO2 与 VOC 传感",
+          "温湿度与 O3 传感",
+          "PM2.5 检测"
+        ],
+        "geometricOrder": [
+          "CO2 与 VOC 传感",
+          "温湿度与 O3 传感",
+          "PM2.5 检测"
+        ]
+      },
+      "rules": {
+        "componentsPresent": {
+          "expected": 17,
+          "moved": 17,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 3,
+          "captions": 3,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "CO2 与 VOC 传感",
+            "温湿度与 O3 传感",
+            "PM2.5 检测"
+          ],
+          "geometricOrder": [
+            "CO2 与 VOC 传感",
+            "温湿度与 O3 传感",
+            "PM2.5 检测"
+          ]
+        },
+        "near": {
+          "total": 12,
+          "passed": 12,
+          "failed": [],
+          "items": [
+            {
+              "ref": "C5",
+              "target": "U2",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 55.5,
+              "ok": true
+            },
+            {
+              "ref": "C6",
+              "target": "U2",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "C7",
+              "target": "U3",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C8",
+              "target": "U4",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 53.7,
+              "ok": true
+            },
+            {
+              "ref": "C9",
+              "target": "U5",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C10",
+              "target": "U5",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 54.4,
+              "ok": true
+            },
+            {
+              "ref": "C11",
+              "target": "U5",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "C12",
+              "target": "U6",
+              "kind": "decap",
+              "maxMil": 85.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C13",
+              "target": "U6",
+              "kind": "decap",
+              "maxMil": 85.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "R5",
+              "target": "U5",
+              "kind": "pullup",
+              "maxMil": 90.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "R6",
+              "target": "U6",
+              "kind": "termination",
+              "maxMil": 90.0,
+              "distMil": 28.8,
+              "ok": true
+            },
+            {
+              "ref": "R7",
+              "target": "U6",
+              "kind": "termination",
+              "maxMil": 90.0,
+              "distMil": 40.0,
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "page": "传感与显示",
+          "changed": true
+        }
+      },
+      "pass": true,
+      "titleBlock": {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "page": "传感与显示",
+        "changed": true
+      }
+    },
+    {
+      "page": "触摸彩屏",
+      "refs": 6,
+      "planner": "connections",
+      "gap": 60.0,
+      "cols": 1,
+      "blocks": 1,
+      "moved": 6,
+      "failed": [],
+      "rects": 1,
+      "texts": 3,
+      "wiresPlanned": 3,
+      "wiresCreated": 3,
+      "wireFailed": [],
+      "wiredNets": [
+        "LCD_BL",
+        "GND",
+        "VCC_3V3"
+      ],
+      "wireNotWired": [],
+      "cleaned": {
+        "labels": 3,
+        "wires": 3,
+        "texts": 3,
+        "rects": 1
+      },
+      "bbox": {
+        "minX": 102.7,
+        "maxX": 299.7,
+        "minY": 413.5,
+        "maxY": 724.5
+      },
+      "insideSheet": true,
+      "allInsideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "titleBlockDetail": {},
+      "titleBlockSamples": [],
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "near": {
+        "total": 3,
+        "passed": 3,
+        "failed": [],
+        "items": [
+          {
+            "ref": "C14",
+            "target": "LCD1",
+            "kind": "decap",
+            "maxMil": 140.0,
+            "distMil": 50.6,
+            "ok": true
+          },
+          {
+            "ref": "C15",
+            "target": "LCD1",
+            "kind": "decap",
+            "maxMil": 140.0,
+            "distMil": 97.3,
+            "ok": true
+          },
+          {
+            "ref": "R10",
+            "target": "LCD1",
+            "kind": "termination",
+            "maxMil": 90.0,
+            "distMil": 78.8,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      "flow": {
+        "ok": true,
+        "flowOrder": [
+          "2.8寸触摸彩屏"
+        ],
+        "geometricOrder": [
+          "2.8寸触摸彩屏"
+        ]
+      },
+      "rules": {
+        "componentsPresent": {
+          "expected": 6,
+          "moved": 6,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 1,
+          "captions": 1,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "2.8寸触摸彩屏"
+          ],
+          "geometricOrder": [
+            "2.8寸触摸彩屏"
+          ]
+        },
+        "near": {
+          "total": 3,
+          "passed": 3,
+          "failed": [],
+          "items": [
+            {
+              "ref": "C14",
+              "target": "LCD1",
+              "kind": "decap",
+              "maxMil": 140.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C15",
+              "target": "LCD1",
+              "kind": "decap",
+              "maxMil": 140.0,
+              "distMil": 97.3,
+              "ok": true
+            },
+            {
+              "ref": "R10",
+              "target": "LCD1",
+              "kind": "termination",
+              "maxMil": 90.0,
+              "distMil": 78.8,
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "page": "触摸彩屏",
+          "changed": true
+        }
+      },
+      "pass": true,
+      "titleBlock": {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "page": "触摸彩屏",
+        "changed": true
+      }
     }
   ],
+  "titleBlock": {
+    "ok": true,
+    "config": {
+      "company": "env-monitor 项目组",
+      "drawn": "je1gyzw",
+      "reviewed": "自检",
+      "partNumber": "ENV-MON-001",
+      "version": "V1.0"
+    },
+    "pages": [
+      {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "page": "主控与电源",
+        "changed": true
+      },
+      {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "page": "传感与显示",
+        "changed": true
+      },
+      {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "env-monitor 项目组",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "ENV-MON-001",
+          "Version": "V1.0"
+        },
+        "page": "触摸彩屏",
+        "changed": true
+      }
+    ]
+  },
+  "rules": {
+    "pages": {
+      "主控与电源": {
+        "componentsPresent": {
+          "expected": 15,
+          "moved": 15,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 4,
+          "captions": 4,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "电源入口与 USB-C",
+            "3.3V 转换与滤波",
+            "主控核心板",
+            "声光提示"
+          ],
+          "geometricOrder": [
+            "电源入口与 USB-C",
+            "3.3V 转换与滤波",
+            "主控核心板",
+            "声光提示"
+          ]
+        },
+        "near": {
+          "total": 4,
+          "passed": 4,
+          "failed": [],
+          "items": [
+            {
+              "ref": "C1",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 90.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C2",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 90.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "C3",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 40.0,
+              "ok": true
+            },
+            {
+              "ref": "C4",
+              "target": "U7",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 68.4,
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "page": "主控与电源",
+          "changed": true
+        }
+      },
+      "传感与显示": {
+        "componentsPresent": {
+          "expected": 17,
+          "moved": 17,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 3,
+          "captions": 3,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "CO2 与 VOC 传感",
+            "温湿度与 O3 传感",
+            "PM2.5 检测"
+          ],
+          "geometricOrder": [
+            "CO2 与 VOC 传感",
+            "温湿度与 O3 传感",
+            "PM2.5 检测"
+          ]
+        },
+        "near": {
+          "total": 12,
+          "passed": 12,
+          "failed": [],
+          "items": [
+            {
+              "ref": "C5",
+              "target": "U2",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 55.5,
+              "ok": true
+            },
+            {
+              "ref": "C6",
+              "target": "U2",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "C7",
+              "target": "U3",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C8",
+              "target": "U4",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 53.7,
+              "ok": true
+            },
+            {
+              "ref": "C9",
+              "target": "U5",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C10",
+              "target": "U5",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 54.4,
+              "ok": true
+            },
+            {
+              "ref": "C11",
+              "target": "U5",
+              "kind": "decap",
+              "maxMil": 80.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "C12",
+              "target": "U6",
+              "kind": "decap",
+              "maxMil": 85.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C13",
+              "target": "U6",
+              "kind": "decap",
+              "maxMil": 85.0,
+              "distMil": 73.8,
+              "ok": true
+            },
+            {
+              "ref": "R5",
+              "target": "U5",
+              "kind": "pullup",
+              "maxMil": 90.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "R6",
+              "target": "U6",
+              "kind": "termination",
+              "maxMil": 90.0,
+              "distMil": 28.8,
+              "ok": true
+            },
+            {
+              "ref": "R7",
+              "target": "U6",
+              "kind": "termination",
+              "maxMil": 90.0,
+              "distMil": 40.0,
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "page": "传感与显示",
+          "changed": true
+        }
+      },
+      "触摸彩屏": {
+        "componentsPresent": {
+          "expected": 6,
+          "moved": 6,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 1,
+          "captions": 1,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "2.8寸触摸彩屏"
+          ],
+          "geometricOrder": [
+            "2.8寸触摸彩屏"
+          ]
+        },
+        "near": {
+          "total": 3,
+          "passed": 3,
+          "failed": [],
+          "items": [
+            {
+              "ref": "C14",
+              "target": "LCD1",
+              "kind": "decap",
+              "maxMil": 140.0,
+              "distMil": 50.6,
+              "ok": true
+            },
+            {
+              "ref": "C15",
+              "target": "LCD1",
+              "kind": "decap",
+              "maxMil": 140.0,
+              "distMil": 97.3,
+              "ok": true
+            },
+            {
+              "ref": "R10",
+              "target": "LCD1",
+              "kind": "termination",
+              "maxMil": 90.0,
+              "distMil": 78.8,
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "env-monitor 项目组",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "ENV-MON-001",
+            "Version": "V1.0"
+          },
+          "page": "触摸彩屏",
+          "changed": true
+        }
+      }
+    },
+    "pass": true
+  },
   "pass": true
 }

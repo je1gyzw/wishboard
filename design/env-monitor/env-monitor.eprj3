@@ -31,8 +31,8 @@
         "name": "Schematic1",
         "board": "91d872c13b07ddd5",
         "source": "",
-        "version": "1797909975652",
-        "updateTime": 1797909975652
+        "version": "1797918824847",
+        "updateTime": 1797918824847
       }
     },
     "sheets": {
@@ -42,8 +42,8 @@
         "schematic_uuid": "dbe43f3fa9df1058",
         "zIndex": 1,
         "source": "",
-        "version": "1797909971464",
-        "updateTime": 1797909971464
+        "version": "1797918711266",
+        "updateTime": 1797918711266
       },
       "045850289be9a602": {
         "uuid": "045850289be9a602",
@@ -51,8 +51,17 @@
         "schematic_uuid": "dbe43f3fa9df1058",
         "zIndex": 2,
         "source": "",
-        "version": "1797909975652",
-        "updateTime": 1797909975652
+        "version": "1797918824847",
+        "updateTime": 1797918824847
+      },
+      "77b0149c34c99638": {
+        "uuid": "77b0149c34c99638",
+        "title": "触摸彩屏",
+        "schematic_uuid": "dbe43f3fa9df1058",
+        "zIndex": 3,
+        "source": "",
+        "version": "1797918717192",
+        "updateTime": 1797918717192
       }
     },
     "pcbs": {

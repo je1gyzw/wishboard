@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from .eda import run_invoke
 from .ir import IR
+from .schrules import check_flow, check_near, check_title_block, near_distance, near_max_mil
 
 W, H = 1170, 825
 MARGIN = 40
@@ -16,7 +18,7 @@ BLOCK_GAP = 30
 GAPS = (70, 55, 45, 35, 28)
 COLS = (2, 1, 3)
 TB_RESERVE = 200   # 底部标题栏保留带高度（y 向上视角的底部）
-TB_X0 = 560        # 标题栏从 x=560 起向右（A4 1170 宽）：左列可用满高度，x 超过这条线的块才扣底部保留带
+TB_X0 = 450        # 标题栏实际左边界约 x=461（A4 1170 宽，PNG 量测）；留 11mil 安全间距，x 越过这条线的块才扣底部保留带
 STUB = 26
 CLEAR = 5
 DIRS = {"left": (-1, 0), "right": (1, 0), "top": (0, 1), "bottom": (0, -1)}
@@ -106,21 +108,70 @@ def _gap_need(a: str, b: str, gap: float, labels: dict | None) -> float:
     return need
 
 
+_AUTO_MODULE_ORDER = (
+    ("power_input", "电源入口与接口", "power"),
+    ("protection", "输入保护", "power"),
+    ("power_conversion", "电源转换与稳压", "power"),
+    ("power_filter", "电源滤波", "power"),
+    ("clock_reset", "时钟与复位", "clock"),
+    ("mcu", "主控核心", "digital"),
+    ("sensor", "传感器与功能芯片", "analog"),
+    ("display", "显示", "digital"),
+    ("communication", "通信与调试接口", "digital"),
+    ("interface", "接口与连接器", "mixed"),
+    ("actuator", "执行器与指示", "power"),
+    ("filter", "去耦与滤波电容", "power"),
+    ("passive", "电阻与上拉", "mixed"),
+    ("other", "其它", "mixed"),
+)
+
+
+def _guess_function(c) -> tuple[str, str]:
+    ref = str(c.ref)
+    part = str(getattr(c, "part", "") or "").upper()
+    txt = part + " " + str(getattr(c, "value", "") or "").upper()
+    if ref.startswith("Y") or "CRYSTAL" in txt or "XTAL" in txt or "晶振" in txt:
+        return ("clock_reset", "clock")
+    if any(k in txt for k in ("AMS1117", "AMS1117-3.3", "LDO", "REG", "TPS", "LM2596", "MP1584", "MP2315", "XC62", "RT9013", "78M", "7805", "1117")):
+        return ("power_conversion", "power")
+    if ref.startswith(("USB", "DC", "POWER")) or "TYPE-C" in txt or "USB" in txt:
+        return ("power_input", "power")
+    if ref.startswith(("F", "FB")) or "FUSE" in txt or "TVS" in txt or "ESD" in txt or "保险" in txt:
+        return ("protection", "power")
+    if ref.startswith("L") or "IND" in txt or "FERRITE" in txt or "磁珠" in txt:
+        return ("power_filter", "power")
+    if any(k in txt for k in ("STM32", "ESP32", "ESP8266", "CH32", "GD32", "STM8", "ATmega", "LCKFB", "MCU", "系统板", "核心板")):
+        return ("mcu", "digital")
+    if ref.startswith(("LCD", "OLED")) or any(k in txt for k in ("LCD", "OLED", "TFT", "ST7789", "SSD1306", "ILI")):
+        return ("display", "digital")
+    if ref.startswith(("BZ", "MOTOR", "M", "Q", "LED")):
+        return ("actuator", "power")
+    if ref.startswith("SW") or "RESET" in txt or "KEY" in txt:
+        return ("clock_reset", "digital")
+    if ref.startswith("J") or ref.startswith(("SD", "TF")):
+        return ("communication", "digital") if "DEBUG" in txt or "SWD" in txt or "UART" in txt else ("interface", "mixed")
+    if ref.startswith("U") or any(k in txt for k in ("SENSOR", "传感器", "BME", "SCD", "SHT", "ZMOD", "ZPH", "MPU", "BMP", "AHT")):
+        return ("sensor", "analog")
+    if ref.startswith("C"):
+        return ("filter", "power")
+    if ref.startswith("R"):
+        return ("passive", "mixed")
+    return ("other", "mixed")
+
+
 def _auto_modules(ir: IR) -> list[dict]:
-    ic, conn, res, cap, other = [], [], [], [], []
+    groups: dict[str, list[str]] = {}
+    funcs: dict[str, str] = {}
     for c in ir.components:
-        r = c.ref
-        if r.startswith("U"): ic.append(r)
-        elif r[:1] in ("J", "D") or r.startswith(("USB", "SD", "SW", "BZ", "Y", "DS", "F", "L", "Q")): conn.append(r)
-        elif r.startswith("R"): res.append(r)
-        elif r.startswith("C"): cap.append(r)
-        else: other.append(r)
-    mods = []
-    if ic: mods.append({"name": "主控与芯片", "refs": ic})
-    if conn: mods.append({"name": "接口与器件", "refs": conn})
-    if res: mods.append({"name": "电阻", "refs": res})
-    if cap: mods.append({"name": "电容", "refs": cap})
-    if other: mods.append({"name": "其它", "refs": other})
+        fn, domain = _guess_function(c)
+        groups.setdefault(fn, []).append(c.ref)
+        funcs.setdefault(fn, domain)
+    mods: list[dict] = []
+    for fn, name, domain in _AUTO_MODULE_ORDER:
+        refs = groups.get(fn) or []
+        if refs:
+            mods.append({"name": name, "refs": refs, "note": "", "page": "", "function": fn,
+                         "domain": funcs.get(fn, domain), "flow": len(mods) + 1})
     return mods
 
 
@@ -132,13 +183,23 @@ def load_modules(case: Path, ir: IR) -> list[dict]:
         if mods:
             known = {c.ref for c in ir.components}
             used, out = set(), []
-            for m in mods:
+            for idx, m in enumerate(mods):
                 refs = [r for r in m["refs"] if r in known and r not in used]
                 if refs:
                     used.update(refs)
-                    out.append({"name": str(m.get("name") or "模块"), "refs": refs, "note": str(m.get("note") or ""), "page": str(m.get("page") or "")})
+                    flow = m.get("flow")
+                    try:
+                        flow_v = float(flow) if flow not in (None, "") else float(idx + 1)
+                    except (TypeError, ValueError):
+                        flow_v = float(idx + 1)
+                    out.append({"name": str(m.get("name") or "模块"), "refs": refs,
+                                "note": str(m.get("note") or ""), "page": str(m.get("page") or ""),
+                                "function": str(m.get("function") or ""), "domain": str(m.get("domain") or ""),
+                                "flow": flow_v, "order": idx})
             rest = sorted(known - used)
-            if rest: out.append({"name": "未分组", "refs": rest})
+            if rest:
+                out.append({"name": "未分组", "refs": rest, "note": "", "page": "", "function": "other",
+                            "domain": "mixed", "flow": float(len(out) + 1), "order": len(out)})
             return out
     return _auto_modules(ir)
 
@@ -526,8 +587,52 @@ class _PlaceState:
         return True
 
 
-def _passive_candidates(st, r):
+def _near_pin_candidates(parts, net_of, ref, rule):
+    """按 near 规则在目标引脚旁生成候选中心坐标（相对目标器件中心）。返回 (score, dx, dy)。"""
+    target = str(rule.get("target") or "")
+    if ref not in parts or target not in parts or target == ref:
+        return []
+    pin_req = str(rule["pin"]) if rule.get("pin") not in (None, "") else None
+    net_req = str(rule["net"]) if rule.get("net") not in (None, "") else None
+    rpart, tpart = parts[ref], parts[target]
+    seen = {}
+    for tp in tpart["pins"]:
+        tn = str(tp["n"])
+        if pin_req is not None and tn != pin_req:
+            continue
+        tnet = net_of.get((target, tn))
+        if net_req is not None and tnet != net_req:
+            continue
+        if not tnet:
+            continue
+        rps = [p for p in rpart["pins"] if net_of.get((ref, str(p["n"]))) == tnet]
+        if not rps:
+            continue
+        d = DIRS.get(tp.get("side")) or (0.0, 1.0)
+        perp = (-d[1], d[0])
+        max_r = near_max_mil(rule) + 2.0
+        for off in (16.0, 20.0, 24.0, 28.0, 32.0, 38.0, 44.0, 50.0, 56.0, 64.0, 72.0, 80.0):
+            for lat in (0.0, 24.0, -24.0, 48.0, -48.0, 72.0, -72.0, 96.0, -96.0, 120.0, -120.0):
+                if math.hypot(off, lat) > max_r:
+                    continue
+                for rp in rps:
+                    X = round(float(tp["dx"]) + d[0] * off + perp[0] * lat - float(rp["dx"]), 1)
+                    Y = round(float(tp["dy"]) + d[1] * off + perp[1] * lat - float(rp["dy"]), 1)
+                    sc = round(off + 0.8 * abs(lat), 2)
+                    key = (X, Y)
+                    if key not in seen or sc < seen[key]:
+                        seen[key] = sc
+    return sorted(((sc, X, Y) for (X, Y), sc in seen.items()), key=lambda t: (t[0], t[1], t[2]))
+
+
+def _passive_candidates(st, r, near_rule=None):
     part = st.parts[r]
+    if near_rule:
+        target = str(near_rule.get("target") or "")
+        if target in st.parts and target in st.center:
+            baseX, baseY = st.center[target]
+            return [(sc - 1000.0, round(baseX + X, 1), round(baseY + Y, 1))
+                    for sc, X, Y in _near_pin_candidates(st.parts, st.net_of, r, near_rule)]
     out = []
     non_gnd = {st.net_of.get((r, p["n"])) for p in part["pins"]} - {None}
     non_gnd = {n for n in non_gnd if st.kind_of.get(n) != "ground"}
@@ -719,9 +824,10 @@ def _bump_place(st, refs, order_idx):
     return True
 
 
-def _layout_cluster(refs, parts, net_of, kind_of, wireable, order_idx, max_w):
+def _layout_cluster(refs, parts, net_of, kind_of, wireable, order_idx, max_w, near_map=None):
     anchors = [r for r in refs if not _is_passive(parts[r])]
     smalls = [r for r in refs if _is_passive(parts[r])]
+    near_map = near_map or {}
     st = _PlaceState(parts, net_of, kind_of, wireable, max_w)
     if anchors:
         order = _anchor_order(anchors, parts, net_of, kind_of, order_idx)
@@ -732,7 +838,7 @@ def _layout_cluster(refs, parts, net_of, kind_of, wireable, order_idx, max_w):
     while rem and anchors:
         best = None
         for r in rem:
-            for sc, X, Y in _passive_candidates(st, r):
+            for sc, X, Y in _passive_candidates(st, r, near_map.get(r)):
                 if st.candidate_ok(r, X, Y):
                     key = (sc, order_idx.get(r, 0))
                     if best is None or key < best[0]:
@@ -758,7 +864,7 @@ def _cluster_env(st):
     return (min(xs0), min(ys0), max(xs1), max(ys1))
 
 
-def _build_clusters(refs, parts, net_of, kind_of, order_idx):
+def _build_clusters(refs, parts, net_of, kind_of, order_idx, near_map=None):
     parent = {r: r for r in refs}
 
     def find(x):
@@ -791,6 +897,14 @@ def _build_clusters(refs, parts, net_of, kind_of, order_idx):
         if not _is_passive(parts[r]):
             continue
         idx = next(i for i, c in enumerate(clusters) if r in c)
+        if near_map and r in near_map:
+            tgt = str((near_map.get(r) or {}).get("target") or "")
+            tidx = next((j for j, c in enumerate(clusters) if j != idx and tgt in c), None)
+            if tidx is not None:
+                clusters[tidx].append(r)
+                clusters[idx].remove(r)
+                extras[tidx] += 1
+                continue
         if len(clusters[idx]) > 1:
             continue
         anchor_clusters = [i for i, c in enumerate(clusters) if i != idx and any(not _is_passive(parts[o]) for o in c)]
@@ -819,13 +933,14 @@ def _build_clusters(refs, parts, net_of, kind_of, order_idx):
     return clusters
 
 
-def _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, max_w):
+def _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, max_w, near_map=None):
     refs = [r for r in mod["refs"] if r in parts]
-    clusters = _build_clusters(refs, parts, net_of, kind_of, order_idx)
+    near_map = near_map or {}
+    clusters = _build_clusters(refs, parts, net_of, kind_of, order_idx, near_map=near_map)
     placed_clusters = []
     for c in clusters:
         try:
-            st = _layout_cluster(c, parts, net_of, kind_of, wireable, order_idx, max_w)
+            st = _layout_cluster(c, parts, net_of, kind_of, wireable, order_idx, max_w, near_map=near_map)
         except ValueError:
             return None
         placed_clusters.append(st)
@@ -975,13 +1090,16 @@ def _module_env_from_center(center, parts, net_of, kind_of, wireable):
     return (e0, e1, e2, e3)
 
 
-def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
+def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w, near_map=None):
     """优先移动无源件位置来减少走线绕路/拐弯：小步移动、成组贴近共用网络的邻近器件；
     约束：互不重叠、属性/网标不压、模块尺寸不增大。"""
     try:
         cur = {r: (round(float(v[0]), 1), round(float(v[1]), 1)) for r, v in center.items()}
     except Exception:
         return center, env
+    near_refs = {r: rule for r, rule in (near_map or {}).items()
+                 if r in cur and str((rule or {}).get("target") or "") in cur
+                 and str((rule or {}).get("target") or "") != r}
     old_w = env[2] - env[0]
     old_h = env[3] - env[1]
 
@@ -1032,7 +1150,7 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
                         score += 1
         return score
 
-    movable = [r for r in cur if _power_only(r)]
+    movable = [r for r in cur if _power_only(r) and r not in near_refs]
 
     def make_state(c, skip=()):
         s = _PlaceState(parts, net_of, kind_of, wireable, max_w)
@@ -1221,7 +1339,7 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
             break
 
     # 3) 信号两脚无源件：只在“引出段端点对齐”能增加时平移（减少走线拐弯），不靠缩短走线
-    sig_parts = [r for r in cur if _has_signal(r) and not _power_only(r)]
+    sig_parts = [r for r in cur if _has_signal(r) and not _power_only(r) and r not in near_refs]
     for _rnd in range(2):
         changed = False
         for ref in sig_parts:
@@ -1281,14 +1399,42 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w):
         if not changed:
             break
 
+    # 4) near 约束：把器件吸附到目标芯片对应引脚旁，只接受更近且不越界/不重叠的候选
+    for ref, rule in near_refs.items():
+        target = str(rule.get("target") or "")
+        cur_d = near_distance(cur, parts, net_of, ref, rule)
+        if cur_d is None:
+            continue
+        base = make_state(cur, {ref})
+        TX, TY = cur[target]
+        best = None
+        for sc, X, Y in _near_pin_candidates(parts, net_of, ref, rule):
+            x, y = round(TX + X, 1), round(TY + Y, 1)
+            if (x, y) == (round(cur[ref][0], 1), round(cur[ref][1], 1)):
+                continue
+            if not base.candidate_ok(ref, x, y):
+                continue
+            nc = dict(cur)
+            nc[ref] = (x, y)
+            if not env_ok(nc):
+                continue
+            d = near_distance(nc, parts, net_of, ref, rule)
+            if d is None:
+                continue
+            if best is None or (d, sc) < (best[0], best[1]):
+                best = (d, sc, x, y)
+        if best is not None and best[0] < cur_d - 0.5:
+            cur[ref] = (best[2], best[3])
+
     new_env = _module_env_from_center(cur, parts, net_of, kind_of, wireable)
     if (new_env[2] - new_env[0]) > old_w + 0.5 or (new_env[3] - new_env[1]) > old_h + 0.5:
         return center, env
     return cur, new_env
 
 
-def _plan_page_connections(mods, comps, ir, pref):
+def _plan_page_connections(mods, comps, ir, pref, near_map=None):
     import itertools
+    near_map = near_map or {}
     order_idx = {}
     for i, r in enumerate(pref):
         order_idx[r] = i
@@ -1314,9 +1460,10 @@ def _plan_page_connections(mods, comps, ir, pref):
                     if n.kind == "signal" and len(n.endpoints) >= 2
                     and all(ep.ref in mod_set for ep in n.endpoints)}
         wireable_by_mod[mod["name"]] = wireable
+        near_sub = {r: rule for r, rule in near_map.items() if r in mod_set}
         vs, seen = [], set()
         for cap in CONN_WIDTHS:
-            got = _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, cap)
+            got = _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, cap, near_map=near_sub)
             if got is None:
                 continue
             center, env = got
@@ -1352,9 +1499,10 @@ def _plan_page_connections(mods, comps, ir, pref):
     if best is None:
         return None
     _score, combo, placed_map, gap, cols = best
+    near_by_mod = {mod["name"]: {r: rule for r, rule in near_map.items() if r in set(mod["refs"])} for mod in mods}
     for b in combo:
         wset = wireable_by_mod.get(b["name"], set())
-        c2, e2 = _refine_placement(b["center"], b["env"], parts, net_of, kind_of, wset, b.get("cap") or CONN_MAX_W)
+        c2, e2 = _refine_placement(b["center"], b["env"], parts, net_of, kind_of, wset, b.get("cap") or CONN_MAX_W, near_map=near_by_mod.get(b["name"]))
         b["center"] = c2
         b["env"] = e2
     out_blocks = []
@@ -1383,12 +1531,10 @@ def _pack_modules_page(blocks, min_gap=24.0):
 
     def attempt(k, g):
         best = None
-        for assign in itertools.product(range(k), repeat=n):
-            if len(set(assign)) != k:
-                continue
-            groups = [[i for i in range(n) if assign[i] == c] for c in range(k)]
-            for grp in groups:
-                grp.sort(key=lambda i: (-blocks[i]["h"], i))
+        # 只允许连续分段到各列（列从左到右、同列从上到下），保证模块几何顺序与 flow 一致
+        for cuts in itertools.combinations(range(1, n), k - 1):
+            bounds = (0,) + cuts + (n,)
+            groups = [list(range(bounds[c], bounds[c + 1])) for c in range(k)]
             col_w = [max(blocks[i]["w"] for i in grp) for grp in groups]
             if sum(col_w) + (k - 1) * g > usable_w + 1e-6:
                 continue
@@ -1790,16 +1936,71 @@ for (var si = 0; si < 25; si++) { schs = await eda.dmt_Schematic.getAllSchematic
 const pageObj = (pages.find(function (p) { return p.name === __PAGE__; }) || pages[0]);
 const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pageObj.name };
 await eda.dmt_EditorControl.openDocument(pageObj.uuid); await eda.dmt_EditorControl.waitForDocumentReady(pageObj.uuid, 30000);
-const comps = [];
-for (const ref of __REFS__) { const g = await eda.sch_SourcePrimitiveComponent.get({ ...identity, designator: ref }); if (!g.ok) continue; const bb = await eda.sch_Primitive.getPrimitivesBBox([g.value.primitiveId]); comps.push({ ref: ref, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY }); }
+const comps = [], boxes = [];
+for (const ref of __REFS__) {
+  const g = await eda.sch_SourcePrimitiveComponent.get({ ...identity, designator: ref });
+  if (!g.ok) continue;
+  const bb = await eda.sch_Primitive.getPrimitivesBBox([g.value.primitiveId]);
+  comps.push({ ref: ref, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY });
+  boxes.push({ type: "Component", id: ref, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY });
+}
 out.minX = Math.min.apply(null, comps.map(function (c) { return c.minX; }));
 out.maxX = Math.max.apply(null, comps.map(function (c) { return c.maxX; }));
 out.minY = Math.min.apply(null, comps.map(function (c) { return c.minY; }));
 out.maxY = Math.max.apply(null, comps.map(function (c) { return c.maxY; }));
-out.tbHits = comps.filter(function (c) { return c.minY < __TB_LINE__ && c.maxX > __TB_X0__; }).length;
+try { for (const id of await eda.sch_PrimitiveRectangle.getAllPrimitiveId() || []) { try { const bb = await eda.sch_Primitive.getPrimitivesBBox([id]); if (bb) boxes.push({ type: "Rectangle", id: id, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY }); } catch (e) {} } } catch (e) { out.rectErr = String((e && e.message) || e).slice(0, 60); }
+try { for (const id of await eda.sch_PrimitiveText.getAllPrimitiveId() || []) { try { const bb = await eda.sch_Primitive.getPrimitivesBBox([id]); if (bb) boxes.push({ type: "Text", id: id, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY }); } catch (e) {} } } catch (e) { out.textErr = String((e && e.message) || e).slice(0, 60); }
+try { for (const id of await eda.sch_PrimitiveWire.getAllPrimitiveId() || []) { try { const bb = await eda.sch_Primitive.getPrimitivesBBox([id]); if (bb) boxes.push({ type: "Wire", id: id, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY }); } catch (e) {} } } catch (e) { out.wireErr = String((e && e.message) || e).slice(0, 60); }
+const hitBoxes = boxes.filter(function (b) { return b.minY < __TB_LINE__ && b.maxX > __TB_X0__; });
+out.tbHits = hitBoxes.length;
+out.tbDetail = {};
+for (const b of hitBoxes) out.tbDetail[b.type] = (out.tbDetail[b.type] || 0) + 1;
+out.tbSamples = hitBoxes.slice(0, 8).map(function (b) { return { type: b.type, id: b.id, minX: +Number(b.minX).toFixed(1), maxX: +Number(b.maxX).toFixed(1), minY: +Number(b.minY).toFixed(1), maxY: +Number(b.maxY).toFixed(1) }; });
+try {
+  out.allMinX = Math.min.apply(null, boxes.map(function (b) { return b.minX; }));
+  out.allMaxX = Math.max.apply(null, boxes.map(function (b) { return b.maxX; }));
+  out.allMinY = Math.min.apply(null, boxes.map(function (b) { return b.minY; }));
+  out.allMaxY = Math.max.apply(null, boxes.map(function (b) { return b.maxY; }));
+} catch (e) {}
 try { const r = await eda.sch_Document.checkComponentOverlaps(); out.overlaps = (r.overlaps || []).length; out.unchecked = (r.uncheckedComponents || []).length; } catch (e) { out.ovErr = String((e && e.message) || e).slice(0, 80); }
 const pi = await eda.dmt_Schematic.getSchematicPageInfo(pageObj.uuid);
 out.page = { Size: pi.titleBlockData.Size && pi.titleBlockData.Size.value, W: pi.titleBlockData.Width && pi.titleBlockData.Width.value, H: pi.titleBlockData.Height && pi.titleBlockData.Height.value };
+return out;
+"""
+
+TITLEBLOCK_JS = """
+const cfg = __CFG__;
+const pages = __PAGES__;
+const out = { pages: [] };
+const FIELD_MAP = { company: ["Company", false], drawn: ["Drawed", false], reviewed: ["Reviewed", false], partNumber: ["Part Number", true], version: ["Version", false] };
+const WANT = ["Company", "Drawed", "Reviewed", "Part Number", "Version", "@Project Name", "@Schematic Name", "@Page Name", "@Page Count", "@Page No", "@Create Date", "@Update Date", "Size"];
+const all = await eda.dmt_Schematic.getAllSchematicPagesInfo() || [];
+for (const name of pages) {
+  const p = all.find(function (x) { return x.name === name; }) || all.find(function (x) { return x.uuid === name; });
+  if (!p) { out.pages.push({ page: name, ok: false, err: "PAGE_NOT_FOUND" }); continue; }
+  try { await eda.dmt_EditorControl.openDocument(p.uuid); await eda.dmt_EditorControl.waitForDocumentReady(p.uuid, 30000); } catch (e) {}
+  const data = {};
+  for (const k of Object.keys(FIELD_MAP)) {
+    const v = cfg[k];
+    const spec = FIELD_MAP[k];
+    if (v !== undefined && v !== null && String(v).trim() !== "") data[spec[0]] = { value: String(v), showTitle: false, showValue: spec[1] };
+  }
+  let changed = false, err = null;
+  if (Object.keys(data).length) {
+    try { changed = await eda.dmt_Schematic.modifySchematicPageTitleBlock(true, data); }
+    catch (e) { err = String((e && e.message) || e).slice(0, 120); }
+  }
+  await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("tb" + Math.random(), 400, r); });
+  try { await eda.sch_Document.save(); } catch (e) {}
+  const fields = {};
+  try {
+    const pi = await eda.dmt_Schematic.getSchematicPageInfo(p.uuid);
+    const tb = (pi && pi.titleBlockData) || {};
+    for (const f of WANT) fields[f] = tb[f] ? tb[f].value : null;
+  } catch (e) { err = err || String((e && e.message) || e).slice(0, 120); }
+  out.pages.push({ page: name, uuid: p.uuid, changed: changed, err: err, fields: fields });
+}
+try { await eda.sch_Document.save(); } catch (e) {}
 return out;
 """
 
@@ -2627,15 +2828,37 @@ def run(case_dir: str | Path, session: str) -> dict:
     case = Path(case_dir).resolve()
     ir = IR.load(case / "ir.json")
     modules = load_modules(case, ir)
+    raw_sch: dict = {}
+    sch_path = case / "schematic.json"
+    if sch_path.exists():
+        try:
+            raw_sch = json.loads(sch_path.read_text(encoding="utf-8"))
+        except Exception:
+            raw_sch = {}
     disp = _page_display(case)
     first = next(iter(disp.values()), "P1")
-    for m in modules:
+    for i, m in enumerate(modules):
         raw = m.get("page") or ""
         m["page"] = disp.get(raw, raw) if raw else first
+        m.setdefault("flow", float(i + 1))
+        m.setdefault("function", "")
+        m.setdefault("domain", "")
     order = []
+    for pgraw in (raw_sch.get("pages") or []):
+        if isinstance(pgraw, dict) and pgraw.get("page"):
+            pgn = disp.get(str(pgraw["page"]), str(pgraw.get("name") or pgraw["page"]))
+            if pgn not in order:
+                order.append(pgn)
     for m in modules:
         if m["page"] not in order:
             order.append(m["page"])
+    near_map = raw_sch.get("near") or {}
+    title_cfg = raw_sch.get("titleBlock") or {}
+    # 标题栏在排版前写入（此时会话状态干净；排版只清理框/文字/导线，不碰标题栏）
+    tb_pages = []
+    if title_cfg:
+        tb_raw = run_invoke(session, TITLEBLOCK_JS.replace("__CFG__", json.dumps(title_cfg, ensure_ascii=False)).replace("__PAGES__", json.dumps(order, ensure_ascii=False)), timeout_ms=90_000) or {}
+        tb_pages = tb_raw.get("pages") or []
     ref_page = {}
     pj = case / "pages.json"
     if pj.exists():
@@ -2649,7 +2872,7 @@ def run(case_dir: str | Path, session: str) -> dict:
                 ref_page[r] = m["page"]
     pages_out = []
     for pg in order:
-        mods = [m for m in modules if m["page"] == pg]
+        mods = sorted([m for m in modules if m["page"] == pg], key=lambda m: (float(m.get("flow", 0)), m.get("order", 0)))
         pref = [c.ref for c in ir.components if ref_page.get(c.ref, pg) == pg]
         if not pref:
             pref = [r for m in mods for r in m["refs"]]
@@ -2698,8 +2921,9 @@ def run(case_dir: str | Path, session: str) -> dict:
             centered_meta[mod["name"]] = {"big": big, "small": small, "links": links}
         labels_info = _label_blocks(comps, pref, ir, sizes)
         # 连接驱动排布器：按网络把相连引脚对齐，再打包进页；失败才退回旧排布
-        plan = _plan_page_connections(mods, comps, ir, pref)
+        plan = _plan_page_connections(mods, comps, ir, pref, near_map=near_map)
         if plan is None:
+            plan = None
             try:
                 plan = plan_layout(mods, sizes, labels_info, centered_meta)
             except ValueError:
@@ -2727,6 +2951,7 @@ def run(case_dir: str | Path, session: str) -> dict:
                     maxx += shift
                 if maxx + 2.0 > b["w"]:
                     b["w"] = maxx + 2.0
+            plan.setdefault("planner", "packing")
         moves, boxes, texts, boxes_ref = [], [], [], {}
         new_anchor, new_bbox = {}, {}
         for b in plan["blocks"]:
@@ -2909,17 +3134,67 @@ def run(case_dir: str | Path, session: str) -> dict:
         applied["wireFailed"] = wf
         chk = run_invoke(session, CHECK_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)).replace("__TB_LINE__", str(MARGIN + TB_RESERVE)).replace("__TB_X0__", str(TB_X0)), timeout_ms=180_000) or {}
         inside = (chk.get("minX", -1) >= MARGIN - 10 and chk.get("maxX", 9999) <= W - MARGIN + 10 and chk.get("minY", -1) >= MARGIN - 10 and chk.get("maxY", 9999) <= H - MARGIN + 10)
+        all_inside = True
+        if chk.get("allMinX") is not None:
+            all_inside = (chk.get("allMinX") >= MARGIN - 10 and chk.get("allMaxX") <= W - MARGIN + 10
+                          and chk.get("allMinY") >= MARGIN - 10 and chk.get("allMaxY") <= H - MARGIN + 10)
+        part_pins_model = {}
+        for ref in pref:
+            c = comps[ref]
+            ax, ay = float(c["x"]), float(c["y"])
+            part_pins_model[ref] = {"pins": [{"n": str(p["n"]), "dx": float(p["x"]) - ax, "dy": float(p["y"]) - ay} for p in (c.get("pins") or [])]}
+        pin_pos = {k: (v["x"], v["y"]) for k, v in pin_new.items()}
+        near_page = {r: rule for r, rule in near_map.items() if r in set(pref)}
+        near_rep = check_near(near_page, pin_pos, net_of, pref, part_pins_model)
+        block_flow = []
+        for b in plan["blocks"]:
+            mod = next((m for m in mods if m["name"] == b["name"]), None)
+            block_flow.append({"name": b["name"], "x": b["x"], "y": b["y"], "w": b["w"], "h": b["h"],
+                               "flow": float(mod.get("flow", 0)) if mod else 0.0})
+        flow_rep = check_flow(block_flow)
+        captions = sum(1 for t in texts[:len(plan["blocks"])] if str(t.get("text") or "").strip())
+        module_labels = {"modules": len(plan["blocks"]), "captions": captions, "ok": captions == len(plan["blocks"]) and captions > 0}
+        tb_hits = chk.get("tbHits") or 0
+        tb_collision = {"hits": tb_hits, "detail": chk.get("tbDetail") or {}, "samples": chk.get("tbSamples") or [], "ok": tb_hits == 0}
+        comp_present = {"expected": len(pref), "moved": applied.get("moved"), "ok": applied.get("moved") == len(moves) and not (applied.get("failed") or [])}
+        no_overlap = {"componentOverlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "ok": chk.get("overlaps") == 0 and chk.get("unchecked") == 0}
         page_rep = {
-            "page": pg, "refs": len(pref), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
+            "page": pg, "refs": len(pref), "planner": plan.get("planner", "packing"), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
             "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
             "wiresPlanned": len(wires), "wiresCreated": applied.get("wires"), "wireFailed": applied.get("wireFailed"),
             "wiredNets": wired_nets, "wireNotWired": wire_failed, "cleaned": applied.get("cleaned"),
-            "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside,
-            "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "titleBlockHits": chk.get("tbHits"), "pageInfo": chk.get("page"),
+            "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside, "allInsideSheet": all_inside,
+            "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "titleBlockHits": tb_hits,
+            "titleBlockDetail": chk.get("tbDetail") or {}, "titleBlockSamples": chk.get("tbSamples") or [], "pageInfo": chk.get("page"),
+            "near": near_rep, "flow": flow_rep,
+            "rules": {"componentsPresent": comp_present, "noOverlap": no_overlap, "moduleLabels": module_labels,
+                      "titleBlockCollision": tb_collision, "flow": flow_rep, "near": near_rep},
         }
-        page_rep["pass"] = bool(applied.get("moved") == len(moves) and not page_rep["failed"] and inside and page_rep["overlaps"] == 0 and page_rep["unchecked"] == 0 and (page_rep.get("titleBlockHits") or 0) == 0)
+        page_rep["pass"] = bool(comp_present["ok"] and no_overlap["ok"] and module_labels["ok"] and tb_collision["ok"]
+                                and flow_rep["ok"] and near_rep["ok"] and inside and all_inside)
         pages_out.append(page_rep)
-    report = {"case": case.name, "pages": pages_out, "pass": all(pg["pass"] for pg in pages_out)}
+    # 标题栏回读校验（写入已在排版前完成）
+    tb_by_page = {str(x.get("page")): x for x in tb_pages}
+    tb_all_ok = True
+    tb_page_reports = []
+    for page_rep in pages_out:
+        one = tb_by_page.get(page_rep["page"]) or {}
+        chk_tb = check_title_block(title_cfg, one.get("fields") or {})
+        chk_tb["page"] = page_rep["page"]
+        chk_tb["changed"] = one.get("changed")
+        if one.get("err"):
+            chk_tb["err"] = one.get("err")
+        page_rep["rules"]["titleBlock"] = chk_tb
+        page_rep["titleBlock"] = chk_tb
+        if not chk_tb["ok"]:
+            page_rep["pass"] = False
+            tb_all_ok = False
+        tb_page_reports.append(chk_tb)
+    report = {"case": case.name, "planner": "connections" if all(pg.get("planner") == "connections" for pg in pages_out) else "mixed",
+              "pages": pages_out,
+              "titleBlock": {"ok": tb_all_ok, "config": title_cfg, "pages": tb_page_reports},
+              "rules": {"pages": {p["page"]: p.get("rules") for p in pages_out}, "pass": all(p["pass"] for p in pages_out)},
+              "pass": all(p["pass"] for p in pages_out)}
     (case / "out").mkdir(parents=True, exist_ok=True)
     (case / "out" / "schlayout-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
