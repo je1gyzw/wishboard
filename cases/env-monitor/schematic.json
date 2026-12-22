@@ -279,5 +279,16 @@
   "powerTree": [
     "电源树：VBUS_5V(5V) → U7(AMS1117-3.3) → VCC_3V3(3.3V)",
     "负载：VCC_3V3 → U1/U2/U3/U4/U5/LCD1；VBUS_5V → U6"
-  ]
+  ],
+  "wiring": {
+    "labelOnlyNets": [
+      "VCC_3V3",
+      "GND",
+      "VBUS_5V"
+    ],
+    "maxLengthMil": 150.0,
+    "maxBends": 2,
+    "minAbsoluteMil": 80.0,
+    "minLengthFactor": 1.6
+  }
 }

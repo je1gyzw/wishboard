@@ -14,29 +14,22 @@
       "failed": [],
       "rects": 5,
       "texts": 14,
-      "wiresPlanned": 13,
-      "wiresCreated": 13,
+      "wiresPlanned": 1,
+      "wiresCreated": 1,
       "wireFailed": [],
       "wiredNets": [
-        "CC1",
-        "CC2",
-        "VBUS_5V",
-        "GND",
-        "LED_A",
-        "VCC_3V3",
-        "BUZZER_DRV",
-        "BUZZER_BASE"
+        "CC2"
       ],
       "wireNotWired": [],
       "cleaned": {
         "labels": 33,
         "wires": 42,
-        "texts": 13,
+        "texts": 14,
         "rects": 5
       },
       "bbox": {
         "minX": 91.5,
-        "maxX": 743.7,
+        "maxX": 739.7,
         "minY": 211.5,
         "maxY": 726.5
       },
@@ -123,9 +116,24 @@
       },
       "wireCheck": {
         "ok": true,
-        "planned": 13,
-        "created": 13,
+        "planned": 1,
+        "created": 1,
         "failed": []
+      },
+      "wiring": {
+        "ok": true,
+        "directWires": 1,
+        "powerGroundDirect": 0,
+        "violations": [],
+        "items": [
+          {
+            "net": "CC2",
+            "kind": "signal",
+            "lengthMil": 85.0,
+            "bends": 2,
+            "edges": 3
+          }
+        ]
       },
       "rules": {
         "componentsPresent": {
@@ -206,9 +214,24 @@
         },
         "wireCheck": {
           "ok": true,
-          "planned": 13,
-          "created": 13,
+          "planned": 1,
+          "created": 1,
           "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 1,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": [
+            {
+              "net": "CC2",
+              "kind": "signal",
+              "lengthMil": 85.0,
+              "bends": 2,
+              "edges": 3
+            }
+          ]
         },
         "notes": {
           "ok": true,
@@ -287,18 +310,11 @@
       "failed": [],
       "rects": 3,
       "texts": 6,
-      "wiresPlanned": 14,
-      "wiresCreated": 14,
+      "wiresPlanned": 1,
+      "wiresCreated": 1,
       "wireFailed": [],
       "wiredNets": [
-        "I2C1_SCL",
-        "I2C1_SDA",
-        "VCC_3V3",
-        "GND",
-        "ZMOD_RES",
-        "ZPH_RX",
-        "ZPH_TX",
-        "VBUS_5V"
+        "ZPH_TX"
       ],
       "wireNotWired": [],
       "cleaned": {
@@ -309,7 +325,7 @@
       },
       "bbox": {
         "minX": 102.5,
-        "maxX": 813.6,
+        "maxX": 821.6,
         "minY": 110.1,
         "maxY": 724.5
       },
@@ -415,7 +431,7 @@
             "target": "U6",
             "kind": "termination",
             "maxMil": 90.0,
-            "distMil": 28.8,
+            "distMil": 33.9,
             "ok": true
           },
           {
@@ -458,9 +474,24 @@
       },
       "wireCheck": {
         "ok": true,
-        "planned": 14,
-        "created": 14,
+        "planned": 1,
+        "created": 1,
         "failed": []
+      },
+      "wiring": {
+        "ok": true,
+        "directWires": 1,
+        "powerGroundDirect": 0,
+        "violations": [],
+        "items": [
+          {
+            "net": "ZPH_TX",
+            "kind": "signal",
+            "lengthMil": 48.0,
+            "bends": 2,
+            "edges": 3
+          }
+        ]
       },
       "rules": {
         "componentsPresent": {
@@ -587,7 +618,7 @@
               "target": "U6",
               "kind": "termination",
               "maxMil": 90.0,
-              "distMil": 28.8,
+              "distMil": 33.9,
               "ok": true
             },
             {
@@ -603,9 +634,24 @@
         },
         "wireCheck": {
           "ok": true,
-          "planned": 14,
-          "created": 14,
+          "planned": 1,
+          "created": 1,
           "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 1,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": [
+            {
+              "net": "ZPH_TX",
+              "kind": "signal",
+              "lengthMil": 48.0,
+              "bends": 2,
+              "edges": 3
+            }
+          ]
         },
         "notes": {
           "ok": true,
@@ -683,14 +729,10 @@
       "failed": [],
       "rects": 1,
       "texts": 4,
-      "wiresPlanned": 3,
-      "wiresCreated": 3,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
       "wireFailed": [],
-      "wiredNets": [
-        "LCD_BL",
-        "GND",
-        "VCC_3V3"
-      ],
+      "wiredNets": [],
       "wireNotWired": [],
       "cleaned": {
         "labels": 16,
@@ -773,9 +815,16 @@
       },
       "wireCheck": {
         "ok": true,
-        "planned": 3,
-        "created": 3,
+        "planned": 0,
+        "created": 0,
         "failed": []
+      },
+      "wiring": {
+        "ok": true,
+        "directWires": 0,
+        "powerGroundDirect": 0,
+        "violations": [],
+        "items": []
       },
       "rules": {
         "componentsPresent": {
@@ -842,9 +891,16 @@
         },
         "wireCheck": {
           "ok": true,
-          "planned": 3,
-          "created": 3,
+          "planned": 0,
+          "created": 0,
           "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 0,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": []
         },
         "notes": {
           "ok": true,
@@ -1084,9 +1140,24 @@
         },
         "wireCheck": {
           "ok": true,
-          "planned": 13,
-          "created": 13,
+          "planned": 1,
+          "created": 1,
           "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 1,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": [
+            {
+              "net": "CC2",
+              "kind": "signal",
+              "lengthMil": 85.0,
+              "bends": 2,
+              "edges": 3
+            }
+          ]
         },
         "notes": {
           "ok": true,
@@ -1249,7 +1320,7 @@
               "target": "U6",
               "kind": "termination",
               "maxMil": 90.0,
-              "distMil": 28.8,
+              "distMil": 33.9,
               "ok": true
             },
             {
@@ -1265,9 +1336,24 @@
         },
         "wireCheck": {
           "ok": true,
-          "planned": 14,
-          "created": 14,
+          "planned": 1,
+          "created": 1,
           "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 1,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": [
+            {
+              "net": "ZPH_TX",
+              "kind": "signal",
+              "lengthMil": 48.0,
+              "bends": 2,
+              "edges": 3
+            }
+          ]
         },
         "notes": {
           "ok": true,
@@ -1370,9 +1456,16 @@
         },
         "wireCheck": {
           "ok": true,
-          "planned": 3,
-          "created": 3,
+          "planned": 0,
+          "created": 0,
           "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 0,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": []
         },
         "notes": {
           "ok": true,

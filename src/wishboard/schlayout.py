@@ -1,4 +1,8 @@
-"""原理图排版：分模块（框+中文说明）、全部在图纸内、清旧图元、模块内能直连的用导线。"""
+"""原理图排版：分模块（框+中文说明）、全部在图纸内、清旧图元。
+
+连线规则：电源/地、跨模块、多分支网络默认用同名网络标签；只有同模块、2 端点、
+短且顺信号流向的信号连接才使用直接导线（详见 plan_wires）。
+"""
 
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ from .eda import run_invoke
 from .ir import IR
 from .schrules import (
     check_domains,
+    check_wiring,
     split_module_groups,
     check_flow,
     check_grounding,
@@ -1451,6 +1456,14 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w, near
 def _module_candidates_task(payload):
     """并行摆放工作单元：一个模块依次评估所有宽度候选，返回候选列表（可 pickle）。"""
     mod, parts, net_of, kind_of, order_idx, wireable, caps, near_sub = payload
+    mod_refs = set(str(r) for r in mod["refs"])
+    all_net_refs = {}
+    for ref, part in parts.items():
+        for p in part["pins"]:
+            net = net_of.get((ref, str(p["n"])))
+            if net and kind_of.get(net) == "signal":
+                all_net_refs.setdefault(net, set()).add(ref)
+    direct_set = {net for net, refs in all_net_refs.items() if len(refs) == 2 and refs <= mod_refs}
     vs, seen = [], set()
     for cap in caps:
         got = _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, cap, near_map=near_sub)
@@ -1474,7 +1487,7 @@ def _module_candidates_task(payload):
                 near_fail += 1
         vs.append({"name": mod["name"], "note": mod.get("note", ""), "w": w, "h": h,
                    "center": center, "env": env, "cap": cap, "nearFail": near_fail,
-                   "links": _straight_pair_count(center, parts, net_of, wireable)})
+                   "links": _straight_pair_count(center, parts, net_of, direct_set)})
     return vs
 
 
@@ -1504,9 +1517,9 @@ def _plan_page_connections(mods, comps, ir, pref, near_map=None, cap_seeds=None)
         if not refs:
             continue
         mod_set = set(mod["refs"])
-        wireable = {n.name for n in ir.nets
-                    if n.kind == "signal" and len(n.endpoints) >= 2
-                    and all(ep.ref in mod_set for ep in n.endpoints)}
+        # 新连线规则：排布阶段所有引脚都按“带网标”预留空间（直连只是后续的局部优化），
+        # 避免停止直连后网标溢出模块框或互相叠压。
+        wireable = set()
         wireable_by_mod[mod["name"]] = wireable
         near_sub = {r: rule for r, rule in near_map.items() if r in mod_set}
         caps = list(CONN_WIDTHS)
@@ -2846,7 +2859,7 @@ def _legend_texts(blocks, extra_occ=None):
     """在图纸空白处放一段说明：同名网标相连（可跨页），不同名各自独立。"""
     lines = [
         "注：同名网标在电气上相连（可跨页）；不同名网标彼此独立。",
-        "同模块内同网的阻容/芯片已尽量用导线直接连成电路。",
+        "短且顺信号流向的同模块连接用导线；电源/地、长线、跨区与多分支用同名网标。",
     ]
     bw = 285.0
     bh = 38.0
@@ -3001,8 +3014,51 @@ def _place_block_diagram(lines, occ):
     return {"rect": rect, "texts": texts, "lines": lines}
 
 
-def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=None):
-    """模块内同网引脚用正交树导线连通（支持多段/分支），每组只留一个自动网标；失败则保留网标。
+def _wire_bends(edges):
+    """简单路径的拐弯数；有分支或成环返回 999（不允许直接直连）。"""
+    if not edges:
+        return 0
+    adj = {}
+    for a, b in edges:
+        p, q = (round(float(a[0]), 2), round(float(a[1]), 2)), (round(float(b[0]), 2), round(float(b[1]), 2))
+        adj.setdefault(p, []).append(q)
+        adj.setdefault(q, []).append(p)
+    ends = [n for n, ns in adj.items() if len(ns) == 1]
+    if len(ends) != 2:
+        return 999
+    prev, cur = None, ends[0]
+    dirs = []
+    seen = set()
+    for _ in range(len(edges) + 2):
+        nxts = [n for n in adj.get(cur, []) if n != prev]
+        if not nxts:
+            break
+        nxt = nxts[0]
+        dx, dy = nxt[0] - cur[0], nxt[1] - cur[1]
+        d = (1 if dx > 0 else -1 if dx < 0 else 0, 1 if dy > 0 else -1 if dy < 0 else 0)
+        if not dirs or dirs[-1] != d:
+            dirs.append(d)
+        prev, cur = cur, nxt
+        if cur in seen:
+            break
+        seen.add(cur)
+    return max(0, len(dirs) - 1)
+
+
+def _pin_direction_ok(pa, pb):
+    """两个引脚是否相向（顺信号流，避免同侧引脚的回头/绕 U 形线）。"""
+    dx, dy = float(pb["x"]) - float(pa["x"]), float(pb["y"]) - float(pa["y"])
+    if abs(dx) >= abs(dy):
+        if dx >= 0:
+            return pa.get("side") == "right" and pb.get("side") == "left"
+        return pa.get("side") == "left" and pb.get("side") == "right"
+    if dy >= 0:
+        return pa.get("side") == "top" and pb.get("side") == "bottom"
+    return pa.get("side") == "bottom" and pb.get("side") == "top"
+
+
+def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=None, wiring_cfg=None):
+    """同模块信号只对满足规范的短连接用直导线；其余（电源/地、长线、多分支、跨区）全部用网标。
     返回 (wires, wired_nets, wired_pins, wire_segs, auto_labels, failed)。"""
     import os
     if os.environ.get("WB_NO_DIRECT_WIRES") == "1":
@@ -3012,6 +3068,14 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
     wired_pins = set()
     keep_labels = dict(label_boxes)
     attr_boxes = attr_boxes or {}
+    cfg = wiring_cfg or {}
+    label_only = {str(x) for x in (cfg.get("labelOnlyNets") or [])}
+    direct_nets = {str(x) for x in (cfg.get("directNets") or [])}
+    max_len = float(cfg.get("maxLengthMil", 150.0))
+    max_bends = int(cfg.get("maxBends", 2))
+    min_abs = float(cfg.get("minAbsoluteMil", 80.0))
+    factor = float(cfg.get("minLengthFactor", 1.6))
+    allow_multi = bool(cfg.get("allowMultipinLocal", False))
 
     modules = {}
     for ref, mod in boxes_ref.items():
@@ -3049,19 +3113,23 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
 
         tasks = []
         for net in ir.nets:
-            if net.kind == "noconnect":
+            if net.kind != "signal":
+                # 电源/地/非连接一律不直连：每个引脚保留自己的同名网标/符号
                 continue
-            if net.kind == "signal":
-                eps = list(dict.fromkeys((ep.ref, str(ep.pin)) for ep in net.endpoints
-                                         if ep.ref in refset and (ep.ref, str(ep.pin)) in pin_new))
-                if len(eps) >= 2:
-                    all_in = all(e.ref in refset for e in net.endpoints)
-                    tasks.append((0 if all_in else 1, len(eps), net.name, eps, net.kind))
-            else:
-                eps = list(dict.fromkeys((ep.ref, str(ep.pin)) for ep in net.endpoints
-                                         if ep.ref in refset and (ep.ref, str(ep.pin)) in pin_new))
-                if len(eps) >= 2:
-                    tasks.append((2, len(eps), net.name, eps, net.kind))
+            if net.name in label_only:
+                continue
+            eps = list(dict.fromkeys((ep.ref, str(ep.pin)) for ep in net.endpoints
+                                     if ep.ref in refset and (ep.ref, str(ep.pin)) in pin_new))
+            if len(eps) < 2:
+                continue
+            all_in = all(e.ref in refset for e in net.endpoints)
+            forced = net.name in direct_nets
+            if not forced:
+                if not all_in:
+                    continue
+                if len(net.endpoints) > 2 and not (allow_multi and len(net.endpoints) <= 3):
+                    continue
+            tasks.append((0 if forced else 1, len(eps), net.name, eps, net.kind))
         tasks.sort(key=lambda t: (t[0], t[1], t[2]))
 
         def try_keys(keys, netname):
@@ -3096,7 +3164,23 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
             res = _route_tree(terms, comp_rects, other_rects, wire_segs, bounds, netname, pin_points)
             if res is None:
                 return False
-            wires.append({"net": netname, "edges": res["edges"], "label": res["label_anchor"]})
+            if res.get("label_anchor") is None:
+                return False
+            edges = res["edges"]
+            wlen = sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in edges)
+            wbends = _wire_bends(edges)
+            forced = netname in direct_nets
+            if len(keys) == 2:
+                pa, pb = pin_new[keys[0]], pin_new[keys[1]]
+                manh = abs(pa["x"] - pb["x"]) + abs(pa["y"] - pb["y"])
+                limit = min(max_len, max(min_abs, factor * manh))
+                if not forced and (wlen > limit + 0.5 or wbends > max_bends or not _pin_direction_ok(pa, pb)):
+                    # 超长/绕路/方向不顺：放弃直连，保留两端网标
+                    return False
+            if wbends > max_bends or (wlen > max_len + 0.5 and not forced):
+                return False
+            wires.append({"net": netname, "edges": edges, "label": res["label_anchor"],
+                          "lengthMil": round(wlen, 1), "bends": wbends})
             for a, b in res["edges"]:
                 wire_segs.append((a, b, netname))
             auto_labels.append(res["label"])
@@ -3124,9 +3208,9 @@ def plan_wires(ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, a
             keys_all = [k for k in eps if k in keep_labels]
             if len(keys_all) < 2:
                 continue
-            # 所有网络都先尝试整组连通；失败时 attempt 内部按最远对拆分再试
-            attempt(keys_all, netname)
-            task_nets.add(netname)
+            # 满足规则的尝试直连；超长/绕路/失败则保留各引脚网标（不算错误）
+            if attempt(keys_all, netname):
+                task_nets.add(netname)
 
     failed = [n for n in sorted(task_nets) if n not in wired_nets]
     return wires, wired_nets, wired_pins, wire_segs, auto_labels, failed
@@ -3527,8 +3611,9 @@ def run(case_dir: str | Path, session: str) -> dict:
                 y2 = pin_new[(ref, p2)]["y"]
                 if y2 - y1 > 0.2:
                     guards.append(((min(b1[0], b2[0]), y1, max(b1[2], b2[2]), y2), ref, p1, p2))
+        wiring_cfg = raw_sch.get("wiring") or {}
         wires, wired_nets, wired_pins, wire_segs, auto_labels, wire_failed = plan_wires(
-            ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=attr_boxes)
+            ir, plan, boxes_ref, pin_new, new_bbox, label_boxes, guards, H, attr_boxes=attr_boxes, wiring_cfg=wiring_cfg)
         js = (APPLY_JS.replace("__PAGE__", json.dumps(pg))
               .replace("__MOVES__", json.dumps(moves, ensure_ascii=False))
               .replace("__BOXES__", json.dumps(boxes, ensure_ascii=False))
@@ -3642,6 +3727,7 @@ def run(case_dir: str | Path, session: str) -> dict:
         comp_present = {"expected": len(pref), "moved": applied.get("moved"), "ok": applied.get("moved") == len(moves) and not (applied.get("failed") or [])}
         no_overlap = {"componentOverlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "ok": chk.get("overlaps") == 0 and chk.get("unchecked") == 0}
         wire_rep = check_wires(len(wires), applied.get("wires") or 0, applied.get("wireFailed") or [])
+        wiring_rep = check_wiring(ir, wires, wiring_cfg)
         page_rep = {
             "page": pg, "refs": len(pref), "planner": plan.get("planner", "packing"), "parallel": bool(plan.get("parallel")), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
             "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
@@ -3650,13 +3736,13 @@ def run(case_dir: str | Path, session: str) -> dict:
             "bbox": {k: chk.get(k) for k in ("minX", "maxX", "minY", "maxY")}, "insideSheet": inside, "allInsideSheet": all_inside,
             "overlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "titleBlockHits": tb_hits,
             "titleBlockDetail": chk.get("tbDetail") or {}, "titleBlockSamples": chk.get("tbSamples") or [], "pageInfo": chk.get("page"),
-            "near": near_rep, "flow": flow_rep, "notes": notes_rep, "wireCheck": wire_rep,
+            "near": near_rep, "flow": flow_rep, "notes": notes_rep, "wireCheck": wire_rep, "wiring": wiring_rep,
             "rules": {"componentsPresent": comp_present, "noOverlap": no_overlap, "moduleLabels": module_labels,
                       "titleBlockCollision": tb_collision, "flow": flow_rep, "near": near_rep,
-                      "wireCheck": wire_rep, "notes": notes_rep},
+                      "wireCheck": wire_rep, "wiring": wiring_rep, "notes": notes_rep},
         }
         page_rep["pass"] = bool(comp_present["ok"] and no_overlap["ok"] and module_labels["ok"] and tb_collision["ok"]
-                                and flow_rep["ok"] and near_rep["ok"] and wire_rep["ok"] and notes_rep["ok"]
+                                and flow_rep["ok"] and near_rep["ok"] and wire_rep["ok"] and wiring_rep["ok"] and notes_rep["ok"]
                                 and inside and all_inside)
         page_rep["experienceSeeds"] = {k: v for k, v in (cap_seeds or {}).items()}
         if os.environ.get("WB_NO_EXPERIENCE") != "1":

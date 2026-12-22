@@ -7,7 +7,7 @@
 | 规格 `spec.json` | 桌面级空气质量监测仪：PM2.5、CO2、VOC、O3、温湿度 + 2.8 寸彩色触摸屏（实时数据/历史曲线），USB-C 5V 供电，170×120 mm 板框，4 层 |
 | 器件清单 | **38 个**（主控系统板 1、传感器 5、显示屏 1、LDO 1、USB-C 1、蜂鸣器+驱动 2、LED+电阻 12、电容 15） |
 | 映射 `map` | **38/38 命中**立创库，无警告 |
-| 原理图 | 三页中文页名：`主控与电源`、`传感与显示`、`触摸彩屏`；8 个功能模块；摆放 38/38、重叠 0；网表逐引脚校验 **189/189**（44 个 NC）；标题栏字段齐全、模块框不压标题栏、near 19/19、流向/信号域/接地/网标/版本/notes/系统框图校验全部通过 |
+| 原理图 | 三页中文页名：`主控与电源`、`传感与显示`、`触摸彩屏`；8 个功能模块；摆放 38/38、重叠 0；网表逐引脚校验 **189/189**（44 个 NC）；标题栏字段齐全、模块框不压标题栏、near 19/19、wiring（电源/地直连 0）、流向/信号域/接地/网标/版本/notes/系统框图校验全部通过 |
 | PCB | **4 层**（铜层 1/2/15/16），170×120 mm；手工模块化布局 38/38（板外 0、包围盒重叠 0、不同网焊盘重叠 0） |
 | 布线 | 自动布线 + 槽区手工修正：**408 段走线 / 65 个过孔 / 0 飞线 / DRC 0** |
 | 制造文件 | `Gerber.zip`（含 GTL、GBL、G1、G2、丝印、阻焊、钢网、板框、钻孔）、`BOM.csv`、`PickAndPlace.csv`、`Netlist.net`，见 `out/pcb-report.json` |
@@ -50,7 +50,8 @@
   - **系统框图/电源树**：多页自动在 P1 空白处生成，含各页模块流向、`VBUS_5V(5V) → U7(AMS1117-3.3) → VCC_3V3(3.3V)` 电源树、负载与地网络信息；支持 `schematic.json` 的 `powerTree` 显式覆盖，自动推断会按网络电压排序并优先识别 AMS1117 等稳压器件。
   - **自动拆页**：单页模块用连接驱动排布器放不下时，按 `flow` 连续边界递归拆组（`split_module_groups`），自动调用 EDA 创建新页/改名、迁移器件、写入标题栏并保存回 `schematic.json`/`pages.json`；`WB_NO_AUTO_PAGINATE=1` 可关闭。env-monitor 当前三页均放得下，未触发拆页（报告 `autoPagination.triggered=false`）。
   - **版本管理**：`spec.json` 的 `version=V1.0` 与标题栏 `Version` 回读一致；`revisions/` 存在时报告修订列表。
-  - **导线校验**：直连导线计划=创建（13/13、14/14、3/3），失败 0；EDA 自动结点 + 网表 189/189 一致。
+  - **连线规则（新，符合原理图规范）**：电源/地、跨模块、多分支网络一律用同名网络标签（`labelOnlyNets: VCC_3V3/GND/VBUS_5V`）；只有同模块、2 端点、路径短（≤max(80mil, 1.6×曼哈顿距离) 且 ≤150mil）、拐弯 ≤2、两引脚相向顺信号流的信号才用直导线。env-monitor 结果：**电源/地直连 0**；仅 P1 `CC2`（85mil/2 弯）与 P2 `ZPH_TX`（48mil/2 弯）两段直连，P3 全部网标；网表 189/189（本次补连 141 个网标）。
+  - **导线校验**：直连导线计划=创建，失败 0；`wiring` 规则逐网记录 kind/长度/拐弯数并纳入 pass；EDA 自动结点 + 网表 189/189 一致。
 - 导出预览：`out/sch-p1-main-power.png`、`out/sch-p2-sensors-display.png`、`out/sch-p3-touch-display.png`；布局与规则报告 `out/schlayout-report.json`（含 `rules`、`titleBlock`、`near`、`flow`、`notes`、`wireCheck`、`blockDiagram` 等）；网表校验 `out/schematic-report.json`（189/189，含 `rules`）。
 
 ## P2 工程效率

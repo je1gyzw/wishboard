@@ -173,3 +173,32 @@ def test_power_tree_lines_auto_and_explicit():
     assert any(line.startswith("负载：") and "U1" in line and "C1" not in line for line in auto)
     explicit = S._power_tree_lines(ir, {"powerTree": ["电源树：自定义"]})
     assert explicit[0] == "电源树：自定义" and any("GND" in line for line in explicit)
+
+
+def test_check_wiring_rejects_power_and_long_or_bent():
+    from wishboard.ir import Component, Endpoint, IR, Net
+    c = [Component(ref="U1", part="p", footprint="f"), Component(ref="R1", part="p", footprint="f")]
+    ir = IR(project="t", board_mm=(10, 10), components=c, nets=[
+        Net(name="VCC", kind="power", endpoints=[Endpoint(ref="U1", pin="1"), Endpoint(ref="R1", pin="1")]),
+        Net(name="SIG", kind="signal", endpoints=[Endpoint(ref="U1", pin="2"), Endpoint(ref="R1", pin="2")]),
+    ])
+    cfg = {"maxLengthMil": 150, "maxBends": 2, "labelOnlyNets": ["VCC"]}
+    ok = R.check_wiring(ir, [{"net": "SIG", "edges": [[(0, 0), (10, 0)], [(10, 0), (10, 20)]], "lengthMil": 30, "bends": 1}], cfg)
+    assert ok["ok"] and ok["directWires"] == 1
+    bad_pg = R.check_wiring(ir, [{"net": "VCC", "edges": [], "lengthMil": 10, "bends": 0}], cfg)
+    assert not bad_pg["ok"] and bad_pg["powerGroundDirect"] == 1
+    bad_len = R.check_wiring(ir, [{"net": "SIG", "edges": [], "lengthMil": 200, "bends": 1}], cfg)
+    assert not bad_len["ok"] and bad_len["violations"][0]["err"] == "WIRE_TOO_LONG"
+    bad_bend = R.check_wiring(ir, [{"net": "SIG", "edges": [], "lengthMil": 50, "bends": 3}], cfg)
+    assert not bad_bend["ok"] and bad_bend["violations"][0]["err"] == "TOO_MANY_BENDS"
+
+
+def test_wire_bends_and_pin_direction():
+    from wishboard import schlayout as S
+    assert S._wire_bends([((0, 0), (10, 0))]) == 0
+    assert S._wire_bends([((0, 0), (10, 0)), ((10, 0), (10, 10))]) == 1
+    assert S._wire_bends([((0, 0), (10, 0)), ((10, 0), (10, 10)), ((10, 10), (20, 10))]) == 2
+    assert S._wire_bends([((0, 0), (10, 0)), ((10, 0), (10, 10)), ((10, 10), (0, 10)), ((0, 10), (0, 0))]) == 999
+    assert S._pin_direction_ok({"x": 0, "y": 0, "side": "right"}, {"x": 100, "y": 0, "side": "left"}) is True
+    assert S._pin_direction_ok({"x": 0, "y": 0, "side": "right"}, {"x": 100, "y": 0, "side": "right"}) is False
+    assert S._pin_direction_ok({"x": 0, "y": 100, "side": "bottom"}, {"x": 0, "y": 0, "side": "top"}) is True

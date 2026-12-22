@@ -284,6 +284,36 @@ def check_version(title_cfg: dict[str, Any], spec_version: Any = None, revisions
             "revisions": revs, "latestRevision": revs[-1] if revs else None}
 
 
+def check_wiring(ir, wires: list[dict[str, Any]], cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """连线规则验收：电源/地不得直连、直连长度/拐弯不超阈值、未被强制网络不超长。"""
+    cfg = cfg or {}
+    label_only = {str(x) for x in (cfg.get("labelOnlyNets") or [])}
+    direct_nets = {str(x) for x in (cfg.get("directNets") or [])}
+    max_len = float(cfg.get("maxLengthMil", 150.0))
+    max_bends = int(cfg.get("maxBends", 2))
+    kind_of = {str(getattr(n, "name", "")): str(getattr(n, "kind", "")) for n in getattr(ir, "nets", [])}
+    items, violations = [], []
+    for w in wires or []:
+        net = str(w.get("net") or "")
+        kind = kind_of.get(net, "")
+        edges = w.get("edges") or []
+        length = float(w.get("lengthMil")) if w.get("lengthMil") is not None else sum(
+            abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in edges)
+        bends = int(w.get("bends") or 0)
+        item = {"net": net, "kind": kind, "lengthMil": round(length, 1), "bends": bends, "edges": len(edges)}
+        items.append(item)
+        if kind in ("power", "ground") or net in label_only:
+            violations.append({"net": net, "err": "POWER_OR_GROUND_DIRECT"})
+        if net not in direct_nets:
+            if length > max_len + 0.5:
+                violations.append({"net": net, "err": "WIRE_TOO_LONG", "lengthMil": round(length, 1), "maxLengthMil": max_len})
+            if bends > max_bends:
+                violations.append({"net": net, "err": "TOO_MANY_BENDS", "bends": bends, "maxBends": max_bends})
+    return {"ok": not violations, "directWires": len(items),
+            "powerGroundDirect": sum(1 for x in items if x["kind"] in ("power", "ground")),
+            "violations": violations, "items": items}
+
+
 def split_module_groups(mods: list[dict[str, Any]], planner, max_depth: int = 8) -> list[list[dict[str, Any]]] | None:
     """按连续 flow 边界递归拆模块，直到每组都能被 planner 排下；单模块也放不下返回 None。"""
     if not mods:
