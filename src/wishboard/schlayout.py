@@ -1464,8 +1464,16 @@ def _module_candidates_task(payload):
         if key in seen:
             continue
         seen.add(key)
+        near_fail = 0
+        for rr, rule in (near_sub or {}).items():
+            tgt = str((rule or {}).get("target") or "")
+            if rr not in center or tgt not in center:
+                continue
+            d = near_distance(center, parts, net_of, rr, rule)
+            if d is None or d > near_max_mil(rule) + 1e-6:
+                near_fail += 1
         vs.append({"name": mod["name"], "note": mod.get("note", ""), "w": w, "h": h,
-                   "center": center, "env": env, "cap": cap,
+                   "center": center, "env": env, "cap": cap, "nearFail": near_fail,
                    "links": _straight_pair_count(center, parts, net_of, wireable)})
     return vs
 
@@ -1542,7 +1550,9 @@ def _plan_page_connections(mods, comps, ir, pref, near_map=None, cap_seeds=None)
         if packed is None:
             continue
         placed_map, gap, cols = packed
-        score = gap * 10.0 - cols * 4.0 + sum(b["h"] for b in combo) * 0.001 + sum(b.get("links", 0) for b in combo) * 120.0
+        score = (gap * 10.0 - cols * 4.0 + sum(b["h"] for b in combo) * 0.001
+                 + sum(b.get("links", 0) for b in combo) * 120.0
+                 - sum(b.get("nearFail", 0) for b in combo) * 500.0)
         if best is None or score > best[0]:
             best = (score, combo, placed_map, gap, cols)
     if best is None:
@@ -2827,6 +2837,11 @@ def _text_occ(t):
     return (x - 2.0, y - 4.0, x + w + 2.0, y + 10.0)
 
 
+def _safe_page_name(name, fallback):
+    base = re.sub(r"[\\/:*?\"<>|\s]+", "_", str(name or ""))[:20]
+    return base or fallback
+
+
 def _legend_texts(blocks, extra_occ=None):
     """在图纸空白处放一段说明：同名网标相连（可跨页），不同名各自独立。"""
     lines = [
@@ -3227,8 +3242,7 @@ def run(case_dir: str | Path, session: str) -> dict:
                 missing_dev = [r for r in grp_refs if r not in devices_by_ref or not devices_by_ref[r].get("device")]
                 if missing_dev:
                     raise ValueError("自动拆页缺少 devices.json 映射：" + "、".join(missing_dev[:5]))
-                base = str(grp[0].get("name") or (pg + "-" + str(gi + 1)))
-                base = re.sub(r"[\\/:*?\"<>|\s]+", "_", base)[:20] or (pg + "-" + str(gi + 1))
+                base = _safe_page_name(grp[0].get("name"), pg + "-" + str(gi + 1))
                 moves_payload = []
                 for ref in grp_refs:
                     d = devices_by_ref[ref]

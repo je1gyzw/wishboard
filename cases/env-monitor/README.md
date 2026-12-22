@@ -91,4 +91,4 @@
 - **未铺铜**：当前四层只走线，未添加内层整面地平面/覆铜（如需更低地阻抗可在后续加 GND 覆铜并重跑 DRC）。
 - 制造文件编码：`BOM.csv`、`PickAndPlace.csv` 为 EDA 原生 UTF-16（Excel 可直接打开），`Netlist.net` 为 UTF-8 JSON。
 - 手工布局脚本与布线/收尾脚本在本地 `.tmp/`（不入库）；工程本体在 `design/env-monitor/env-monitor.eprj3`。
-- 自动拆页已接入（`WB_NO_AUTO_PAGINATE=1` 可关闭），但需工程中存在 `devices.json` 且目标器件可重新添加；env-monitor 三页已手工按功能拆分，未触发自动拆页。
+- 自动拆页已接入并用临时超页工程做过端到端回归：首次运行自动拆成 4 页、迁移 38 器件、各页标题栏全部通过；修复经验种子导致的 near 组合问题（组合评分优先 `nearFail=0` 候选）后各页规则全绿。`WB_NO_AUTO_PAGINATE=1` 可关闭；需工程存在 `devices.json` 且器件可重新添加。env-monitor 三页本身放得下，未触发拆页。
