@@ -63,6 +63,7 @@
 | `PickAndPlace.csv` | 坐标贴片文件（mm） |
 | `Netlist.net` | PCB 网表 |
 | `pcb-report.json` | PCB 最终报告（板层、走线/过孔/飞线/DRC、槽区修正） |
+| `pcb-preview.png` | 终版 PCB 预览图（由导出几何渲染：L1 红、L2 绿、L15 蓝、L16 紫） |
 | `sch-p1-main-power.png` / `sch-p2-sensors-display.png` | 两页原理图预览 |
 | `schlayout-report.json` / `schematic-report.json` / `place-report.json` | 摆放与网表校验报告 |
 
@@ -70,4 +71,6 @@
 
 - 本轮是**硬件原理图 + PCB**交付，不含固件代码。
 - 过孔/走线为 EDA 自动布线 + 少量槽区手工修正；未做阻抗控制与 6 层方案（4 层已满足）。
+- **未铺铜**：当前四层只走线，未添加内层整面地平面/覆铜（如需更低地阻抗可在后续加 GND 覆铜并重跑 DRC）。
+- 制造文件编码：`BOM.csv`、`PickAndPlace.csv` 为 EDA 原生 UTF-16（Excel 可直接打开），`Netlist.net` 为 UTF-8 JSON。
 - 手工布局脚本与布线/收尾脚本在本地 `.tmp/`（不入库）；工程本体在 `design/env-monitor/env-monitor.eprj3`。

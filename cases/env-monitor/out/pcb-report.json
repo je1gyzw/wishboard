@@ -88,5 +88,12 @@
       "ok": true
     }
   ],
-  "pass": true
+  "pass": true,
+  "copperPour": false,
+  "preview": "out/pcb-preview.png",
+  "encoding": {
+    "BOM.csv": "utf-16",
+    "PickAndPlace.csv": "utf-16",
+    "Netlist.net": "utf-8"
+  }
 }
