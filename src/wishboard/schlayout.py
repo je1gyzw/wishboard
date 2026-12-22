@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
+from . import experience as exp_mod
 from .eda import run_invoke
 from .ir import IR
 from .schrules import (
@@ -1444,9 +1446,32 @@ def _refine_placement(center, env, parts, net_of, kind_of, wireable, max_w, near
     return cur, new_env
 
 
-def _plan_page_connections(mods, comps, ir, pref, near_map=None):
+def _module_candidates_task(payload):
+    """并行摆放工作单元：一个模块依次评估所有宽度候选，返回候选列表（可 pickle）。"""
+    mod, parts, net_of, kind_of, order_idx, wireable, caps, near_sub = payload
+    vs, seen = [], set()
+    for cap in caps:
+        got = _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, cap, near_map=near_sub)
+        if got is None:
+            continue
+        center, env = got
+        minx, miny, maxx, maxy = env
+        w = (maxx - minx) + 2.0 * CONN_MARGIN + 2.0 * CONN_PAD
+        h = (maxy - miny) + 2.0 * CONN_MARGIN + 2.0 * CONN_PAD + TITLE_H
+        key = (round(w, 1), round(h, 1))
+        if key in seen:
+            continue
+        seen.add(key)
+        vs.append({"name": mod["name"], "note": mod.get("note", ""), "w": w, "h": h,
+                   "center": center, "env": env, "cap": cap,
+                   "links": _straight_pair_count(center, parts, net_of, wireable)})
+    return vs
+
+
+def _plan_page_connections(mods, comps, ir, pref, near_map=None, cap_seeds=None):
     import itertools
     near_map = near_map or {}
+    cap_seeds = cap_seeds or {}
     order_idx = {}
     for i, r in enumerate(pref):
         order_idx[r] = i
@@ -1463,6 +1488,7 @@ def _plan_page_connections(mods, comps, ir, pref, near_map=None):
             kind_of[net.name] = net.kind
     entries = []
     wireable_by_mod = {}
+    tasks = []
     for mod in mods:
         refs = [r for r in mod["refs"] if r in parts]
         if not refs:
@@ -1473,22 +1499,31 @@ def _plan_page_connections(mods, comps, ir, pref, near_map=None):
                     and all(ep.ref in mod_set for ep in n.endpoints)}
         wireable_by_mod[mod["name"]] = wireable
         near_sub = {r: rule for r, rule in near_map.items() if r in mod_set}
-        vs, seen = [], set()
-        for cap in CONN_WIDTHS:
-            got = _place_module_connections(mod, parts, net_of, kind_of, order_idx, wireable, cap, near_map=near_sub)
-            if got is None:
-                continue
-            center, env = got
-            minx, miny, maxx, maxy = env
-            w = (maxx - minx) + 2.0 * CONN_MARGIN + 2.0 * CONN_PAD
-            h = (maxy - miny) + 2.0 * CONN_MARGIN + 2.0 * CONN_PAD + TITLE_H
-            key = (round(w, 1), round(h, 1))
-            if key in seen:
-                continue
-            seen.add(key)
-            vs.append({"name": mod["name"], "note": mod.get("note", ""), "w": w, "h": h,
-                       "center": center, "env": env, "cap": cap,
-                       "links": _straight_pair_count(center, parts, net_of, wireable)})
+        caps = list(CONN_WIDTHS)
+        seed = cap_seeds.get(mod["name"])
+        if seed is not None:
+            try:
+                sf = float(seed)
+                caps = [sf] + [c for c in caps if float(c) != sf]
+            except (TypeError, ValueError):
+                pass
+        tasks.append((mod, parts, net_of, kind_of, order_idx, wireable, tuple(caps), near_sub))
+    if not tasks:
+        return None
+    results = None
+    used_parallel = False
+    if len(tasks) > 1 and os.environ.get("WB_NO_PARALLEL") != "1":
+        try:
+            from concurrent.futures import ProcessPoolExecutor
+            workers = min(len(tasks), max(1, min(4, os.cpu_count() or 1)))
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                results = list(pool.map(_module_candidates_task, tasks))
+            used_parallel = True
+        except Exception:
+            results = None
+    if results is None:
+        results = [_module_candidates_task(t) for t in tasks]
+    for vs in results:
         if not vs:
             return None
         entries.append(vs)
@@ -1530,7 +1565,7 @@ def _plan_page_connections(mods, comps, ir, pref, near_map=None):
         out_blocks.append({"name": b["name"], "note": b["note"], "x": bx, "y": by, "w": b["w"], "h": b["h"],
                            "anchor": anchor_page})
     return {"gap": gap, "cols": cols, "blocks": out_blocks, "planner": "connections",
-            "caps": {b["name"]: b["cap"] for b in combo}}
+            "parallel": used_parallel, "caps": {b["name"]: b["cap"] for b in combo}}
 
 
 def _pack_modules_page(blocks, min_gap=24.0):
@@ -3094,9 +3129,12 @@ def run(case_dir: str | Path, session: str) -> dict:
             centered_meta[mod["name"]] = {"big": big, "small": small, "links": links}
         labels_info = _label_blocks(comps, pref, ir, sizes)
         # 连接驱动排布器：按网络把相连引脚对齐，再打包进页；失败才退回旧排布
-        plan = _plan_page_connections(mods, comps, ir, pref, near_map=near_map)
+        try:
+            cap_seeds = exp_mod.suggest_caps(mods) if os.environ.get("WB_NO_EXPERIENCE") != "1" else {}
+        except Exception:
+            cap_seeds = {}
+        plan = _plan_page_connections(mods, comps, ir, pref, near_map=near_map, cap_seeds=cap_seeds)
         if plan is None:
-            plan = None
             try:
                 plan = plan_layout(mods, sizes, labels_info, centered_meta)
             except ValueError:
@@ -3358,7 +3396,7 @@ def run(case_dir: str | Path, session: str) -> dict:
         no_overlap = {"componentOverlaps": chk.get("overlaps"), "unchecked": chk.get("unchecked"), "ok": chk.get("overlaps") == 0 and chk.get("unchecked") == 0}
         wire_rep = check_wires(len(wires), applied.get("wires") or 0, applied.get("wireFailed") or [])
         page_rep = {
-            "page": pg, "refs": len(pref), "planner": plan.get("planner", "packing"), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
+            "page": pg, "refs": len(pref), "planner": plan.get("planner", "packing"), "parallel": bool(plan.get("parallel")), "gap": plan["gap"], "cols": plan["cols"], "blocks": len(plan["blocks"]),
             "moved": applied.get("moved"), "failed": applied.get("failed"), "rects": applied.get("rects"), "texts": applied.get("texts"),
             "wiresPlanned": len(wires), "wiresCreated": applied.get("wires"), "wireFailed": applied.get("wireFailed"),
             "wiredNets": wired_nets, "wireNotWired": wire_failed, "cleaned": applied.get("cleaned"),
@@ -3373,6 +3411,12 @@ def run(case_dir: str | Path, session: str) -> dict:
         page_rep["pass"] = bool(comp_present["ok"] and no_overlap["ok"] and module_labels["ok"] and tb_collision["ok"]
                                 and flow_rep["ok"] and near_rep["ok"] and wire_rep["ok"] and notes_rep["ok"]
                                 and inside and all_inside)
+        page_rep["experienceSeeds"] = {k: v for k, v in (cap_seeds or {}).items()}
+        if os.environ.get("WB_NO_EXPERIENCE") != "1":
+            try:
+                exp_mod.record_layout(case.name, pg, mods, plan, page_rep)
+            except Exception:
+                pass
         pages_out.append(page_rep)
     # 标题栏回读校验（写入已在排版前完成）
     tb_by_page = {str(x.get("page")): x for x in tb_pages}

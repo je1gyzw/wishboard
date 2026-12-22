@@ -52,6 +52,13 @@
   - **导线校验**：直连导线计划=创建（13/13、14/14、3/3），失败 0；EDA 自动结点 + 网表 189/189 一致。
 - 导出预览：`out/sch-p1-main-power.png`、`out/sch-p2-sensors-display.png`、`out/sch-p3-touch-display.png`；布局与规则报告 `out/schlayout-report.json`（含 `rules`、`titleBlock`、`near`、`flow`、`notes`、`wireCheck`、`blockDiagram` 等）；网表校验 `out/schematic-report.json`（189/189，含 `rules`）。
 
+## P2 工程效率
+
+- **并行搜索**：`library.search_batch` 改为 JS worker 池并发调用 `eda.lib_Device.search`（默认 `concurrency=4`，可调）；env-monitor 映射仍 38/38。
+- **并行摆放**：`schlayout._plan_page_connections` 用 `ProcessPoolExecutor` 按模块并行评估宽度候选（`WB_NO_PARALLEL=1` 可关闭；单模块页退回串行）。env-monitor 重跑 P1/P2 报告 `parallel=true`、P3 单模块串行；排版 `pass=true`，几何与 PNG 与串行结果一致。
+- **启动/停止加速**：`eda.run_invoke` 小脚本走 `lceda-pro invoke --code` 内联、大脚本走 stdin，去掉每次临时文件；新增 `wishboard open-project`（同路径活会话直接复用，实测二次调用 `reused=true`）与 `wishboard stop-service`。
+- **经验循环记忆**：新增 `src/wishboard/experience.py` 与 `experience/layout.json`；每次排版记录页位号集合/模块/gap/cols/caps/pass/near/导线数，下次对相似页面按 Jaccard 相似度取通过记录的 cap 宽作为候选种子；`wishboard experience [--search U1,C1]` 可查看/检索。
+
 ## PCB 设计说明
 
 - **板层选择**：4 层（顶/底信号 + 2、15 内层），170×120 mm。4 层已布通且 DRC 0，不需要上 6 层。

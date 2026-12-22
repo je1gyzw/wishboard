@@ -102,3 +102,63 @@ def resolve(session: str | None = None, project_dir: str | Path | None = None) -
         if item.origin == "user":
             return item.session_id
     return alive[0].session_id
+
+
+def _parse_payload(raw: str) -> dict | None:
+    text = raw.strip()
+    start = text.find("{")
+    if start < 0:
+        return None
+    try:
+        payload = json.loads(text[start:])
+    except json.JSONDecodeError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def open_project(project_path: str | Path, *, headless: bool = False, timeout: int = 180) -> dict:
+    """打开/复用一个工程会话：已有活着的同路径会话就直接复用，否则调用 lceda-pro open。"""
+    exe = _find_cli()
+    if not exe:
+        raise SessionError("找不到 lceda-pro，请安装嘉立创EDA 专业版")
+    target = Path(project_path)
+    if target.is_dir():
+        candidates = sorted(target.glob("*.eprj3"))
+        if candidates:
+            target = candidates[0]
+    target = target.resolve()
+    try:
+        for item in list_sessions():
+            if item.alive and _path_matches(item.path, target):
+                return {"sessionId": item.session_id, "reused": True, "path": item.path, "headless": item.headless}
+    except SessionError:
+        pass
+    cmd = [exe, "open", "--path", str(target)]
+    if headless:
+        cmd.append("--headless")
+    done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    raw = (done.stdout or "") + (done.stderr or "")
+    payload = _parse_payload(raw)
+    if not payload or not payload.get("ok"):
+        err = (payload or {}).get("error") or {}
+        raise SessionError(f"open 失败：{err.get('code', 'UNKNOWN')}: {(err.get('message') or raw.strip())[:200]}")
+    value = payload.get("value") or {}
+    sid = str(value.get("sessionId") or "")
+    if not sid:
+        raise SessionError("open 没有返回 sessionId")
+    return {"sessionId": sid, "reused": False, "path": str(value.get("path") or target),
+            "headless": bool(value.get("headless", headless))}
+
+
+def stop_service(*, timeout: int = 60) -> dict:
+    """停止 EDA 服务（对应 lceda-pro stop）。"""
+    exe = _find_cli()
+    if not exe:
+        raise SessionError("找不到 lceda-pro，请安装嘉立创EDA 专业版")
+    done = subprocess.run([exe, "stop"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    raw = (done.stdout or "") + (done.stderr or "")
+    payload = _parse_payload(raw)
+    if not payload or not payload.get("ok"):
+        err = (payload or {}).get("error") or {}
+        raise SessionError(f"stop 失败：{err.get('code', 'UNKNOWN')}: {(err.get('message') or raw.strip())[:200]}")
+    return {"ok": True, "value": payload.get("value")}

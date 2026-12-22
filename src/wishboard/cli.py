@@ -20,6 +20,8 @@ from . import revise as revise_mod
 from . import schlayout as schlayout_mod
 from . import spec_agent
 from . import openapi as jlc
+from . import experience as exp_mod
+from . import session as session_mod
 from .schematic import run as run_schematic
 
 app = typer.Typer(add_completion=False, help="WishBoard：一句话到一块能下厂的板")
@@ -465,6 +467,53 @@ def layout(
         console.print("[green]通过[/green]" if report["pass"] else "[red]未通过[/red]")
     if not report["pass"]:
         raise typer.Exit(code=1)
+
+
+@app.command("open-project")
+def open_project_cmd(
+    project: str = typer.Argument(..., help=".eprj3 文件或工程目录"),
+    headless: bool = typer.Option(False, "--headless", help="隐藏窗口打开"),
+) -> None:
+    """打开/复用一个工程会话：已有活着的同路径会话直接复用，减少启动等待。"""
+    try:
+        res = session_mod.open_project(project, headless=headless)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]打开失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+    console.print_json(json.dumps(res, ensure_ascii=False))
+
+
+@app.command("stop-service")
+def stop_service_cmd() -> None:
+    """停止 EDA 服务（对应 lceda-pro stop）。"""
+    try:
+        res = session_mod.stop_service()
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]停止失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+    console.print_json(json.dumps(res, ensure_ascii=False))
+
+
+@app.command("experience")
+def experience_cmd(
+    search: str = typer.Option("", "--search", help="逗号分隔位号，按相似度检索"),
+    limit: int = typer.Option(10, "--limit", help="显示记录条数"),
+) -> None:
+    """查看/检索排版经验记忆（默认 experience/layout.json）。"""
+    if search:
+        refs = [s.strip() for s in search.replace("，", ",").split(",") if s.strip()]
+        recs = exp_mod.find_similar(refs, top=limit)
+    else:
+        recs = exp_mod.list_records(limit=limit)
+    table = Table(title="排版经验记忆")
+    for col in ("时间", "案例", "页", "相似度", "gap/cols", "near", "通过"):
+        table.add_column(col)
+    for r in recs:
+        near = r.get("near") or {}
+        table.add_row(str(r.get("recordedAt", ""))[:19], str(r.get("case", "")), str(r.get("page", "")),
+                      str(r.get("similarity", "")), f"{r.get('gap')}/{r.get('cols')}",
+                      f"{near.get('passed', '-')}/{near.get('total', '-')}", "是" if r.get("pass") else "否")
+    console.print(table)
 
 
 if __name__ == "__main__":

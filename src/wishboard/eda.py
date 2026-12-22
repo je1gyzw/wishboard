@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 
@@ -39,17 +38,20 @@ def run_invoke(session: str, code: str, *, timeout_ms: int = 600_000) -> dict:
     cli = find_cli()
     if not cli:
         raise EdaError("找不到 lceda-pro / easyeda-pro，请安装嘉立创EDA 专业版（>= 4.1.70）")
-    with tempfile.TemporaryDirectory(prefix="wishboard-") as tmp:
-        script = Path(tmp) / "invoke.js"
-        script.write_text(code, encoding="utf-8")
-        cmd = [cli, "invoke", "--session", session, "--code-file", str(script), "--timeout", str(timeout_ms)]
-        try:
-            done = subprocess.run(
-                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                timeout=timeout_ms / 1000 + 30,
-            )
-        except subprocess.SubprocessError as exc:
-            raise EdaError(f"invoke 无法执行：{exc}") from exc
+    # 小段代码走 --code 内联（省掉临时文件），大段代码走 --code-file -（stdin），避免 Windows 命令行长度限制
+    if len(code) <= 24000:
+        cmd = [cli, "invoke", "--session", session, "--code", code, "--timeout", str(timeout_ms)]
+        run_kwargs = {}
+    else:
+        cmd = [cli, "invoke", "--session", session, "--code-file", "-", "--timeout", str(timeout_ms)]
+        run_kwargs = {"input": code}
+    try:
+        done = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=timeout_ms / 1000 + 30, **run_kwargs,
+        )
+    except subprocess.SubprocessError as exc:
+        raise EdaError(f"invoke 无法执行：{exc}") from exc
     raw = (done.stdout or "") + (done.stderr or "")
     payload = _extract_json(raw)
     if payload is None:

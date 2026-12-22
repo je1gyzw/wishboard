@@ -6,6 +6,7 @@
       "page": "主控与电源",
       "refs": 15,
       "planner": "connections",
+      "parallel": true,
       "gap": 34.0,
       "cols": 2,
       "blocks": 4,
@@ -28,8 +29,8 @@
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 13,
-        "wires": 13,
+        "labels": 33,
+        "wires": 42,
         "texts": 13,
         "rects": 5
       },
@@ -246,6 +247,7 @@
         }
       },
       "pass": true,
+      "experienceSeeds": {},
       "titleBlock": {
         "ok": true,
         "missingConfig": [],
@@ -272,6 +274,7 @@
       "page": "传感与显示",
       "refs": 17,
       "planner": "connections",
+      "parallel": true,
       "gap": 60.0,
       "cols": 2,
       "blocks": 3,
@@ -294,8 +297,8 @@
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 14,
-        "wires": 14,
+        "labels": 20,
+        "wires": 22,
         "texts": 6,
         "rects": 3
       },
@@ -636,6 +639,7 @@
         }
       },
       "pass": true,
+      "experienceSeeds": {},
       "titleBlock": {
         "ok": true,
         "missingConfig": [],
@@ -662,6 +666,7 @@
       "page": "触摸彩屏",
       "refs": 6,
       "planner": "connections",
+      "parallel": false,
       "gap": 60.0,
       "cols": 1,
       "blocks": 1,
@@ -679,8 +684,8 @@
       ],
       "wireNotWired": [],
       "cleaned": {
-        "labels": 3,
-        "wires": 3,
+        "labels": 16,
+        "wires": 25,
         "texts": 4,
         "rects": 1
       },
@@ -869,6 +874,7 @@
         }
       },
       "pass": true,
+      "experienceSeeds": {},
       "titleBlock": {
         "ok": true,
         "missingConfig": [],
