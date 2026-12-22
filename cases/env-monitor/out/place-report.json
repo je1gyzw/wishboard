@@ -1,0 +1,18 @@
+{
+  "case": "env-monitor",
+  "relocate": {
+    "relocated": true,
+    "movedFrom": "E:\\画PCB\\env-monitor",
+    "projectDir": "E:\\项目二\\design\\env-monitor",
+    "session": "c58eca5a-1257-4cd3-92e6-8f487a07b54f"
+  },
+  "session": "c58eca5a-1257-4cd3-92e6-8f487a07b54f",
+  "projectName": "env-monitor",
+  "projectId": "86f6f976ef329d49725ec2981198820be8db52ffd80e11715f072c9a3b27abb5",
+  "schematic": "Schematic1",
+  "page": "主控与电源",
+  "placed": 38,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}

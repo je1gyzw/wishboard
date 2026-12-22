@@ -1,0 +1,102 @@
+{
+  "case": "env-monitor",
+  "pages": [
+    {
+      "page": "主控与电源",
+      "refs": 15,
+      "gap": 60.0,
+      "cols": 2,
+      "blocks": 3,
+      "moved": 15,
+      "failed": [],
+      "rects": 3,
+      "texts": 5,
+      "wiresPlanned": 11,
+      "wiresCreated": 11,
+      "wireFailed": [],
+      "wiredNets": [
+        "VCC_3V3",
+        "GND",
+        "CC1",
+        "CC2",
+        "LED_A",
+        "VBUS_5V",
+        "BUZZER_DRV",
+        "BUZZER_BASE"
+      ],
+      "wireNotWired": [],
+      "cleaned": {
+        "labels": 30,
+        "wires": 39,
+        "texts": 5,
+        "rects": 3
+      },
+      "bbox": {
+        "minX": 102.70000000000005,
+        "maxX": 833.8,
+        "minY": 248.5,
+        "maxY": 726.5
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    },
+    {
+      "page": "传感与显示",
+      "refs": 23,
+      "gap": 60.0,
+      "cols": 2,
+      "blocks": 3,
+      "moved": 23,
+      "failed": [],
+      "rects": 3,
+      "texts": 5,
+      "wiresPlanned": 15,
+      "wiresCreated": 15,
+      "wireFailed": [],
+      "wiredNets": [
+        "I2C1_SCL",
+        "I2C1_SDA",
+        "VCC_3V3",
+        "GND",
+        "LCD_BL",
+        "ZPH_RX",
+        "ZPH_TX",
+        "VBUS_5V"
+      ],
+      "wireNotWired": [
+        "ZMOD_RES"
+      ],
+      "cleaned": {
+        "labels": 36,
+        "wires": 47,
+        "texts": 5,
+        "rects": 3
+      },
+      "bbox": {
+        "minX": 102.5,
+        "maxX": 975.8,
+        "minY": 103.70000000000005,
+        "maxY": 726.5
+      },
+      "insideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "pass": true
+    }
+  ],
+  "pass": true
+}

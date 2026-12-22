@@ -306,11 +306,14 @@ await eda.pcb_Document.save();
 if (!VIA_PADS.length) { out.skipped = true; return out; }
 
 // 打过孔后再补一轮布线（KEEP）：中心焊盘从另一层变得够得着
+const _allLayers = await eda.pcb_Layer.getAllLayers() || [];
+const _sigLayers = _allLayers.filter(function (l) { return l.type === 'SIGNAL' && l.layerStatus === 1; }).map(function (l) { return l.id; });
+const _routeLayers = (_sigLayers.length ? _sigLayers : [1, 2]).map(function (id, idx) { return { id: id, dir: idx % 2 === 0 ? 'H' : 'V' }; });
 const job = await eda.pcb_Document.startAutoRouting({
   optimization: EPCB_AutoRoutingOptimization.ULTRA_FAST,
   existingPrimitiveMode: EPCB_AutoRoutingExistingPrimitiveMode.KEEP,
   engineConfig: {
-    layers: [{ id: 1, dir: 'V' }, { id: 2, dir: 'H' }],
+    layers: _routeLayers,
     classes: __CLASSES__,
   },
 });
@@ -333,11 +336,14 @@ return out;
 
 ROUTE_JS = """
 const out = {};
+const _allLayers = await eda.pcb_Layer.getAllLayers() || [];
+const _sigLayers = _allLayers.filter(function (l) { return l.type === 'SIGNAL' && l.layerStatus === 1; }).map(function (l) { return l.id; });
+const _routeLayers = (_sigLayers.length ? _sigLayers : [1, 2]).map(function (id, idx) { return { id: id, dir: idx % 2 === 0 ? 'H' : 'V' }; });
 const job = await eda.pcb_Document.startAutoRouting({
   optimization: EPCB_AutoRoutingOptimization.ULTRA_FAST,
   existingPrimitiveMode: EPCB_AutoRoutingExistingPrimitiveMode.REMOVE,
   engineConfig: {
-    layers: [{ id: 1, dir: 'V' }, { id: 2, dir: 'H' }],
+    layers: _routeLayers,
     classes: __CLASSES__,
   },
 });

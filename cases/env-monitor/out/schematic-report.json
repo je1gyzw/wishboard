@@ -1,0 +1,14 @@
+{
+  "case": "env-monitor",
+  "verifyOnly": false,
+  "placed": 41,
+  "noConnect": 44,
+  "placeFailed": [],
+  "total": 189,
+  "matched": 189,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true
+}

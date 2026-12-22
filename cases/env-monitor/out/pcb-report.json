@@ -1,0 +1,92 @@
+{
+  "case": "env-monitor",
+  "projectName": "env-monitor",
+  "pcbName": "PCB1",
+  "pcbUuid": "6098c4097726be2b",
+  "sessionId": "43736f9c-745d-46cb-b324-3e37f4d0a601",
+  "sourceSchematic": "Schematic1",
+  "boardMm": [
+    170,
+    120
+  ],
+  "layers": 4,
+  "copperLayers": [
+    1,
+    2,
+    15,
+    16
+  ],
+  "layout": "manual-modular",
+  "components": 38,
+  "placement": {
+    "outOfBoard": 0,
+    "bboxOverlaps": 0,
+    "padOverlaps": 0
+  },
+  "tracks": 408,
+  "vias": 65,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 0,
+  "drcByType": {},
+  "slotFixes": [
+    {
+      "net": "CC2",
+      "layer": 15,
+      "action": "shift",
+      "dyMil": -8,
+      "fromY": 154.373,
+      "toY": 146.373
+    },
+    {
+      "net": "CC1",
+      "layer": 15,
+      "action": "shift",
+      "dyMil": 8,
+      "fromY": 205.554,
+      "toY": 213.554
+    },
+    {
+      "net": "LCD_CS",
+      "action": "layer-jog",
+      "detail": "layer1 880.1675,865.0015→1950,865.0015 → via(1950,900) → layer2 y=847 越过 LCD 槽上方 → 原 via(2238.4325,865.0015) 接回 layer15"
+    }
+  ],
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 91889
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 4620
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 12608
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 74456
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "place",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": true
+}

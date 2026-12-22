@@ -110,10 +110,10 @@ def footprint_family(fp: str | None) -> str | None:
 def pin_count(fp: str | None) -> int | None:
     """从封装名里抽脚数，如 SOIC-8 / SOT-23-6 / TSSOP-14。"""
     value = (fp or "").lower()
-    match = re.search(r"(?:soic|sop|tssop|ssop|qfn|sot|dip|bga|dfn)[-_a-z]*?[-_ ]?(d{1,3})", value)
+    match = re.search(r"(?:soic|sop|tssop|ssop|qfn|sot|dip|bga|dfn)[-_a-z]*?[-_ ]?(\d{1,3})\b", value)
     if match:
         return int(match.group(1))
-    match = re.search(r"[-_ ](d{1,3})(?:$|[-_ ])", value)
+    match = re.search(r"[-_ ](\d{1,3})(?:$|[-_ ])", value)
     return int(match.group(1)) if match else None
 
 

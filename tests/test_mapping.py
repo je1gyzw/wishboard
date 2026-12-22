@@ -62,6 +62,11 @@ def test_footprint_ok_rejects_wrong_package():
     assert mapping.footprint_ok("SW-SPDT", "SW-TH_PEC11R") is None
 
 
+def test_pin_count_ignores_letter_d_and_parses_numeric_suffix():
+    assert mapping.pin_count("LGA-12_L3.0-W3.0-P0.50-BL_RENESAS_ZMOD44XX") == 12
+    assert mapping.pin_count("SENSORM-SMD_SHT40-AD1B") is None
+
+
 def test_generic_part_prefers_alias():
     variants = mapping.query_variants("SW-SPDT", None)
     alias_bonus = dict(variants)["SS12D00"]
