@@ -13,7 +13,7 @@
       "moved": 15,
       "failed": [],
       "rects": 5,
-      "texts": 13,
+      "texts": 14,
       "wiresPlanned": 13,
       "wiresCreated": 13,
       "wireFailed": [],
@@ -247,7 +247,12 @@
         }
       },
       "pass": true,
-      "experienceSeeds": {},
+      "experienceSeeds": {
+        "电源入口与 USB-C": 620.0,
+        "3.3V 转换与滤波": 420.0,
+        "主控核心板": 620.0,
+        "声光提示": 620.0
+      },
       "titleBlock": {
         "ok": true,
         "missingConfig": [],
@@ -639,7 +644,11 @@
         }
       },
       "pass": true,
-      "experienceSeeds": {},
+      "experienceSeeds": {
+        "CO2 与 VOC 传感": 620.0,
+        "温湿度与 O3 传感": 250.0,
+        "PM2.5 检测": 620.0
+      },
       "titleBlock": {
         "ok": true,
         "missingConfig": [],
@@ -874,7 +883,9 @@
         }
       },
       "pass": true,
-      "experienceSeeds": {},
+      "experienceSeeds": {
+        "2.8寸触摸彩屏": 620.0
+      },
       "titleBlock": {
         "ok": true,
         "missingConfig": [],
@@ -983,9 +994,14 @@
       "主控与电源：电源入口与 USB-C → 3.3V 转换与滤波 → 主控核心板 → 声光提示",
       "传感与显示：CO2 与 VOC 传感 → 温湿度与 O3 传感 → PM2.5 检测",
       "触摸彩屏：2.8寸触摸彩屏",
-      "电源树：VBUS_5V → U7 → VCC_3V3",
+      "电源树：VBUS_5V(5V) → U7(AMS1117-3.3) → VCC_3V3(3.3V)",
+      "负载：VCC_3V3 → U1/U2/U3/U4/U5/LCD1；VBUS_5V → U6",
       "地网络：GND（单地）"
     ]
+  },
+  "autoPagination": {
+    "triggered": false,
+    "splits": []
   },
   "rules": {
     "pages": {
@@ -1490,9 +1506,14 @@
         "主控与电源：电源入口与 USB-C → 3.3V 转换与滤波 → 主控核心板 → 声光提示",
         "传感与显示：CO2 与 VOC 传感 → 温湿度与 O3 传感 → PM2.5 检测",
         "触摸彩屏：2.8寸触摸彩屏",
-        "电源树：VBUS_5V → U7 → VCC_3V3",
+        "电源树：VBUS_5V(5V) → U7(AMS1117-3.3) → VCC_3V3(3.3V)",
+        "负载：VCC_3V3 → U1/U2/U3/U4/U5/LCD1；VBUS_5V → U6",
         "地网络：GND（单地）"
       ]
+    },
+    "autoPagination": {
+      "triggered": false,
+      "splits": []
     },
     "pass": true
   },

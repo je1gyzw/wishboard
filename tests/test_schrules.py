@@ -136,3 +136,40 @@ def test_check_wires_notes_version_helpers():
     assert R.check_version(cfg, "V1.0", ["REV-01.json"])["ok"] is True
     assert R.check_version(cfg, "V2.0")["ok"] is False
     assert R.check_version({"version": ""})["ok"] is False
+
+
+def test_split_module_groups_contiguous_and_respects_planner():
+    mods = [{"name": f"M{i}"} for i in range(5)]
+
+    def planner(group):
+        if any(m["name"] == "BAD" for m in group):
+            return None
+        return {"ok": True} if len(group) <= 2 else None
+
+    groups = R.split_module_groups(mods, planner)
+    assert groups is not None
+    flat = [m["name"] for g in groups for m in g]
+    assert flat == [f"M{i}" for i in range(5)]
+    assert all(len(g) <= 2 for g in groups)
+    assert all(planner(g) is not None for g in groups)
+    assert R.split_module_groups([{"name": "BAD"}], lambda g: None) is None
+    assert R.split_module_groups([{"name": "BAD"}, {"name": "M"}], lambda g: None) is None
+
+
+def test_power_tree_lines_auto_and_explicit():
+    from wishboard import schlayout as S
+    from wishboard.ir import Component, Endpoint, IR, Net
+    comps = [Component(ref="U7", part="AMS1117-3.3", footprint="f"),
+             Component(ref="U1", part="STM32F103", footprint="f"),
+             Component(ref="C1", part="CAP_0805", footprint="f")]
+    nets = [
+        Net(name="V5", kind="power", endpoints=[Endpoint(ref="U7", pin="1")]),
+        Net(name="V3", kind="power", endpoints=[Endpoint(ref="U7", pin="2"), Endpoint(ref="U1", pin="1"), Endpoint(ref="C1", pin="1")]),
+        Net(name="GND", kind="ground", endpoints=[Endpoint(ref="U7", pin="3")]),
+    ]
+    ir = IR(project="t", board_mm=(10, 10), components=comps, nets=nets)
+    auto = S._power_tree_lines(ir)
+    assert any("V5 → U7(AMS1117-3.3) → V3" in line for line in auto)
+    assert any(line.startswith("负载：") and "U1" in line and "C1" not in line for line in auto)
+    explicit = S._power_tree_lines(ir, {"powerTree": ["电源树：自定义"]})
+    assert explicit[0] == "电源树：自定义" and any("GND" in line for line in explicit)

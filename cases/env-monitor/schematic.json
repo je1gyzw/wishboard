@@ -275,5 +275,9 @@
       "page": "P3",
       "text": "触摸屏 I2C1 上拉 4.7k 位于本页 R3/R4"
     }
+  ],
+  "powerTree": [
+    "电源树：VBUS_5V(5V) → U7(AMS1117-3.3) → VCC_3V3(3.3V)",
+    "负载：VCC_3V3 → U1/U2/U3/U4/U5/LCD1；VBUS_5V → U6"
   ]
 }

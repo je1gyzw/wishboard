@@ -47,7 +47,8 @@
 - P1 质量规则：
   - **信号域**：模块标 `domain`（power/analog/digital/mixed），同页同域连续；地网络检查 `GND` 单地通过（多地域时须有 0Ω/磁珠等跨接器件并说明回流）；网标命名 lint 29/29 合法。
   - **注意事项 notes**：3 条（USB-C 受电识别、CO2/VOC 远离热源与 ZPH01 5V、触摸屏 I2C 上拉）自动放入空白区并避让模块框/图例/标题栏。
-  - **系统框图/电源树**：多页自动在 P1 空白处生成，含各页模块流向与 `VBUS_5V → U7 → VCC_3V3` 电源树、地网络信息。
+  - **系统框图/电源树**：多页自动在 P1 空白处生成，含各页模块流向、`VBUS_5V(5V) → U7(AMS1117-3.3) → VCC_3V3(3.3V)` 电源树、负载与地网络信息；支持 `schematic.json` 的 `powerTree` 显式覆盖，自动推断会按网络电压排序并优先识别 AMS1117 等稳压器件。
+  - **自动拆页**：单页模块用连接驱动排布器放不下时，按 `flow` 连续边界递归拆组（`split_module_groups`），自动调用 EDA 创建新页/改名、迁移器件、写入标题栏并保存回 `schematic.json`/`pages.json`；`WB_NO_AUTO_PAGINATE=1` 可关闭。env-monitor 当前三页均放得下，未触发拆页（报告 `autoPagination.triggered=false`）。
   - **版本管理**：`spec.json` 的 `version=V1.0` 与标题栏 `Version` 回读一致；`revisions/` 存在时报告修订列表。
   - **导线校验**：直连导线计划=创建（13/13、14/14、3/3），失败 0；EDA 自动结点 + 网表 189/189 一致。
 - 导出预览：`out/sch-p1-main-power.png`、`out/sch-p2-sensors-display.png`、`out/sch-p3-touch-display.png`；布局与规则报告 `out/schlayout-report.json`（含 `rules`、`titleBlock`、`near`、`flow`、`notes`、`wireCheck`、`blockDiagram` 等）；网表校验 `out/schematic-report.json`（189/189，含 `rules`）。
@@ -90,4 +91,4 @@
 - **未铺铜**：当前四层只走线，未添加内层整面地平面/覆铜（如需更低地阻抗可在后续加 GND 覆铜并重跑 DRC）。
 - 制造文件编码：`BOM.csv`、`PickAndPlace.csv` 为 EDA 原生 UTF-16（Excel 可直接打开），`Netlist.net` 为 UTF-8 JSON。
 - 手工布局脚本与布线/收尾脚本在本地 `.tmp/`（不入库）；工程本体在 `design/env-monitor/env-monitor.eprj3`。
-- 自动拆页尚未实现：A4 放不下时仍需在 `schematic.json` 的 `pages/modules` 中人工分页（env-monitor 已按功能拆为 3 页）。
+- 自动拆页已接入（`WB_NO_AUTO_PAGINATE=1` 可关闭），但需工程中存在 `devices.json` 且目标器件可重新添加；env-monitor 三页已手工按功能拆分，未触发自动拆页。

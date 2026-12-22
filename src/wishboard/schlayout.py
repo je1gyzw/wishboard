@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 from pathlib import Path
 
 from . import experience as exp_mod
@@ -12,6 +13,7 @@ from .eda import run_invoke
 from .ir import IR
 from .schrules import (
     check_domains,
+    split_module_groups,
     check_flow,
     check_grounding,
     check_net_names,
@@ -1974,6 +1976,86 @@ for (const l of __LABELS__) {
 return out;
 """
 
+AUTO_SPLIT_JS = """
+const FROM = __FROM__;
+const WANT = __NAME__;
+const MOVES = __MOVES__;
+const TBDATA = __TB_DATA__;
+const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("as" + Math.random(), ms, r); }); };
+const out = { ok: false, moved: [], failed: [], fields: {} };
+let pages = [];
+for (let i = 0; i < 40; i++) { pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (pages.length) break; await sleep(500); }
+const schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
+const info = await eda.dmt_Project.getCurrentProjectInfo();
+const schUuid = schs[0].uuid;
+const pFrom = pages.find(function (p) { return p.name === FROM; });
+if (!pFrom) { out.err = "FROM_NOT_FOUND"; return out; }
+let name = WANT, k = 2;
+while (pages.some(function (p) { return p.name === name; })) { name = WANT + "-" + k; k++; }
+const puid = await eda.dmt_Schematic.createSchematicPage(schUuid);
+if (!puid) { out.err = "CREATE_FAIL"; return out; }
+let pname = null;
+for (let i = 0; i < 30; i++) {
+  await sleep(500);
+  for (const p of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (p.uuid === puid) pname = p.name; }
+  if (pname) break;
+}
+if (!pname) { out.uuid = puid; out.err = "NO_PAGE_NAME"; return out; }
+if (pname !== name) {
+  try { await eda.dmt_Schematic.modifySchematicPageName(puid, name); } catch (e) {}
+  await sleep(1600);
+}
+let after = null;
+for (let i = 0; i < 10; i++) {
+  for (const p of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (p.uuid === puid) after = p.name; }
+  if (after === name) break;
+  await sleep(500);
+}
+out.uuid = puid;
+out.name = after || pname;
+const identityFrom = { projectId: info.uuid, schematicName: schs[0].name, pageName: pFrom.name };
+const identityTo = { projectId: info.uuid, schematicName: schs[0].name, pageName: out.name };
+try { await eda.dmt_EditorControl.openDocument(puid); await eda.dmt_EditorControl.waitForDocumentReady(puid, 20000); await sleep(500); } catch (e) {}
+for (let i = 0; i < MOVES.length; i++) {
+  const m = MOVES[i];
+  try {
+    const g = await eda.sch_SourcePrimitiveComponent.get({ ...identityFrom, designator: m.ref });
+    if (!g.ok) { out.failed.push({ ref: m.ref, err: "GET " + (g.error && g.error.code) }); continue; }
+    const rm = await eda.sch_SourcePrimitiveComponent.remove({ ...identityFrom, primitiveId: g.value.primitiveId });
+    if (!(rm && rm.ok)) { out.failed.push({ ref: m.ref, err: "REMOVE" }); continue; }
+    await sleep(120);
+    const props = m.value ? { Value: m.value } : {};
+    const res = await eda.sch_SourcePrimitiveComponent.add({ ...identityTo, libraryUuid: m.libraryUuid || undefined, name: m.device, x: 220 + (i % 4) * 260, y: 680 - Math.floor(i / 4) * 170, designator: m.ref, properties: props });
+    if (res && res.ok) out.moved.push(m.ref); else out.failed.push({ ref: m.ref, err: "ADD " + JSON.stringify((res && res.error) || res).slice(0, 80) });
+  } catch (e) { out.failed.push({ ref: m.ref, err: String(e && e.message || e).slice(0, 80) }); }
+  await sleep(100);
+}
+await sleep(500);
+if (TBDATA && Object.keys(TBDATA).length) {
+  try { await eda.dmt_Schematic.modifySchematicPageTitleBlock(true, TBDATA); await sleep(700); } catch (e) { out.tbErr = String(e && e.message || e).slice(0, 80); }
+}
+try { await eda.sch_Document.save(); await sleep(500); } catch (e) {}
+try {
+  const pi = await eda.dmt_Schematic.getSchematicPageInfo(puid);
+  const tb = (pi && pi.titleBlockData) || {};
+  for (const f of ["Company", "Drawed", "Reviewed", "Part Number", "Version", "@Project Name", "@Schematic Name", "@Page Name", "@Page Count", "@Page No", "@Create Date", "@Update Date", "Size"]) out.fields[f] = tb[f] ? tb[f].value : null;
+} catch (e) { out.fieldsErr = String(e && e.message || e).slice(0, 80); }
+out.ok = out.failed.length === 0 && out.moved.length === MOVES.length;
+return out;
+"""
+
+
+def _tb_data(cfg):
+    spec = [("company", "Company", False), ("drawn", "Drawed", False), ("reviewed", "Reviewed", False),
+            ("partNumber", "Part Number", True), ("version", "Version", False)]
+    data = {}
+    for key, field, show_value in spec:
+        val = (cfg or {}).get(key)
+        if val is not None and str(val).strip() != "":
+            data[field] = {"value": str(val), "showTitle": False, "showValue": show_value}
+    return data
+
+
 CHECK_JS = """
 const out = {};
 var info = null;
@@ -2811,11 +2893,32 @@ def _place_notes(note_items, new_bbox, base_occ):
     return placed, info, unplaced
 
 
-def _power_tree_lines(ir):
+def _net_voltage(name):
+    m = re.search(r"(\d+)V(\d+)?", str(name).upper())
+    if not m:
+        return None
+    whole = float(m.group(1))
+    frac = m.group(2)
+    return whole + (float("0." + frac) if frac else 0.0)
+
+
+def _power_tree_lines(ir, cfg=None):
+    """电源树：可用 schematic.json 的 powerTree 显式文本覆盖，否则自动从跨两个 power 网络的器件推断。"""
     power = [n for n in ir.nets if getattr(n, "kind", None) == "power"]
     ground = [n.name for n in ir.nets if getattr(n, "kind", None) == "ground"]
     lines = []
+    explicit = None
+    if isinstance(cfg, dict):
+        explicit = cfg.get("powerTree")
+    elif isinstance(cfg, list):
+        explicit = cfg
+    if isinstance(explicit, list) and explicit:
+        lines.extend(str(x) for x in explicit if str(x).strip())
+        if ground:
+            lines.append("地网络：" + " / ".join(ground) + ("（单地）" if len(ground) == 1 else "（多地需汇接）"))
+        return lines
     if power:
+        part_of = {str(c.ref): str(getattr(c, "part", "") or "") for c in getattr(ir, "components", [])}
         ref_nets = {}
         for n in power:
             for ep in n.endpoints:
@@ -2824,12 +2927,29 @@ def _power_tree_lines(ir):
         for ref, nets in ref_nets.items():
             if len(nets) >= 2:
                 ordered = [n.name for n in power if n.name in nets]
-                conv.append("电源树：" + ordered[0] + " → " + ref + " → " + " / ".join(ordered[1:]))
+                ordered.sort(key=lambda nm: (_net_voltage(nm) is None, _net_voltage(nm) or 0.0))
+                part = part_of.get(str(ref), "")
+                label = f"{ref}({part})" if part and part.upper() not in ("RES_0805", "CAP_0805") else ref
+                conv.append("电源树：" + ordered[0] + " → " + label + " → " + " / ".join(ordered[1:]))
                 used.update(ordered)
         if conv:
             lines.extend(conv)
         else:
             lines.append("电源网络：" + " / ".join(n.name for n in power))
+        # 负载：每个电源网络上的非阻容器件（限 8 个，避免文字过长）
+        loads = []
+        for n in power:
+            refs = []
+            for ep in n.endpoints:
+                ref = str(ep.ref)
+                if ref[:1] in ("R", "C") or ref in refs:
+                    continue
+                refs.append(ref)
+            if refs:
+                shown = "/".join(refs[:8]) + ("…" if len(refs) > 8 else "")
+                loads.append(f"{n.name} → {shown}")
+        if loads:
+            lines.append("负载：" + "；".join(loads))
         others = [n.name for n in power if n.name not in used] if conv else []
         if others:
             lines.append("其它电源：" + " / ".join(others))
@@ -2838,14 +2958,14 @@ def _power_tree_lines(ir):
     return lines
 
 
-def _block_diagram_lines(ir, modules, pages_order):
+def _block_diagram_lines(ir, modules, pages_order, power_cfg=None):
     lines = ["系统框图 / 电源树"]
     for pg in pages_order:
         mods = sorted([m for m in modules if m.get("page") == pg],
                       key=lambda m: (float(m.get("flow", 0) or 0), int(m.get("order", 0) or 0)))
         if mods:
             lines.append(pg + "：" + " → ".join(str(m.get("name") or "") for m in mods))
-    lines.extend(_power_tree_lines(ir))
+    lines.extend(_power_tree_lines(ir, power_cfg))
     return lines
 
 
@@ -3042,6 +3162,116 @@ def run(case_dir: str | Path, session: str) -> dict:
         for m in modules:
             for r in m["refs"]:
                 ref_page[r] = m["page"]
+    # 自动拆页：单页模块用连接驱动排布器放不下时，按 flow 连续边界拆到新图页并迁移器件
+    prefetched_comps = {}
+    auto_splits = []
+    if os.environ.get("WB_NO_AUTO_PAGINATE") != "1":
+        devices_by_ref = {}
+        dev_path = case / "devices.json"
+        if dev_path.exists():
+            try:
+                dev_raw = json.loads(dev_path.read_text(encoding="utf-8"))
+                dev_list = dev_raw.get("devices") if isinstance(dev_raw, dict) else dev_raw
+                for item in dev_list or []:
+                    if isinstance(item, dict) and item.get("ref"):
+                        devices_by_ref[str(item["ref"])] = item
+            except Exception:
+                devices_by_ref = {}
+        comp_by_ref = {c.ref: c for c in ir.components}
+        idx = 0
+        while idx < len(order):
+            pg = order[idx]
+            mods_pg = sorted([m for m in modules if m["page"] == pg],
+                             key=lambda m: (float(m.get("flow", 0) or 0), int(m.get("order", 0) or 0)))
+            if len(mods_pg) <= 1:
+                idx += 1
+                continue
+            pref_pg = [c.ref for c in ir.components if ref_page.get(c.ref, pg) == pg]
+            if not pref_pg:
+                pref_pg = [r for m in mods_pg for r in m["refs"]]
+            listed_pg = run_invoke(session, LIST_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref_pg)), timeout_ms=300_000) or {}
+            comps_pg = listed_pg.get("comps") or {}
+            if any(not comps_pg.get(r) or "pid" not in comps_pg[r] for r in pref_pg):
+                idx += 1
+                continue
+            prefetched_comps[pg] = comps_pg
+            try:
+                seeds_pg = exp_mod.suggest_caps(mods_pg) if os.environ.get("WB_NO_EXPERIENCE") != "1" else {}
+            except Exception:
+                seeds_pg = {}
+            plan_cache = {}
+
+            def _plan_group(ms):
+                key = tuple(m["name"] for m in ms)
+                if key not in plan_cache:
+                    plan_cache[key] = _plan_page_connections(ms, comps_pg, ir, pref_pg, near_map=near_map, cap_seeds=seeds_pg)
+                return plan_cache[key]
+
+            if _plan_group(mods_pg) is not None:
+                idx += 1
+                continue
+            groups = split_module_groups(mods_pg, _plan_group)
+            if not groups or len(groups) < 2:
+                idx += 1
+                continue
+            base_pos = None
+            if isinstance(raw_sch.get("pages"), list):
+                for pi, pgent in enumerate(raw_sch["pages"]):
+                    if isinstance(pgent, dict) and disp.get(str(pgent.get("page") or ""), str(pgent.get("name") or pgent.get("page") or "")) == pg:
+                        base_pos = pi
+                        break
+            tb_data = _tb_data(title_cfg)
+            new_names = []
+            for gi, grp in enumerate(groups[1:], start=1):
+                grp_refs = [r for m in grp for r in m["refs"]]
+                missing_dev = [r for r in grp_refs if r not in devices_by_ref or not devices_by_ref[r].get("device")]
+                if missing_dev:
+                    raise ValueError("自动拆页缺少 devices.json 映射：" + "、".join(missing_dev[:5]))
+                base = str(grp[0].get("name") or (pg + "-" + str(gi + 1)))
+                base = re.sub(r"[\\/:*?\"<>|\s]+", "_", base)[:20] or (pg + "-" + str(gi + 1))
+                moves_payload = []
+                for ref in grp_refs:
+                    d = devices_by_ref[ref]
+                    moves_payload.append({"ref": ref, "device": d.get("device"), "libraryUuid": d.get("libraryUuid"),
+                                          "value": comp_by_ref[ref].value if ref in comp_by_ref else None})
+                js = (AUTO_SPLIT_JS.replace("__FROM__", json.dumps(pg, ensure_ascii=False))
+                      .replace("__NAME__", json.dumps(base, ensure_ascii=False))
+                      .replace("__MOVES__", json.dumps(moves_payload, ensure_ascii=False))
+                      .replace("__TB_DATA__", json.dumps(tb_data, ensure_ascii=False)))
+                res = run_invoke(session, js, timeout_ms=180_000) or {}
+                if not res.get("ok"):
+                    raise ValueError(f"自动拆页失败：{res.get('err') or res.get('failed')}")
+                new_pg = str(res.get("name") or "")
+                if not new_pg or new_pg == pg:
+                    raise ValueError("自动拆页未返回新页名")
+                new_names.append(new_pg)
+                tb_pages.append({"page": new_pg, "changed": True, "fields": res.get("fields") or {}})
+                for m in grp:
+                    if isinstance(raw_sch.get("modules"), list):
+                        for rawm in raw_sch["modules"]:
+                            if isinstance(rawm, dict) and str(rawm.get("name") or "") == str(m.get("name") or ""):
+                                rawm["page"] = new_pg
+                    m["page"] = new_pg
+                for ref in grp_refs:
+                    ref_page[ref] = new_pg
+                if isinstance(raw_sch.get("pages"), list):
+                    entry = {"page": new_pg, "name": new_pg, "note": "自动拆页"}
+                    if base_pos is None:
+                        raw_sch["pages"].append(entry)
+                    else:
+                        raw_sch["pages"].insert(base_pos + gi, entry)
+                auto_splits.append({"from": pg, "newPage": new_pg, "modules": [m["name"] for m in grp], "refs": grp_refs})
+            order[idx + 1:idx + 1] = new_names
+            idx += 1
+        if auto_splits:
+            try:
+                (case / "schematic.json").write_text(json.dumps(raw_sch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            except Exception:
+                pass
+            try:
+                (case / "pages.json").write_text(json.dumps(ref_page, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            except Exception:
+                pass
     # P1 规则：信号域/接地/网标命名/版本管理
     domain_rep = check_domains(modules)
     grounding_rep = check_grounding(ir, raw_sch.get("groundTies") or [])
@@ -3076,7 +3306,7 @@ def run(case_dir: str | Path, session: str) -> dict:
     else:
         diagram_enabled = len(order) >= 3
         pref_page = order[0]
-    diagram_lines = _block_diagram_lines(ir, modules, order) if diagram_enabled else []
+    diagram_lines = _block_diagram_lines(ir, modules, order, raw_sch.get("powerTree")) if diagram_enabled else []
     diagram_state = {"enabled": diagram_enabled, "placed": False, "page": None, "lines": diagram_lines, "preferredPage": pref_page, "prefDone": False}
     pages_out = []
     for pg in order:
@@ -3084,8 +3314,11 @@ def run(case_dir: str | Path, session: str) -> dict:
         pref = [c.ref for c in ir.components if ref_page.get(c.ref, pg) == pg]
         if not pref:
             pref = [r for m in mods for r in m["refs"]]
-        listed = run_invoke(session, LIST_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)), timeout_ms=300_000) or {}
-        comps = listed.get("comps") or {}
+        if pg in prefetched_comps:
+            comps = prefetched_comps[pg]
+        else:
+            listed = run_invoke(session, LIST_JS.replace("__PAGE__", json.dumps(pg)).replace("__REFS__", json.dumps(pref)), timeout_ms=300_000) or {}
+            comps = listed.get("comps") or {}
         missing = [r for r in pref if not comps.get(r) or "pid" not in comps[r]]
         if missing:
             raise ValueError(f"页 {pg} 这些位号读不到：" + "、".join(missing[:10]))
@@ -3437,15 +3670,17 @@ def run(case_dir: str | Path, session: str) -> dict:
         tb_page_reports.append(chk_tb)
     bd_rep = {"enabled": diagram_enabled, "ok": (not diagram_enabled) or bool(diagram_state["placed"]),
               "page": diagram_state["page"], "preferredPage": pref_page, "lines": diagram_lines}
+    auto_rep = {"triggered": bool(auto_splits), "splits": auto_splits}
     global_ok = bool(domain_rep["ok"] and grounding_rep["ok"] and net_name_rep["ok"] and version_rep["ok"] and bd_rep["ok"])
     pages_ok = all(pg["pass"] for pg in pages_out)
     report = {"case": case.name, "planner": "connections" if all(pg.get("planner") == "connections" for pg in pages_out) else "mixed",
               "pages": pages_out,
               "titleBlock": {"ok": tb_all_ok, "config": title_cfg, "pages": tb_page_reports},
               "blockDiagram": bd_rep,
+              "autoPagination": auto_rep,
               "rules": {"pages": {p["page"]: p.get("rules") for p in pages_out},
                         "domains": domain_rep, "grounding": grounding_rep, "netNames": net_name_rep,
-                        "version": version_rep, "blockDiagram": bd_rep,
+                        "version": version_rep, "blockDiagram": bd_rep, "autoPagination": auto_rep,
                         "pass": bool(pages_ok and global_ok)},
               "pass": bool(pages_ok and global_ok)}
     (case / "out").mkdir(parents=True, exist_ok=True)

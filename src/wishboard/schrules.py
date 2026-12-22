@@ -282,3 +282,24 @@ def check_version(title_cfg: dict[str, Any], spec_version: Any = None, revisions
     ok = bool(v) and (not sv or v == sv)
     return {"ok": ok, "titleVersion": v, "specVersion": sv or None,
             "revisions": revs, "latestRevision": revs[-1] if revs else None}
+
+
+def split_module_groups(mods: list[dict[str, Any]], planner, max_depth: int = 8) -> list[list[dict[str, Any]]] | None:
+    """按连续 flow 边界递归拆模块，直到每组都能被 planner 排下；单模块也放不下返回 None。"""
+    if not mods:
+        return []
+    if planner(mods) is not None:
+        return [mods]
+    if len(mods) < 2 or max_depth <= 0:
+        return None
+    n = len(mods)
+    for cut in sorted(range(1, n), key=lambda c: abs(c - n / 2.0)):
+        left, right = mods[:cut], mods[cut:]
+        lg = split_module_groups(left, planner, max_depth - 1)
+        if lg is None:
+            continue
+        rg = split_module_groups(right, planner, max_depth - 1)
+        if rg is None:
+            continue
+        return lg + rg
+    return None
