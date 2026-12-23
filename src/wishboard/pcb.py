@@ -14,7 +14,7 @@ from pathlib import Path
 from . import experience as exp_mod
 from .eda import run_invoke
 from .ir import IR
-from .pcb_layout import build_layout_plan
+from .pcb_layout import build_layout_plan, compute_auto_edge_refs
 from .session import resolve as resolve_session
 
 MM_TO_MIL = 39.3701
@@ -352,10 +352,85 @@ if (Object.keys(NEAR_TARGETS).length) {
     }
   }
 }
+// 9) 热源/禁布安全距离：敏感器件离热源过近时，尝试移到满足最小间距的空位
+const SEPARATION = (LAYOUT && LAYOUT.separationTargets) || [];
+out.separation = { planned: SEPARATION.length, alreadyOk: 0, moved: 0, fallback: 0, items: [] };
+if (SEPARATION.length) {
+  var scfg = (LAYOUT && LAYOUT.config) || {};
+  var sclear = Math.max(10, Number(scfg.decapClearMil || 30));
+  var sRectOf = function (ref) {
+    var cc2 = null;
+    for (var sri = 0; sri < comps.length; sri++) { if (comps[sri].ref === ref) { cc2 = comps[sri]; break; } }
+    var ctr2 = centers[ref];
+    if (!cc2 || !ctr2) return null;
+    return { ref: ref, id: cc2.id, ox: cc2.ox, oy: cc2.oy, w: cc2.w, h: cc2.h,
+      x0: ctr2.x - cc2.w / 2, y0: ctr2.y - cc2.h / 2, x1: ctr2.x + cc2.w / 2, y1: ctr2.y + cc2.h / 2 };
+  };
+  var sBoxHit = function (a, b, clear) {
+    return !(a.x1 + clear <= b.x0 || b.x1 + clear <= a.x0 || a.y1 + clear <= b.y0 || b.y1 + clear <= a.y0);
+  };
+  var sGap = function (a, b) {
+    var dx = Math.max(0, Math.max(a.x0 - b.x1, b.x0 - a.x1));
+    var dy = Math.max(0, Math.max(a.y0 - b.y1, b.y0 - a.y1));
+    return Math.hypot(dx, dy);
+  };
+  for (var spi = 0; spi < SEPARATION.length; spi++) {
+    var rule = SEPARATION[spi] || {};
+    var sref = String(rule.ref || ''), src = String(rule.source || '');
+    var need = Number(rule.minMil || 0);
+    var sr = sRectOf(sref), so = sRectOf(src);
+    if (!sr || !so) {
+      out.separation.fallback++;
+      out.separation.items.push({ ref: sref, source: src, ok: false, reason: 'NO_COMP' });
+      continue;
+    }
+    if (sGap(sr, so) >= need - 0.5) {
+      out.separation.alreadyOk++;
+      out.separation.items.push({ ref: sref, source: src, ok: true, action: 'already', gap: Math.round(sGap(sr, so)) });
+      continue;
+    }
+    var sOthers = [];
+    for (var soi = 0; soi < comps.length; soi++) {
+      var oref = comps[soi].ref;
+      if (oref === sref || oref === src) continue;
+      var orr = sRectOf(oref);
+      if (orr) sOthers.push(orr);
+    }
+    var scx = (so.x0 + so.x1) / 2, scy = (so.y0 + so.y1) / 2;
+    var sdirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    var sBest = null;
+    for (var ring = 1.0; ring <= 2.6 && !sBest; ring += 0.4) {
+      for (var sdi = 0; sdi < sdirs.length && !sBest; sdi++) {
+        var dirx = sdirs[sdi][0], diry = sdirs[sdi][1];
+        var needX = so.w / 2 + sr.w / 2 + need * ring;
+        var needY = so.h / 2 + sr.h / 2 + need * ring;
+        var ncx2 = scx + (dirx !== 0 ? dirx * needX * (diry !== 0 ? 0.75 : 1) : 0);
+        var ncy2 = scy + (diry !== 0 ? diry * needY * (dirx !== 0 ? 0.75 : 1) : 0);
+        var cand2 = { x0: ncx2 - sr.w / 2, y0: ncy2 - sr.h / 2, x1: ncx2 + sr.w / 2, y1: ncy2 + sr.h / 2 };
+        if (cand2.x0 < __MARGIN__ || cand2.y0 < __MARGIN__ || cand2.x1 > W - __MARGIN__ || cand2.y1 > H - __MARGIN__) continue;
+        var shit = false;
+        for (var soi2 = 0; soi2 < sOthers.length; soi2++) {
+          if (sBoxHit(cand2, sOthers[soi2], sclear)) { shit = true; break; }
+        }
+        if (!shit && sGap(cand2, so) >= need - 0.5) sBest = { x: ncx2, y: ncy2, gap: Math.round(sGap(cand2, so)) };
+      }
+    }
+    if (sBest) {
+      await eda.pcb_PrimitiveComponent.modify(sr.id, { x: sBest.x - sr.ox, y: sBest.y - sr.oy });
+      centers[sref] = { x: sBest.x, y: sBest.y };
+      out.separation.moved++;
+      out.separation.items.push({ ref: sref, source: src, ok: true, action: 'moved', gap: sBest.gap });
+    } else {
+      out.separation.fallback++;
+      out.separation.items.push({ ref: sref, source: src, ok: false, reason: 'NO_SPACE' });
+    }
+  }
+}
 out.layoutRules = {
   enabled: !!(LAYOUT && LAYOUT.enabled),
   clusters: (LAYOUT && LAYOUT.clusters) ? LAYOUT.clusters.length : 0,
   near: out.near,
+  separation: out.separation,
 };
 
 await eda.pcb_Document.save();
@@ -783,26 +858,38 @@ def _case_gap(case: Path) -> int:
 
 
 def _edge_refs(case: Path) -> list:
-    """需要贴板边、开口朝外的接口类器件（案例在 eda.json 的 edgeRefs 里声明）。
+    """贴板边接口器件：显式 eda.json edgeRefs + 自动识别的连接器（layoutRules.autoEdgeConnectors）。
 
-    两种写法：字符串（按几何自动判方向）或 {"ref": ..., "side": "top|bottom|left|right"}
-    显式指定方向——有些封装左右对称，几何判不出开口，只能人工指定。
+    写法：字符串（按几何自动判方向）或 {"ref": ..., "side": "top|bottom|left|right"}
+    显式指定方向/显式 edgeRefs 优先；自动连接器可用 layoutRules.connectorSides 指定朝向。
     """
+    out: list = []
     config = case / "eda.json"
-    if not config.exists():
-        return []
+    if config.exists():
+        try:
+            data = json.loads(config.read_text(encoding="utf-8"))
+            raw = data.get("edgeRefs") or []
+            for item in raw:
+                if isinstance(item, str):
+                    out.append(item)
+                elif isinstance(item, dict) and item.get("ref"):
+                    out.append({"ref": str(item["ref"]), "side": str(item.get("side") or "")})
+        except (OSError, json.JSONDecodeError):
+            pass
     try:
-        data = json.loads(config.read_text(encoding="utf-8"))
-        raw = data.get("edgeRefs") or []
-        out: list = []
-        for item in raw:
-            if isinstance(item, str):
-                out.append(item)
-            elif isinstance(item, dict) and item.get("ref"):
-                out.append({"ref": str(item["ref"]), "side": str(item.get("side") or "")})
-        return out
-    except (OSError, json.JSONDecodeError):
-        return []
+        auto = compute_auto_edge_refs(case)
+    except Exception:  # noqa: BLE001 - 自动识别失败不影响显式配置
+        auto = []
+    existing = {
+        str(item) if isinstance(item, str) else str(item.get("ref") or "")
+        for item in out
+    }
+    for item in auto:
+        ref = str(item) if isinstance(item, str) else str(item.get("ref") or "")
+        if ref and ref not in existing:
+            out.append(item)
+            existing.add(ref)
+    return out
 
 
 def _prepare_js(

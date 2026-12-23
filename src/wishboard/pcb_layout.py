@@ -41,10 +41,14 @@ DEFAULT_RULES: dict = {
     "decapGapMil": 40,
     "decapClearMil": 30,
     "decapMaxOffsetMil": 240,
+    "autoEdgeConnectors": True,
+    "thermalMinDistanceMil": 400,
 }
 
 _PASSIVE_RE = re.compile(r"^[RCLD]\d")
 _CAP_RE = re.compile(r"^C\d")
+_CONNECTOR_RE = re.compile(r"^(?:J|P|CN)\d+$|^(?:CON|HDR|HEADER)\d*$", re.I)
+_RULE_EXTRA_KEYS = ("connectorSides", "thermalSensitive", "heatSources", "separationRules")
 
 
 def is_passive(ref: str) -> bool:
@@ -86,6 +90,35 @@ def _coerce_rules(rules: dict) -> dict:
         }
     else:
         rules["decapTargets"] = {}
+    rules["autoEdgeConnectors"] = bool(rules.get("autoEdgeConnectors", True))
+    try:
+        rules["thermalMinDistanceMil"] = max(0, int(rules.get("thermalMinDistanceMil", 400)))
+    except (TypeError, ValueError):
+        rules["thermalMinDistanceMil"] = 400
+    sides = rules.get("connectorSides")
+    if isinstance(sides, dict):
+        rules["connectorSides"] = {
+            str(ref).strip(): str(side).strip().lower()
+            for ref, side in sides.items()
+            if str(ref).strip() and str(side).strip().lower() in ("top", "bottom", "left", "right")
+        }
+    else:
+        rules["connectorSides"] = {}
+    for key in ("thermalSensitive", "heatSources"):
+        raw = rules.get(key)
+        if isinstance(raw, str):
+            raw = [raw]
+        if isinstance(raw, list):
+            seen: list[str] = []
+            for item in raw:
+                text = str(item).strip()
+                if text and text not in seen:
+                    seen.append(text)
+            rules[key] = seen
+        else:
+            rules[key] = []
+    raw_rules = rules.get("separationRules")
+    rules["separationRules"] = raw_rules if isinstance(raw_rules, list) else []
     return rules
 
 
@@ -99,6 +132,9 @@ def load_rules(case_dir: str | Path) -> dict:
     targets = block.get("decapTargets") or block.get("nearTargets")
     if isinstance(targets, dict):
         rules["decapTargets"] = targets
+    for key in _RULE_EXTRA_KEYS:
+        if key in block:
+            rules[key] = block[key]
     return _coerce_rules(rules)
 
 
@@ -247,6 +283,81 @@ def compute_clusters(ir: IR, rules: dict, near_targets: dict[str, str]) -> list[
     return [cluster for cluster in clusters if cluster]
 
 
+def is_connector_ref(ref: str) -> bool:
+    """连接器类位号：J1/P2/CN1/CON1/HDR1/HEADER2；不匹配 USB-C1/LCD1 等。"""
+    return bool(_CONNECTOR_RE.match(str(ref).strip()))
+
+
+def compute_auto_edge_refs(case_dir: str | Path, ir: IR | None = None) -> list:
+    """自动识别连接器并返回 edgeRefs 条目；显式 connectorSides 可指定朝向。"""
+    case = Path(case_dir).resolve()
+    rules = load_rules(case)
+    if not rules.get("autoEdgeConnectors", True):
+        return []
+    if ir is None:
+        ir_path = case / "ir.json"
+        if not ir_path.exists():
+            return []
+        try:
+            ir = IR.load(ir_path)
+        except Exception:  # noqa: BLE001
+            return []
+    sides = rules.get("connectorSides") or {}
+    out: list = []
+    for comp in ir.components:
+        ref = str(comp.ref)
+        if not is_connector_ref(ref):
+            continue
+        side = str(sides.get(ref) or "").strip().lower()
+        if side in ("top", "bottom", "left", "right"):
+            out.append({"ref": ref, "side": side})
+        else:
+            out.append(ref)
+    return out
+
+
+def compute_separation_targets(case_dir: str | Path, ir: IR, rules: dict) -> list[dict]:
+    """生成最小间距约束（热源敏感器件 + 显式 separationRules），供 JS 做摆放后分离。"""
+    case = Path(case_dir)
+    known = {comp.ref for comp in ir.components}
+    pairs: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    default_min = int(rules.get("thermalMinDistanceMil") or 400)
+
+    def add(ref: str, source: str, min_mil: int) -> None:
+        if ref == source or ref not in known or source not in known or min_mil <= 0:
+            return
+        key = (ref, source)
+        if key in seen:
+            return
+        seen.add(key)
+        pairs.append({"ref": ref, "source": source, "minMil": min_mil})
+
+    sensitive = [str(x) for x in (rules.get("thermalSensitive") or [])]
+    heat = [str(x) for x in (rules.get("heatSources") or [])]
+    for ref in sensitive:
+        for source in heat:
+            add(ref, source, default_min)
+
+    for rule in rules.get("separationRules") or []:
+        if not isinstance(rule, dict):
+            continue
+        try:
+            min_mil = int(rule.get("minMil") if rule.get("minMil") is not None else default_min)
+        except (TypeError, ValueError):
+            min_mil = default_min
+        refs = rule.get("refs") or rule.get("targets") or []
+        sources = rule.get("from") or rule.get("sources") or rule.get("heat") or []
+        if isinstance(refs, str):
+            refs = [refs]
+        if isinstance(sources, str):
+            sources = [sources]
+        for ref in refs:
+            for source in sources:
+                add(str(ref), str(source), max(0, min_mil))
+    return pairs
+
+
 def build_layout_plan(
     case_dir: str | Path,
     *,
@@ -271,8 +382,9 @@ def build_layout_plan(
         "clusters": [],
         "clusterOrder": [],
         "nearTargets": {},
+        "separationTargets": [],
         "experience": experience_info,
-        "summary": {"clusters": 0, "nearTargets": 0, "experience": experience_info},
+        "summary": {"clusters": 0, "nearTargets": 0, "separationPairs": 0, "experience": experience_info},
     }
     ir_path = case / "ir.json"
     if not rules.get("enabled", True) or not ir_path.exists():
@@ -291,7 +403,8 @@ def build_layout_plan(
         if suggestion:
             applied: dict = {}
             sugg_rules = suggestion.get("rules") or {}
-            for key in ("cluster", "decapNear", "clusterMaxParts", "decapGapMil", "decapClearMil", "decapMaxOffsetMil"):
+            for key in ("cluster", "decapNear", "clusterMaxParts", "decapGapMil", "decapClearMil",
+                        "decapMaxOffsetMil", "autoEdgeConnectors", "thermalMinDistanceMil"):
                 if key in sugg_rules and key not in explicit:
                     rules[key] = sugg_rules[key]
                     applied[key] = sugg_rules[key]
@@ -308,6 +421,7 @@ def build_layout_plan(
 
     near_targets = compute_near_targets(case, ir, rules)
     clusters = compute_clusters(ir, rules, near_targets) if rules.get("cluster", True) else []
+    separation_targets = compute_separation_targets(case, ir, rules)
     cluster_entries = [
         {"name": f"K{idx + 1}", "refs": cluster, "anchor": cluster[0]}
         for idx, cluster in enumerate(clusters)
@@ -316,6 +430,7 @@ def build_layout_plan(
     summary = {
         "clusters": len(cluster_entries),
         "nearTargets": len(near_targets),
+        "separationPairs": len(separation_targets),
         "clusterMaxParts": rules.get("clusterMaxParts"),
         "experience": experience_info,
     }
@@ -325,6 +440,7 @@ def build_layout_plan(
         "clusters": cluster_entries,
         "clusterOrder": cluster_order,
         "nearTargets": near_targets,
+        "separationTargets": separation_targets,
         "experience": experience_info,
         "summary": summary,
     }

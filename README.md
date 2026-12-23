@@ -24,7 +24,7 @@
 | 原理图落连接 + 逐引脚核对 | `schematic` | 4 案例 82/82、136/136、94/94、208/208 |
 | 原理图排版（分模块/中文说明/模块框/直连导线/多页/重叠验收） | `layout` | esp12f-core4l 与 usb-hub-4l：重叠 0/0、重落标签后逐引脚仍全一致（79/79、149/149）；多页：hub-mp 两页 149/149、h743-fc-sch 四页 89 器件 12 模块 389/389（四页间距均 55、压标题栏 0） |
 | PCB 布局/布线/DRC/四份制造文件 | `pcb` | 4 案例 0 飞线 / DRC 0，Gerber+BOM+坐标+网表 |
-| PCB 智能布局规则（网表聚类功能区 + 去耦/显式 near 就近 + 网格兜底） | `pcb` | `tests/test_pcb_layout.py`：聚类/去耦目标/显式 near/配置开关/JS 注入通过；生成 JS 通过 `node --check`；尚未在真实 EDA 会话重跑案例 |
+| PCB 智能布局规则（网表聚类功能区 + 去耦/显式 near 就近 + 连接器自动贴边 + 热源安全距离 + 网格兜底） | `pcb` | `tests/test_pcb_layout.py`：聚类/去耦目标/显式 near/连接器贴边/热源间距/配置开关/JS 注入通过；生成 JS 通过 `node --check`；尚未在真实 EDA 会话重跑案例 |
 | 增量改版 v2（改值/换料号/增删器件/改网络 + 锁约束/引脚锁/修订链继承与回溯 + 影响报告） | `revise` | car-taillight REV-01（改值 + 收板）、REV-02（加 J2 排针并接到 VCC/GND）；改版后原理图 210/210、PCB 0 飞线 / DRC 0；临时案例验证 REV-01→REV-02 链继承、引脚锁拦截、unlock 释放、restore 回到任一版本/base（tests/test_revise.py） |
 | 开放平台透传 | `openapi` | 列接口、看字段、试调用（业务接口受审核限制，见下） |
 | MCP 服务端 | `mcp` | 14 个工具，stdio 方式，统一 structuredContent 信封 |
@@ -87,8 +87,10 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 
 - **网表聚类**：按信号网络（排除电源/地/悬空）的共享连接度聚成连续功能区，区内用原有连接器优先/面积降序排序，避免全板散排；`modules.json` 的 `useModules` 顺序仍可在区内生效。
 - **去耦/显式 near 就近**：`schematic.json` 的 `near` 规则、`eda.json` 的 `layoutRules.decapTargets`，以及自动识别的纯去耦电容（只接 power/ground 的 C*）会分配到目标器件所在簇，并在目标四周按 `decapGapMil` 起逐级找不重叠空位摆放；找不到空位自动回退原网格位置，不制造重叠。
+- **连接器自动贴边**：`autoEdgeConnectors`（默认 true）自动识别 `J*/P*/CN*/CON*/HDR*` 位号并加入 `edgeRefs`（显式 `edgeRefs` 优先，`USB-C1/LCD1` 等不匹配）；`connectorSides: {"J1":"left"}` 可指定朝向。
+- **热源/安全距离**：`thermalSensitive` × `heatSources` 生成 `thermalMinDistanceMil` 最小间距约束；`separationRules` 支持任意 `{"refs":[...],"from":[...],"minMil":N}`。JS 在摆放后若距离不足，会在热源四周寻找满足间距且不重叠的空位；无空位则回退原位置并计入 fallback。
 - **兜底与回退**：原有网格/分行排布、`edgeRefs` 贴边朝外逻辑保持不变；`layoutRules.enabled=false` 可整体关闭规则，`cluster=false` 只保留去耦就近。
-- 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数）与 `layoutRules`（JS 回传的 near planned/placed/fallback 明细）。
+- 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数/间距约束数）与 `layoutRules`（JS 回传的 near planned/placed/fallback 与 separation planned/alreadyOk/moved/fallback 明细）。
 - 案例配置示例（所有键可省略）：
 
 ```json
@@ -102,7 +104,13 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
     "decapGapMil": 40,
     "decapClearMil": 30,
     "decapMaxOffsetMil": 240,
-    "decapTargets": {"C5": "U2"}
+    "decapTargets": {"C5": "U2"},
+    "autoEdgeConnectors": true,
+    "connectorSides": {"J1": "left"},
+    "thermalSensitive": ["U2", "U3"],
+    "heatSources": ["U7"],
+    "thermalMinDistanceMil": 400,
+    "separationRules": [{"refs": ["U4"], "from": ["U7"], "minMil": 600}]
   }
 }
 ```
@@ -110,7 +118,8 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - **布局经验闭环**：规则启用且案例带 `eda.json` 的 PCB 运行会把结果写到 `experience/pcb.json`（案例、位号集合、板框、`gapMil`、规则配置、簇数、`near` planned/placed/fallback、走线/过孔/飞线/DRC、pass）；失败记录也会保留但不作为推荐来源。`WB_NO_EXPERIENCE=1`、`--no-layout-rules` 或 `layout_rules=False` 不写记录。
 - **规则建议**：下次 `build_layout_plan` 对相似案例（位号 Jaccard ≥ 0.5）取最近通过记录，只补齐 `eda.json` 未显式配置的规则键；`gapMil` / `boardMm` 只作为 `layoutPlan.experience.hintedGapMil/hintedBoardMm` 提示，不自动覆盖。建议来源、实际应用键写入 `out/pcb-report.json` 的 `layoutPlan.experience`。
 - **查看与对照**：`wishboard experience --kind pcb`（或 MCP `wishboard_experience {kind:"pcb"}`）查看 PCB 经验；`wishboard pcb --no-layout-rules`（或 MCP `layoutRules:false`）本次强制关闭规则用于开关对照。
-- 已知边界：近邻摆放只做目标四周矩形空位搜索（不回退全板重排）；当前只在单测与 JS 语法检查验证，未在真实 EDA 会话重跑既有案例的 DRC/飞线指标。
+- 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；当前只在单测与 JS 语法检查验证，未在真实 EDA 会话重跑既有案例的 DRC/飞线指标。
+- 布局经验记录同时包含 `autoEdgeConnectors` / `thermalMinDistanceMil` 与 `separation` moved/fallback 统计。
 
 ### 统一编排（run）与验收（verify）
 

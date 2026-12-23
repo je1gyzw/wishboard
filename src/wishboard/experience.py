@@ -136,6 +136,7 @@ def record_pcb_layout(
     rules = plan.get("config") or {}
     layout_rules = report.get("layoutRules") or {}
     near = layout_rules.get("near") if isinstance(layout_rules.get("near"), dict) else {}
+    separation = layout_rules.get("separation") if isinstance(layout_rules.get("separation"), dict) else {}
     rec = {
         "kind": "pcb",
         "case": case_name,
@@ -150,6 +151,8 @@ def record_pcb_layout(
             "decapGapMil": rules.get("decapGapMil"),
             "decapClearMil": rules.get("decapClearMil"),
             "decapMaxOffsetMil": rules.get("decapMaxOffsetMil"),
+            "autoEdgeConnectors": rules.get("autoEdgeConnectors"),
+            "thermalMinDistanceMil": rules.get("thermalMinDistanceMil"),
         },
         "clusters": (plan.get("summary") or {}).get("clusters"),
         "nearTargets": (plan.get("summary") or {}).get("nearTargets"),
@@ -157,6 +160,11 @@ def record_pcb_layout(
             "planned": near.get("planned"),
             "placed": near.get("placed"),
             "fallback": near.get("fallback"),
+        },
+        "separation": {
+            "planned": separation.get("planned"),
+            "moved": separation.get("moved"),
+            "fallback": separation.get("fallback"),
         },
         "components": report.get("components"),
         "utilizationPct": report.get("utilizationPct"),
@@ -194,7 +202,8 @@ def suggest_pcb_rules(
     rules = best.get("rules") if isinstance(best.get("rules"), dict) else {}
     picked_rules = {
         key: rules[key]
-        for key in ("cluster", "decapNear", "clusterMaxParts", "decapGapMil", "decapClearMil", "decapMaxOffsetMil")
+        for key in ("cluster", "decapNear", "clusterMaxParts", "decapGapMil", "decapClearMil",
+                    "decapMaxOffsetMil", "autoEdgeConnectors", "thermalMinDistanceMil")
         if rules.get(key) is not None
     }
     return {

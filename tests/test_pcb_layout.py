@@ -112,6 +112,81 @@ def test_prepare_js_embeds_layout_plan_and_removes_placeholders(tmp_path: Path) 
     assert "__EDGE_REFS__" not in code and "__BOARD_W__" not in code
 
 
+def _edge_case(tmp_path: Path, eda: dict | None = None) -> Path:
+    case = tmp_path / "edge-case"
+    case.mkdir()
+    refs = ["U1", "USB-C1", "J1", "J2", "P1", "CN1", "CON1", "HDR1"]
+    ir = IR(
+        project="edge-case", board_mm=(80.0, 50.0),
+        components=[Component(ref=ref, part="PART", footprint="P") for ref in refs],
+        nets=[
+            Net(name="VCC", kind="power", endpoints=[Endpoint(ref=ref, pin="1") for ref in refs]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref=ref, pin="2") for ref in refs]),
+        ],
+    )
+    ir.assert_valid()
+    ir.save(case / "ir.json")
+    if eda is not None:
+        (case / "eda.json").write_text(json.dumps(eda, ensure_ascii=False, indent=2), encoding="utf-8")
+    return case
+
+
+def test_auto_edge_connectors_and_side_config(tmp_path: Path) -> None:
+    case = _edge_case(tmp_path, eda={
+        "edgeRefs": [{"ref": "J2", "side": "bottom"}],
+        "layoutRules": {"connectorSides": {"J1": "left", "J2": "right", "BAD1": "nope"}},
+    })
+    refs = pcb_mod._edge_refs(case)
+    by_ref: dict = {}
+    for item in refs:
+        ref = item if isinstance(item, str) else item["ref"]
+        assert ref not in by_ref, f"duplicate edge ref {ref}"
+        by_ref[ref] = item
+    # 连接器自动识别；USB-C1/U1 不匹配连接器规则
+    assert set(by_ref) == {"J1", "J2", "P1", "CN1", "CON1", "HDR1"}
+    # 显式 edgeRefs 优先于 connectorSides 的同位号配置
+    assert by_ref["J2"] == {"ref": "J2", "side": "bottom"}
+    assert by_ref["J1"] == {"ref": "J1", "side": "left"}
+    assert by_ref["P1"] == "P1"
+    rules = L.load_rules(case)
+    assert rules["connectorSides"] == {"J1": "left", "J2": "right"}
+
+    off = tmp_path / "edge-off"
+    off.mkdir()
+    off_case = _edge_case(off, eda={"layoutRules": {"autoEdgeConnectors": False}})
+    assert pcb_mod._edge_refs(off_case) == []
+
+    explicit_only = tmp_path / "edge-explicit"
+    explicit_only.mkdir()
+    ex_case = _edge_case(explicit_only, eda={"edgeRefs": ["J1"]})
+    refs2 = pcb_mod._edge_refs(ex_case)
+    j1_count = sum(1 for item in refs2 if (item if isinstance(item, str) else item["ref"]) == "J1")
+    assert j1_count == 1 and len(refs2) == 6
+
+
+def test_thermal_and_separation_rules_in_plan(tmp_path: Path) -> None:
+    case = _write_case(tmp_path, eda={"layoutRules": {
+        "thermalSensitive": ["U2", "U2"],
+        "heatSources": ["U1"],
+        "thermalMinDistanceMil": 500,
+        "separationRules": [
+            {"refs": ["C3"], "from": ["U1"], "minMil": 200},
+            {"refs": "R1", "sources": "U2", "minMil": 120},
+            {"refs": ["NOPE"], "from": ["U1"], "minMil": 999},
+        ],
+    }})
+    plan = L.build_layout_plan(case)
+    pairs = [(item["ref"], item["source"], item["minMil"]) for item in plan["separationTargets"]]
+    assert ("U2", "U1", 500) in pairs
+    assert ("C3", "U1", 200) in pairs
+    assert ("R1", "U2", 120) in pairs
+    assert all(ref != "NOPE" for ref, _src, _min in pairs)
+    assert plan["summary"]["separationPairs"] == len(pairs) == 3
+    code = pcb_mod._prepare_js((60.0, 40.0), layout_plan=plan)
+    assert '"separationTargets"' in code and '"minMil": 500' in code
+    assert "SEPARATION" in code and "out.separation" in code
+
+
 def test_rules_are_configurable_and_clamped(tmp_path: Path) -> None:
     case = _write_case(tmp_path, eda={"layoutRules": {
         "cluster": False, "clusterMaxParts": 1, "decapGapMil": "bad", "decapMaxOffsetMil": -5,
