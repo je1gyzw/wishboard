@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -575,131 +577,233 @@ return out;
 """
 
 SLOTFIX_JS = """
-const out = { rounds: [], deleted: [], created: [], remaining: null, reverted: false, note: '' };
-const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('sl' + Math.random(), ms, r); }); };
+const out = { applied: [], created: [], deleted: [], skipped: [] };
+const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('sf' + Math.random(), ms, r); }); };
+let __info = null;
+for (let __i = 0; __i < 30; __i++) { __info = await eda.dmt_Project.getCurrentProjectInfo(); if (__info && __info.uuid) break; await sleep(500); }
+if (__info && __info.uuid) { try { await eda.dmt_Project.waitForReady(__info.uuid, 30000); } catch (e) {} }
+const __pcbs = await eda.dmt_Pcb.getAllPcbsInfo() || [];
+if (__pcbs.length) { try { await eda.dmt_EditorControl.openDocument(__pcbs[0].uuid); await eda.dmt_EditorControl.waitForDocumentReady(__pcbs[0].uuid, 30000); await sleep(300); } catch (e) {} }
 const drc = async function (warm) {
-  if (warm) { try { await eda.pcb_Drc.checkDetailed({}); } catch (e) {} await sleep(2500); }
+  if (warm) { try { await eda.pcb_Drc.checkDetailed({}); } catch (e) {} await sleep(2000); }
   let d = {}; try { d = await eda.pcb_Drc.checkDetailed({}) || {}; } catch (e) { d = {}; }
   return (d.issues || d.violations) || [];
 };
-const isSlot = function (i) {
-  const t = String(i.obj1Type || '') + ' ' + String(i.obj2Type || '') + ' ' + String(i.ruleName || '');
+const isSlot = function (it) {
+  const t = String(it.obj1Type || '') + ' ' + String(it.obj2Type || '') + ' ' + String(it.ruleName || '');
   return /slot/i.test(t);
 };
-const distPtSeg = function (px, py, x1, y1, x2, y2) {
+const segHitsBox = function (x1, y1, x2, y2, b) {
+  const eps = 0.2;
+  const xmin = b.minX + eps, xmax = b.maxX - eps, ymin = b.minY + eps, ymax = b.maxY - eps;
+  if (xmin >= xmax || ymin >= ymax) return false;
+  let t0 = 0, t1 = 1;
   const dx = x2 - x1, dy = y2 - y1;
-  const len2 = dx * dx + dy * dy;
-  if (len2 <= 0) return Math.hypot(px - x1, py - y1);
-  let t = ((px - x1) * dx + (py - y1) * dy) / len2;
-  t = Math.max(0, Math.min(1, t));
+  const p = [-dx, dx, -dy, dy];
+  const q = [x1 - xmin, xmax - x1, y1 - ymin, ymax - y1];
+  for (let i = 0; i < 4; i++) {
+    if (Math.abs(p[i]) < 1e-9) { if (q[i] < 0) return false; continue; }
+    const r = q[i] / p[i];
+    if (p[i] < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+    else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return t1 - t0 > 1e-6;
+};
+const ptSeg = function (px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1; const len2 = dx * dx + dy * dy;
+  if (len2 < 1e-9) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / len2; t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 };
-// 焊盘当障碍物：TH 焊盘（有孔）四层都挡，SMD 只挡自己那层；半径取 pad/hole 最大值的一半再加 clearance
-const CLEAR = 8;
-const pads = await eda.pcb_PrimitivePad.getAll() || [];
-const obstacles = [];
-for (const p of pads) {
-  if (!p.metallization) continue;   // 焊盘字段名是 metallization（不是 metal）
-  const shape = p.pad || [];
-  const hole = p.hole || [];
-  const w = Math.max(+shape[1] || 0, +hole[1] || 0);
-  const h = Math.max(+shape[2] || 0, +hole[2] || 0);
-  const isTH = !!p.hole;
-  const isSlot = hole[0] === 'SLOT';
-  // 槽孔焊盘按孔的斜对角线半径算，保证折线离槽本身也有余量
-  const radius = isSlot ? Math.hypot(+hole[1] || w, +hole[2] || h) / 2 + CLEAR * 2 : Math.max(w, h) / 2 + CLEAR;
-  obstacles.push({ x: +p.x, y: +p.y, r: radius, layer: isTH ? 0 : +p.layer, slot: isSlot });
-}
-out.padObstacles = obstacles.length;
-const polyClear = function (pts, layer, width) {
-  const need = width / 2;
-  for (const o of obstacles) {
-    if (o.layer !== 0 && o.layer !== layer) continue;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const d = distPtSeg(o.x, o.y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
-      if (d < o.r + need) return false;
-    }
-  }
-  return true;
+const orient = function (ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); };
+const segIntersect = function (a, b, c, d) {
+  const o1 = orient(a[0], a[1], b[0], b[1], c[0], c[1]);
+  const o2 = orient(a[0], a[1], b[0], b[1], d[0], d[1]);
+  const o3 = orient(c[0], c[1], d[0], d[1], a[0], a[1]);
+  const o4 = orient(c[0], c[1], d[0], d[1], b[0], b[1]);
+  return (o1 * o2 < 0) && (o3 * o4 < 0);
+};
+const segSeg = function (a, b, c, d) {
+  if (segIntersect(a, b, c, d)) return 0;
+  return Math.min(ptSeg(a[0], a[1], c[0], c[1], d[0], d[1]), ptSeg(b[0], b[1], c[0], c[1], d[0], d[1]), ptSeg(c[0], c[1], a[0], a[1], b[0], b[1]), ptSeg(d[0], d[1], a[0], a[1], b[0], b[1]));
 };
 let issues = await drc(true);
-const total0 = issues.length, slot0 = issues.filter(isSlot).length;
-out.issues0 = slot0; out.total0 = total0;
-for (let round = 0; round < 4; round++) {
-  const slots = issues.filter(isSlot);
-  if (!slots.length) break;
-  let changed = 0;
-  for (const it of slots) {
-    const p = it.position || {};
-    if (typeof p.x !== 'number' || typeof p.y !== 'number') continue;
-    const wantLayer = (it.layerIds || []).filter(function (l) { return l >= 1 && (l <= 2 || (l >= 15 && l <= 46)); })[0];
-    const ids = await eda.pcb_PrimitiveLine.getAllPrimitiveId() || [];
-    let best = null, bestD = 8;
-    for (const id of ids) {
-      const l = await eda.pcb_PrimitiveLine.get(id);
-      if (!l) continue;
-      const layer = +l.getState_Layer();
-      if (wantLayer && layer !== wantLayer) continue;
-      const x1 = +l.getState_StartX(), y1 = +l.getState_StartY(), x2 = +l.getState_EndX(), y2 = +l.getState_EndY();
-      const d = distPtSeg(p.x, p.y, x1, y1, x2, y2);
-      if (d < bestD) { bestD = d; best = { id: id, layer: layer, x1: x1, y1: y1, x2: x2, y2: y2, net: String(l.getState_Net() || ''), w: +l.getState_LineWidth() }; }
-    }
-    if (!best) continue;
-    const vx = best.x2 - best.x1, vy = best.y2 - best.y1;
-    const len = Math.hypot(vx, vy) || 1;
-    const ux = vx / len, uy = vy / len, nx = -uy, ny = ux;
-    const gap = Math.max(30, best.w * 3);
-    const clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
-    const s1x = clamp(p.x - ux * gap, Math.min(best.x1, best.x2), Math.max(best.x1, best.x2));
-    const s1y = clamp(p.y - uy * gap, Math.min(best.y1, best.y2), Math.max(best.y1, best.y2));
-    const s2x = clamp(p.x + ux * gap, Math.min(best.x1, best.x2), Math.max(best.x1, best.x2));
-    const s2y = clamp(p.y + uy * gap, Math.min(best.y1, best.y2), Math.max(best.y1, best.y2));
-    let chosen = null;
-    for (const dir of [1, -1]) {
-      for (const off of [8, 12, 16, 24, 32, 48, 64]) {
-        const o = off * dir;
-        const pts = [
-          [best.x1, best.y1], [s1x, s1y],
-          [s1x + nx * o, s1y + ny * o], [s2x + nx * o, s2y + ny * o],
-          [s2x, s2y], [best.x2, best.y2],
-        ];
-        if (polyClear(pts, best.layer, best.w)) { chosen = { pts: pts, off: o }; break; }
-      }
-      if (chosen) break;
-    }
-    if (!chosen) { out.skipped = (out.skipped || 0) + 1; continue; }
-    try {
-      await eda.pcb_PrimitiveLine.delete(best.id);
-      out.deleted.push({ net: best.net, layer: best.layer, x1: best.x1, y1: best.y1, x2: best.x2, y2: best.y2, w: best.w });
-      for (let i = 0; i < chosen.pts.length - 1; i++) {
-        const a = chosen.pts[i], b = chosen.pts[i + 1];
-        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1) continue;
-        const l2 = await eda.pcb_PrimitiveLine.create(best.net, best.layer, a[0], a[1], b[0], b[1], best.w, false);
-        if (l2 && l2.getState_PrimitiveId) out.created.push(l2.getState_PrimitiveId());
-      }
-      changed += 1;
-    } catch (e) { out.err = String((e && e.message) || e).slice(0, 100); }
+const slot0 = issues.filter(isSlot);
+const total0 = issues.length;
+out.issues0 = slot0.length; out.total0 = total0;
+out.tracks0 = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
+if (!slot0.length) { out.kept = true; out.remaining = 0; out.drcTotal = total0; out.note = '无槽区违例'; return out; }
+// 槽区包围盒
+const slotBoxes = [];
+const boxCache = {};
+for (const it of slot0) {
+  if (!it.obj2) continue;
+  if (!(it.obj2 in boxCache)) {
+    try { boxCache[it.obj2] = await eda.pcb_Primitive.getPrimitivesBBox([it.obj2]); } catch (e) { boxCache[it.obj2] = null; }
+    if (boxCache[it.obj2]) slotBoxes.push(boxCache[it.obj2]);
   }
-  try { await eda.pcb_Document.save(); } catch (e) {}
-  await sleep(2000);
-  issues = await drc(true);
-  out.rounds.push({ round: round + 1, moved: changed, slotLeft: issues.filter(isSlot).length, total: issues.length });
-  if (!changed) break;
-  if (!issues.filter(isSlot).length && issues.length <= total0) break;
 }
-out.remaining = issues.filter(isSlot).length; out.drcTotal = issues.length;
-const keep = (out.remaining < slot0) && (issues.length <= total0);
-if (!keep) {
+// 焊盘障碍：SMD 只挡自身铜层，通孔/槽孔/Multi-Layer 挡所有层
+const pads = await eda.pcb_PrimitivePad.getAll() || [];
+const padObs = [];
+for (const p of pads) {
+  const shape = p.pad || [], hole = p.hole || [];
+  const isSlotPad = Array.isArray(hole) && hole[0] === 'SLOT';
+  const isTH = !!p.hole || +p.layer === 12;
+  const w = Math.max(+shape[1] || 0, +hole[1] || 0);
+  const h = Math.max(+shape[2] || 0, +hole[2] || 0);
+  const r = Math.max(w, h) / 2 + 6;
+  padObs.push({ x: +p.x, y: +p.y, r: r, layer: isTH ? 0 : +p.layer, net: String(p.net || (p.getState_Net && p.getState_Net()) || ''), slot: isSlotPad });
+}
+// 过孔障碍（通孔过孔挡所有层）
+let vias = [];
+try { vias = await eda.pcb_PrimitiveVia.getAll() || []; } catch (e) {}
+const viaObs = vias.map(function (v) { return { x: +v.x, y: +v.y, r: (+v.diameter || 24) / 2, net: String(v.net || '') }; });
+// 铜层列表（同层被挡且两端有同网过孔时允许换层绕槽）
+let copperLayers = [];
+try {
+  const stack = await eda.pcb_Layer.getStackup();
+  const allLayers = await eda.pcb_Layer.getAllLayers() || [];
+  const nameToId = {};
+  for (const l of allLayers) nameToId[l.name] = l.id;
+  copperLayers = ((stack && stack.layers) || []).filter(function (l) { return l.kind === 'copper'; }).map(function (l) { return nameToId[l.layerName]; }).filter(function (n) { return typeof n === 'number'; });
+} catch (e) {}
+if (!copperLayers.length) copperLayers = [1, 15, 16, 2];
+const hasViaAt = function (x, y, net) {
+  for (const v of vias) { if (String(v.net || '') === String(net || '') && Math.hypot(+v.x - x, +v.y - y) <= 6) return true; }
+  return false;
+};
+// 现有走线几何
+const lineIds = await eda.pcb_PrimitiveLine.getAllPrimitiveId() || [];
+const tracks = [];
+const lineInfo = {};
+for (const id of lineIds) {
+  let l = null; try { l = await eda.pcb_PrimitiveLine.get(id); } catch (e) {}
+  if (!l) continue;
+  const info = { id: id, layer: +l.getState_Layer(), net: String(l.getState_Net() || ''), w: +l.getState_LineWidth(), x1: +l.getState_StartX(), y1: +l.getState_StartY(), x2: +l.getState_EndX(), y2: +l.getState_EndY(), active: true };
+  tracks.push(info); lineInfo[id] = info;
+}
+const CLEAR = 10;
+const SLOT_CLEAR = 46;
+const collides = function (pts, layer, net, width) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) continue;
+    for (const box of slotBoxes) {
+      const eb = { minX: box.minX - SLOT_CLEAR, maxX: box.maxX + SLOT_CLEAR, minY: box.minY - SLOT_CLEAR, maxY: box.maxY + SLOT_CLEAR };
+      if (segHitsBox(a[0], a[1], b[0], b[1], eb)) return 'slot';
+    }
+    for (const p of padObs) {
+      if (p.layer !== 0 && p.layer !== layer) continue;
+      if (p.net && net && p.net === net) continue;
+      if (ptSeg(p.x, p.y, a[0], a[1], b[0], b[1]) < p.r + width / 2 + CLEAR) return 'pad:' + p.net + '@' + Math.round(p.x) + ',' + Math.round(p.y);
+    }
+    for (const v of viaObs) {
+      if (v.net && net && v.net === net) continue;
+      if (ptSeg(v.x, v.y, a[0], a[1], b[0], b[1]) < v.r + width / 2 + CLEAR) return 'via:' + v.net;
+    }
+    for (const tr of tracks) {
+      if (!tr.active || tr.layer !== layer || (tr.net && net && tr.net === net)) continue;
+      if (segSeg(a, b, [tr.x1, tr.y1], [tr.x2, tr.y2]) < (tr.w + width) / 2 + CLEAR) return 'track:' + tr.net;
+    }
+  }
+  return '';
+};
+const makeCandidates = function (x1, y1, x2, y2, box) {
+  const margins = [50, 60, 75, 90, 110, 130, 155, 185, 225, 275, 340, 420, 520, 650];
+  const list = [];
+  for (const m of margins) {
+    const x0 = box.minX - m, xb = box.maxX + m, y0 = box.minY - m, yb = box.maxY + m;
+    const c = [[x0, y0], [xb, y0], [xb, yb], [x0, yb]];
+    const sides = [[0, 1], [1, 2], [2, 3], [3, 0]];
+    for (const side of sides) {
+      for (const order of [0, 1]) {
+        const a = c[side[order]], b = c[side[1 - order]];
+        if (segHitsBox(x1, y1, a[0], a[1], box) || segHitsBox(b[0], b[1], x2, y2, box)) continue;
+        const len = Math.hypot(a[0] - x1, a[1] - y1) + Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(x2 - b[0], y2 - b[1]);
+        list.push({ pts: [[x1, y1], a, b, [x2, y2]], len: len, margin: m });
+      }
+    }
+  }
+  list.sort(function (p, q) { return p.len - q.len; });
+  return list;
+};
+const seen = {};
+for (const it of slot0) {
+  if (String(it.obj1Type || '') !== 'Track' || !it.obj1 || !it.obj2) { out.skipped.push({ id: it.obj1 || '', why: 'NOT_TRACK_OR_NO_ID' }); continue; }
+  if (seen[it.obj1]) continue;
+  seen[it.obj1] = true;
+  const tr = lineInfo[it.obj1];
+  const box = boxCache[it.obj2];
+  if (!tr || !box) { out.skipped.push({ id: it.obj1, why: 'NO_INFO' }); continue; }
+  if (!tr.active) continue;
+  let chosen = null, chosenLayer = tr.layer;
+  const reasons = {};
+  let candCount = 0;
+  const layersTry = [tr.layer].concat(copperLayers.filter(function (l) { return l !== tr.layer; }));
+  const canSwitch = hasViaAt(tr.x1, tr.y1, tr.net) && hasViaAt(tr.x2, tr.y2, tr.net);
+  for (const candLayer of layersTry) {
+    if (candLayer !== tr.layer && !canSwitch) continue;
+    const cands = makeCandidates(tr.x1, tr.y1, tr.x2, tr.y2, box);
+    candCount += cands.length;
+    for (const cand of cands) {
+      const why = collides(cand.pts, candLayer, tr.net, tr.w);
+      if (!why) { chosen = cand; chosenLayer = candLayer; break; }
+      const key = (candLayer !== tr.layer ? 'L' + candLayer + ':' : '') + why;
+      reasons[key] = (reasons[key] || 0) + 1;
+    }
+    if (chosen) break;
+  }
+  if (!chosen) { out.skipped.push({ id: it.obj1, net: tr.net, layer: tr.layer, why: 'NO_CLEAN_CAND', reasons: reasons, candCount: candCount }); continue; }
+  try {
+    await eda.pcb_PrimitiveLine.delete(tr.id);
+    tr.active = false;
+    out.deleted.push({ id: tr.id, layer: tr.layer, net: tr.net, w: tr.w, x1: tr.x1, y1: tr.y1, x2: tr.x2, y2: tr.y2 });
+    for (let i = 0; i < chosen.pts.length - 1; i++) {
+      const p = chosen.pts[i], q = chosen.pts[i + 1];
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.5) continue;
+      const created = await eda.pcb_PrimitiveLine.create(tr.net, chosenLayer, p[0], p[1], q[0], q[1], tr.w, false);
+      const cid = created && created.getState_PrimitiveId ? created.getState_PrimitiveId() : '';
+      if (cid) {
+        out.created.push(cid);
+        tracks.push({ id: cid, layer: chosenLayer, net: tr.net, w: tr.w, x1: p[0], y1: p[1], x2: q[0], y2: q[1], active: true });
+      }
+    }
+    out.applied.push({ id: tr.id, net: tr.net, layer: chosenLayer, layerFrom: tr.layer, layerChanged: chosenLayer !== tr.layer, w: tr.w, margin: chosen.margin, pts: chosen.pts });
+  } catch (e) { out.err = String(e && e.message || e).slice(0, 120); }
+}
+if (!out.applied.length) {
+  out.remaining = slot0.length; out.drcTotal = total0; out.kept = false;
+  out.note = '无可用绕行候选';
+  return out;
+}
+try { await eda.pcb_Document.save(); } catch (e) {}
+await sleep(1500);
+const after = await drc(true);
+const slotAfter = after.filter(isSlot);
+const nonSlot0 = total0 - slot0.length;
+const nonSlotAfter = after.length - slotAfter.length;
+out.trackCountAfter = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
+out.after = { total: after.length, slot: slotAfter.length, nonSlot: nonSlotAfter };
+out.afterIssues = after.slice(0, 20).map(function (a) { return { t: String(a.obj1Type || '') + '-' + String(a.obj2Type || ''), rule: String(a.ruleName || ''), pos: a.position }; });
+out.kept = (slotAfter.length < slot0.length) && (nonSlotAfter <= nonSlot0) && (after.length <= total0);
+if (!out.kept) {
   out.reverted = true;
-  for (const id of out.created) { try { await eda.pcb_PrimitiveLine.delete(id); } catch (e) {} }
-  for (const s of out.deleted) { try { await eda.pcb_PrimitiveLine.create(s.net, s.layer, s.x1, s.y1, s.x2, s.y2, s.w, false); } catch (e) {} }
+  let revErr = '';
+  for (const id of out.created) { try { await eda.pcb_PrimitiveLine.delete(id); } catch (e) { revErr += 'del:' + String(e && e.message || e).slice(0, 40) + ';'; } }
+  for (const s of out.deleted) { try { await eda.pcb_PrimitiveLine.create(s.net, s.layer, s.x1, s.y1, s.x2, s.y2, s.w, false); } catch (e) { revErr += 'add:' + String(e && e.message || e).slice(0, 40) + ';'; } }
   try { await eda.pcb_Document.save(); } catch (e) {}
-  await sleep(2000);
-  const after = await drc(true);
-  out.drcTotalAfterRevert = after.length;
-  out.remainingAfterRevert = after.filter(isSlot).length;
-  out.note = '绕行未能同时减少穿槽且不增加总数，已回退';
+  await sleep(1500);
+  const rev = await drc(true);
+  out.afterRevert = { total: rev.length, slot: rev.filter(isSlot).length };
+  out.trackCountRevert = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
+  out.revertErr = revErr.slice(0, 160);
+  out.revertUncertain = (out.afterRevert.slot !== slot0.length) || (out.afterRevert.total !== total0) || (out.trackCountRevert !== out.tracks0);
+  out.note = '绕行未能同时减少穿槽且不新增违例，已回退';
 }
+out.remaining = out.kept ? slotAfter.length : out.afterRevert.slot;
+out.drcTotal = out.kept ? after.length : out.afterRevert.total;
+if (out.kept) out.note = '已绕行 ' + out.applied.length + ' 条穿槽走线';
 return out;
 """
 
@@ -733,6 +837,7 @@ for (var i = 0; i < issues.length; i++) {
     var pos = issues[i].position || {};
     out.slotViolations.push({
       obj1: String(issues[i].obj1Type || ''), obj2: String(issues[i].obj2Type || ''),
+      obj1Id: String(issues[i].obj1 || ''), obj2Id: String(issues[i].obj2 || ''),
       rule: String(issues[i].ruleName || ''), layers: issues[i].layerIds || [],
       x: (typeof pos.x === 'number') ? Math.round(pos.x) : null,
       y: (typeof pos.y === 'number') ? Math.round(pos.y) : null,
@@ -785,6 +890,23 @@ def _declared_project(case: Path) -> Path | None:
     if not path.is_absolute():
         path = Path(__file__).resolve().parents[2] / path
     return path.parent.resolve()
+
+
+def _backup_project_for_slotfix(case: Path) -> str | None:
+    """槽区绕行会改写走线；跑之前把工程目录复制到 .tmp，回退异常时可用于人工恢复。"""
+    src = _declared_project(case)
+    if src is None or not src.exists():
+        return None
+    repo = Path(__file__).resolve().parents[2]
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    dest = repo / ".tmp" / f"slotfix-backup-{case.name}-{stamp}"
+    if dest.exists():
+        dest = repo / ".tmp" / f"slotfix-backup-{case.name}-{stamp}-{int(time.time() * 1000) % 1000}"
+    try:
+        shutil.copytree(src, dest)
+    except OSError:
+        return None
+    return str(dest)
 
 
 def _assert_project_matches(case: Path, session: str) -> None:
@@ -1057,12 +1179,18 @@ def run(
             "viaPads": stitched.get("viaPads"),
         }
 
-    # 槽区绕行：EDA 的自动布线器不避让槽区（Slot Region），穿槽会被 DRC 判为非法。
-    # 这里按 DRC 反馈迭代地把越线走线改成绕行，作为固定阶段跑，不针对某个案例。
-    # 默认不跑：实测「删线+重建折线」会让 EDA 在相交处原生分割走线，删不回原状，
-    # 三次尝试分别是 2→3、2→2、2→37（37 那次回退也修不回来）。要用必须显式开 --slot-fix。
+    # 槽区绕行（实验，--slot-fix 显式开启）：EDA 自动布线器不避让槽区（Slot Region）。
+    # 按 DRC 的 Track/Slot Region id 定位越线走线，生成绕槽候选并做分层焊盘/过孔/走线碰撞检查；
+    # 改完若未同时减少穿槽且不新增违例会自动回退。跑之前先把工程目录备份到 .tmp。
     if slot_fix:
+        slot_backup = _backup_project_for_slotfix(case)
         slot_fixed = run_invoke(session, SLOTFIX_JS, timeout_ms=timeout_ms)
+        if slot_backup:
+            slot_fixed["backupDir"] = slot_backup
+        if slot_fixed.get("revertUncertain"):
+            slot_fixed["restoreHint"] = (
+                "槽区绕行回退后 DRC/走线数与基线不一致，可从 backupDir 恢复工程目录（先关闭当前会话再覆盖）"
+            )
         stages.append(StageResult("slotfix", True, slot_fixed))
     else:
         slot_fixed = {"skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"}

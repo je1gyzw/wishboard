@@ -235,6 +235,10 @@ def test_pcb_run_reports_layout_rules(tmp_path: Path, monkeypatch: pytest.Monkey
     assert '"nearTargets"' in calls[0]
     assert report["slotRegions"] == [{"x": 10, "y": 20, "w": 30, "h": 40, "pad": "1"}]
     assert report["slotViolations"][0]["layers"] == [15, 12]
+    assert "obj1Id" in pcb_mod.FINISH_JS and "obj2Id" in pcb_mod.FINISH_JS
+    # 槽区避障脚本按 DRC 对象 id 定位、分层避障并支持回退标记
+    for token in ("it.obj1", "it.obj2", "padObs", "viaObs", "slotBoxes", "revertUncertain"):
+        assert token in pcb_mod.SLOTFIX_JS
     written = json.loads((case / "out" / "pcb-report.json").read_text(encoding="utf-8"))
     assert written["layoutRules"]["enabled"] is True
 

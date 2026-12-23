@@ -150,9 +150,10 @@ def spare_pages_for(case: Path, ir: IR, page_names: list[str]) -> list[str]:
             explicit = int(value)
             break
     if explicit is None:
-        # 多页案例不需要；大面积单页新工程按器件数预估 1-3 个备用页
-        if len(page_names) == 1 and len(ir.components) >= 16:
-            explicit = max(1, min(3, math.ceil(len(ir.components) / 15.0) - 1))
+        # 多页案例不需要；单页新工程保守预估备用页，避免留下大量空页。
+        # 器件很多时可再通过 eda.json/schematic.json 的 sparePages 显式加大。
+        if len(page_names) == 1 and len(ir.components) >= 18:
+            explicit = min(2, max(1, math.ceil(len(ir.components) / 30.0) - 1))
         else:
             explicit = 0
     out: list[str] = []

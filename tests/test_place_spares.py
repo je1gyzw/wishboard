@@ -18,7 +18,9 @@ def test_spare_pages_auto_scales_for_single_page_large_design(tmp_path) -> None:
     case.mkdir()
     assert P.spare_pages_for(case, _ir(10), ["P1"]) == []
     assert P.spare_pages_for(case, _ir(18), ["P1"]) == ["SPARE_1"]
-    assert P.spare_pages_for(case, _ir(38), ["P1"]) == ["SPARE_1", "SPARE_2"]
+    # 保守预估：38 器件只自动预建 1 个备用页，避免留下大量空页
+    assert P.spare_pages_for(case, _ir(38), ["P1"]) == ["SPARE_1"]
+    assert P.spare_pages_for(case, _ir(100), ["P1"]) == ["SPARE_1", "SPARE_2"]
     # 多页设计不自动预建
     assert P.spare_pages_for(case, _ir(38), ["P1", "P2", "P3"]) == []
 
@@ -39,3 +41,8 @@ def test_auto_split_js_prefers_spare_pages() -> None:
     assert "SPARE_" in S.AUTO_SPLIT_JS
     assert "reusedSpare" in S.AUTO_SPLIT_JS
     assert "modifySchematicPageName" in S.AUTO_SPLIT_JS
+    # 排除已用页名、检查备用页为空，防止改名失败后重复把器件塞进同一页
+    assert "__USED__" in S.AUTO_SPLIT_JS
+    assert "isUsed" in S.AUTO_SPLIT_JS
+    assert "skippedSpares" in S.AUTO_SPLIT_JS
+    assert 'getAllPrimitiveId("part")' in S.AUTO_SPLIT_JS

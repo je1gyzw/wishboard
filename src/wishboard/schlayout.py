@@ -2021,6 +2021,7 @@ const FROM = __FROM__;
 const WANT = __NAME__;
 const MOVES = __MOVES__;
 const TBDATA = __TB_DATA__;
+const USED = __USED__;
 const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("as" + Math.random(), ms, r); }); };
 const out = { ok: false, moved: [], failed: [], fields: {} };
 let pages = [];
@@ -2033,9 +2034,25 @@ if (!pFrom) { out.err = "FROM_NOT_FOUND"; return out; }
 let name = WANT, k = 2;
 while (pages.some(function (p) { return p.name === name; })) { name = WANT + "-" + k; k++; }
 let puid = null, pname = null;
-// 优先复用 place 新建工程阶段预建的空备用页（本地重开工程时 createSchematicPage 可能返回空）
-const spare = pages.find(function (p) { return /^SPARE_[0-9]+$/i.test(String(p.name || "")); });
-if (spare) { puid = spare.uuid; pname = spare.name; out.reusedSpare = spare.name; }
+// 优先复用 place 新建工程阶段预建的空备用页（本地重开工程时 createSchematicPage 可能返回空）。
+// 必须排除本次已使用的页名并确认备用页里没有器件，避免改名失败后把多组器件塞进同一页。
+const isUsed = function (n) { return USED.indexOf(String(n || "")) >= 0 || String(n || "") === FROM; };
+const spareCands = pages.filter(function (p) {
+  return /^SPARE_[0-9]+$/i.test(String(p.name || "")) && !isUsed(p.name);
+}).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+for (const cand of spareCands) {
+  let parts = -1;
+  try {
+    await eda.dmt_EditorControl.openDocument(cand.uuid);
+    await eda.dmt_EditorControl.waitForDocumentReady(cand.uuid, 15000);
+    await sleep(200);
+    parts = ((await eda.sch_PrimitiveComponent.getAllPrimitiveId("part")) || []).length;
+  } catch (e) { parts = -1; }
+  if (parts === 0) {
+    puid = cand.uuid; pname = cand.name; out.reusedSpare = cand.name; break;
+  }
+  out.skippedSpares = (out.skippedSpares || []).concat([{ name: cand.name, parts: parts }]);
+}
 if (!puid) {
   puid = await eda.dmt_Schematic.createSchematicPage(schUuid);
   if (!puid) { out.err = "CREATE_FAIL: createSchematicPage 返回空（当前 EDA 会话/本地重开工程可能不允许 API 建页；可在客户端手动新建图页后重试，或检查版本/权限）"; return out; }
@@ -2047,7 +2064,7 @@ if (!puid) {
   if (!pname) { out.uuid = puid; out.err = "NO_PAGE_NAME"; return out; }
 }
 if (pname !== name) {
-  try { await eda.dmt_Schematic.modifySchematicPageName(puid, name); } catch (e) {}
+  try { await eda.dmt_Schematic.modifySchematicPageName(puid, name); } catch (e) { out.renameErr = String((e && e.message) || e).slice(0, 80); }
   await sleep(800);
 }
 let after = null;
@@ -2058,6 +2075,8 @@ for (let i = 0; i < 10; i++) {
 }
 out.uuid = puid;
 out.name = after || pname;
+out.renamed = (after === name);
+out.wantName = name;
 const identityFrom = { projectId: info.uuid, schematicName: schs[0].name, pageName: pFrom.name };
 const identityTo = { projectId: info.uuid, schematicName: schs[0].name, pageName: out.name };
 try { await eda.dmt_EditorControl.openDocument(puid); await eda.dmt_EditorControl.waitForDocumentReady(puid, 15000); await sleep(300); } catch (e) {}
@@ -3373,10 +3392,12 @@ def run(case_dir: str | Path, session: str) -> dict:
                     d = devices_by_ref[ref]
                     moves_payload.append({"ref": ref, "device": d.get("device"), "libraryUuid": d.get("libraryUuid"),
                                           "value": comp_by_ref[ref].value if ref in comp_by_ref else None})
+                used_names = list(order) + list(new_names)
                 js = (AUTO_SPLIT_JS.replace("__FROM__", json.dumps(pg, ensure_ascii=False))
                       .replace("__NAME__", json.dumps(base, ensure_ascii=False))
                       .replace("__MOVES__", json.dumps(moves_payload, ensure_ascii=False))
-                      .replace("__TB_DATA__", json.dumps(tb_data, ensure_ascii=False)))
+                      .replace("__TB_DATA__", json.dumps(tb_data, ensure_ascii=False))
+                      .replace("__USED__", json.dumps(used_names, ensure_ascii=False)))
                 res = run_invoke(session, js, timeout_ms=300_000) or {}
                 if not res.get("ok"):
                     raise ValueError(f"自动拆页失败：{res.get('err') or res.get('failed')}")
@@ -3399,7 +3420,9 @@ def run(case_dir: str | Path, session: str) -> dict:
                         raw_sch["pages"].append(entry)
                     else:
                         raw_sch["pages"].insert(base_pos + gi, entry)
-                auto_splits.append({"from": pg, "newPage": new_pg, "modules": [m["name"] for m in grp], "refs": grp_refs})
+                auto_splits.append({"from": pg, "newPage": new_pg, "modules": [m["name"] for m in grp],
+                                    "refs": grp_refs, "reusedSpare": res.get("reusedSpare"),
+                                    "renamed": res.get("renamed")})
                 # 每成功拆出一页就立即落盘案例配置：即使后续页超时/失败，项目与案例配置仍保持一致，可重跑续做
                 _persist_split_state(case, raw_sch, ref_page)
             order[idx + 1:idx + 1] = new_names

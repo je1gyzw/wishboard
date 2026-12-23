@@ -14,9 +14,9 @@
 | S6 | PCB 智能布局：聚类/去耦就近/可选连接器贴边/热源安全距离/铜层配置 | `tests/test_pcb_layout.py`、`README.md`、真实工程 R1/R2 | 通过 |
 | S7 | PCB 经验闭环：`experience/pcb.json` 记录与建议 | `tests/test_experience.py`、`tests/test_pcb_layout.py::test_experience_suggestions_fill_only_missing_rules` | 通过 |
 | S8 | 多页 repair：跨 3 页查询 38 器件引脚 | `tests/test_repair.py::test_pins_js_scans_all_schematic_pages`、`cases/env-monitor-verify/out/repair-report.json` | 通过（真实工程） |
-| S9 | 自动拆页可靠性：增量落盘、等待缩短、超时 300s、备用图页复用 | `tests/test_schlayout_split.py`、`tests/test_place_spares.py`、`src/wishboard/schlayout.py`、`src/wishboard/place.py`、真实 R4 | 通过（真实多页拆页回归成功） |
-| S10 | 槽区探测与违例报告：slotRegions / slotViolations / verify 人工修正步骤 | `tests/test_pcb_layout.py`、`tests/test_verify.py`、`src/wishboard/pcb.py`、`src/wishboard/verify.py` | 通过（单测；真实 R2 报告为加入槽区明细前生成） |
-| S10 | 排版无经验种子越界保护 | `tests/test_schlayout_split.py::test_plan_fits_sheet_rejects_overflow`、`src/wishboard/schlayout.py` | 通过（单测） |
+| S9 | 自动拆页可靠性：增量落盘、等待缩短、超时 300s、备用图页复用（已用页排除 + 空页检测） | `tests/test_schlayout_split.py`、`tests/test_place_spares.py`、`src/wishboard/schlayout.py`、`src/wishboard/place.py`、真实 R4 | 通过（单次真实拆页 + 备用页空页检测真机探测；多组连续拆页待更多案例触发） |
+| S10 | 槽区探测、违例报告与自动绕行：slotRegions / slotViolations / verify 人工步骤 / `--slot-fix` 分层避障与回退 | `tests/test_pcb_layout.py`、`tests/test_verify.py`、`src/wishboard/pcb.py`、`src/wishboard/verify.py`、真实 R2 副本验证 | 通过（单测；真实工程副本 5→0 槽区违例、DRC 0；仓库 R2 工程保持 5 条基线） |
+| S11 | 排版无经验种子越界保护 | `tests/test_schlayout_split.py::test_plan_fits_sheet_rejects_overflow`、`src/wishboard/schlayout.py` | 通过（单测） |
 
 ## 2. 真实嘉立创EDA工程验证
 
@@ -38,7 +38,8 @@
   - `place` 38/38 → `repair` 38 器件 0 未解析 → `layout` 3 页全通过 → `schematic` **189/189** → `pcb` 0 飞线 / 577 走线 / 61 过孔 / **DRC 5** → `verify` **9/10**
   - `layoutRules`：`clusters=5`，`near 19/19` 落位（fallback 0），热源 separation 4/4 alreadyOk
   - 2 层 200×140 对照：13 飞线 / 24 DRC；启用 4 层配置后飞线清零
-  - 未通过项：5 条 `Track-Slot Region`（EDA 自动布线器不避让槽区；`--slot-fix` 实测失败回退；新版本 verify 已支持基于 `slotViolations` 输出坐标/图层与人工修正步骤，R2 现有报告为加入该明细前生成）
+  - 未通过项：5 条 `Track-Slot Region`（EDA 自动布线器不避让槽区；新版本 verify 已支持基于 `slotViolations` 输出坐标/图层与人工修正步骤，R2 现有报告为加入该明细前生成）
+  - 槽区自动绕行验证（在工程副本 `.tmp/probe-slotfix-final` 上单跑新版槽区阶段，不改仓库基线工程）：5 条违例全部消除（CC1 由 15 层换到 16 层绕行、VBUS_5V 换层、VCC_3V3/GND/MCU_USART3_RX 同层绕行），DRC 5→0，耗时约 44s；仓库 `design/wb-env-verify` 仍保持 5 条基线，`verify` 仍为 9/10；完整的 `pcb --slot-fix` 端到端重布线尚未在该板上重跑
 - 证据：`cases/env-monitor-verify/out/verify-report.json`、`out/pcb-report.json`、`out/schlayout-report.json`、`out/schematic-report.json`
 
 ### R3 · 原 env-monitor 案例（已有手工 PCB）
@@ -55,14 +56,15 @@
   - 第一次 layout 自动拆页触发：复用 `SPARE_1`，将 8 个模块拆成“主控与电源”(21 器件 / 4 模块) 与 `SPARE_1`(17 器件 / 4 模块) 两页，`schematic.json`/`pages.json` 立即落盘；
   - 修正该测试案例的域顺序/关闭系统框图后重跑 layout：两页均在图内、重叠 0、压标题栏 0，**报告通过**；
   - 说明：EDA 本地重开工程后 `createSchematicPage` 返回空的问题由预建备用页方案绕过；备用页共用名保留 `SPARE_1`（改名接口在重开工程上未生效）。
+  - 加固后验证（工程副本）：`AUTO_SPLIT_JS` 选择备用页时排除已用页名并调用 `getAllPrimitiveId("part")` 检查空页；副本实测各页器件数为 主控与电源 21 / `SPARE_1` 17 / `SPARE_2` 0 / `SPARE_3` 0，即再次拆页会跳过非空 `SPARE_1` 而选用 `SPARE_2`；多组连续拆页尚未在真机触发（当前案例拆为 2 页即满足排版）。
 - 证据：`cases/auto-split-verify2/out/schlayout-report.json`、`cases/auto-split-verify2/schematic.json`、`pages.json`
 
 ## 3. 尚未验证 / 受限项
 
 | 项 | 现状 |
 | --- | --- |
-| 槽区自动避让 / DRC 0（环境监测） | 自动布线器不避让槽区；`--slot-fix` 实测仍失败回退；已提供槽区探测、违例坐标/图层与人工指引 |
-| 自动拆页真实多页回归 | 已通过备用图页方案解决（见 R4）：`place` 预建 `SPARE_n`，自动拆页复用备用页并增量落盘；直接 `createSchematicPage` 在本地重开工程仍返回空（已实测 headless/可见/ready/offline/half_offline/openProject 均失败），若备用页未预建则仍会明确报 `CREATE_FAIL` 并提示手动建页 |
+| 槽区自动避让 / DRC 0（环境监测） | `--slot-fix`（实验，默认关闭）已重写并在真实工程副本上把 5 条 `Track-Slot Region` 全部消除、整板 DRC 0；仓库基线工程未改写（verify 9/10）。限制：仅处理 Track-Slot Region；焊盘按圆近似且未覆盖板边/keepout 障碍；换层仅在两端已有同网过孔时启用，不自动加过孔；`pcb --slot-fix` 端到端重布尚未在该板重跑 |
+| 自动拆页真实多页回归 | 已通过备用图页方案解决（见 R4）：`place` 保守预建 `SPARE_n`，自动拆页复用前排除已用页名并检查空页、增量落盘；直接 `createSchematicPage` 在本地重开工程仍返回空（已实测 headless/可见/ready/offline/half_offline/openProject 均失败），若备用页未预建则仍会明确报 `CREATE_FAIL` 并提示手动建页；多组连续拆页待真实多页案例触发 |
 | 全链路 `run` 单命令真机回归 | 各阶段均已在真实工程逐步验证；`run` 的编排/auto-fix 由模拟阶段测试覆盖 |
 | MCP 外部宿主（Claude/Cursor）人工联调 | 已通过真实子进程 stdio 测试；尚未在第三方宿主 GUI 中演示 |
 | 热源/禁布规则真实移动案例 | 真实环境工程 separation 4/4 为 alreadyOk（未触发移动）；移动路径由单测/JS 逻辑覆盖 |
