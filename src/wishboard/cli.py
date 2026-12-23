@@ -23,6 +23,8 @@ from . import openapi as jlc
 from . import experience as exp_mod
 from . import session as session_mod
 from .schematic import run as run_schematic
+from . import orchestrator as orchestrator_mod
+from . import verify as verify_mod
 
 app = typer.Typer(add_completion=False, help="WishBoard：一句话到一块能下厂的板")
 console = Console()
@@ -466,6 +468,122 @@ def layout(
             console.print(table)
         console.print("[green]通过[/green]" if report["pass"] else "[red]未通过[/red]")
     if not report["pass"]:
+        raise typer.Exit(code=1)
+
+
+def _parse_board_option(board: str) -> tuple[float, float] | None:
+    if not board:
+        return None
+    try:
+        width_text, height_text = board.lower().replace("*", "x").split("x")
+        return (float(width_text), float(height_text))
+    except ValueError:
+        console.print(f"[red]--board 格式应为 40x30，收到 {board!r}[/red]")
+        raise typer.Exit(code=2)
+
+
+@app.command()
+def run(
+    wish: str = typer.Argument("", help="一句话需求（新案例时提供；已有 ir.json 的案例可省略，自动续跑）"),
+    case: str = typer.Option("", "--case", "-c", help="案例目录，例如 cases/env-monitor；新案例也可作为输出目录"),
+    session: str = typer.Option("", "--session", "-s", help="EDA 会话 id；不填则按案例工程自动发现"),
+    board: str = typer.Option("", "--board", help="板框尺寸 mm，例如 40x30；不填则取 ir.json 的 board_mm"),
+    start: str = typer.Option("", "--from", help="从指定阶段开始：plan/map/group/place/repair/layout/schematic/pcb/verify"),
+    end: str = typer.Option("verify", "--to", help="执行到指定阶段为止"),
+    retries: int = typer.Option(0, "--retries", help="阶段异常时最多重试次数（0-3；plan/place 不重试）"),
+    cols: int = typer.Option(6, "--cols", help="place 摆放列数"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="只显示将执行的阶段，不调用模型/EDA"),
+    as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
+) -> None:
+    """统一编排：一句话或已有案例 → 映射→摆放/修复→排版→原理图→PCB→验收。"""
+    if not case:
+        console.print("[red]缺少 --case：请给出案例目录，例如 --case cases/env-monitor[/red]")
+        raise typer.Exit(code=2)
+    size = _parse_board_option(board)
+    try:
+        report = orchestrator_mod.run_pipeline(
+            case, wish=wish or None, session=session or None, board_mm=size,
+            start=start or None, end=end, retries=retries, cols=cols, dry_run=dry_run,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]编排失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        title = f"统一编排 · {report['case']}" + ("（dry-run）" if report.get("dryRun") else "")
+        table = Table(title=title)
+        table.add_column("阶段")
+        table.add_column("状态")
+        table.add_column("耗时(ms)", justify="right")
+        table.add_column("摘要")
+        for item in report.get("stages") or []:
+            status = item.get("status")
+            if status == "passed":
+                label = "[green]passed[/green]"
+            elif status in ("failed", "error"):
+                label = f"[red]{status}[/red]"
+            else:
+                label = f"[dim]{status}[/dim]"
+            detail = item.get("error") or json.dumps(item.get("summary") or {}, ensure_ascii=False)
+            table.add_row(str(item.get("name")), label, str(item.get("durationMs", "-")), detail[:100])
+        console.print(table)
+        if report.get("dryRun"):
+            console.print("[dim]dry-run：未调用模型/EDA，也未写报告[/dim]")
+        else:
+            if report.get("reportPath"):
+                console.print(f"[dim]报告：{report['reportPath']}[/dim]")
+            if report.get("failedStage"):
+                console.print(f"[red]失败阶段：{report['failedStage']}[/red]")
+            for action in report.get("nextActions") or []:
+                console.print(f"[yellow]下一步：{action}[/yellow]")
+            if report.get("pass"):
+                console.print("[green]统一编排通过[/green]")
+            else:
+                console.print("[red]统一编排未通过[/red]")
+    if not report.get("pass"):
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def verify(
+    case: str = typer.Argument(..., help="案例目录，例如 cases/env-monitor"),
+    as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
+) -> None:
+    """统一验证：IR/器件映射/工程文件/原理图逐引脚/排版规则/PCB/制造文件。"""
+    try:
+        report = verify_mod.verify_case(case)
+    except FileNotFoundError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]验证失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        table = Table(title=f"统一验证 · {report['case']}")
+        table.add_column("检查项")
+        table.add_column("结果")
+        table.add_column("说明")
+        for item in report.get("checks") or []:
+            mark = "[green]OK[/green]" if item.get("ok") else "[red]FAIL[/red]"
+            table.add_row(str(item.get("title") or item.get("id")), mark, str(item.get("detail") or ""))
+        console.print(table)
+        if report.get("reportPath"):
+            console.print(f"[dim]报告：{report['reportPath']}[/dim]")
+        for action in report.get("nextActions") or []:
+            console.print(f"[yellow]下一步：{action}[/yellow]")
+        if report.get("pass"):
+            console.print("[green]统一验证通过[/green]")
+        else:
+            console.print("[red]统一验证未通过[/red]")
+    if not report.get("pass"):
         raise typer.Exit(code=1)
 
 

@@ -1,0 +1,261 @@
+"""统一验证：把各阶段报告与最终产物汇总成一份可判定的验收结论。
+
+原则：只读取已经落盘的文件与报告，不调用 EDA；需要真机回读的部分由
+schematic / pcb 阶段各自执行并把结果写进报告，verify 负责核对证据是否完整、
+数值是否满足验收口径，并给出下一步动作。
+"""
+
+from __future__ import annotations
+
+import json
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .ir import IR
+from .schematic import load_expected
+
+NEXT_ACTIONS = {
+    "ir": "先修正 ir.json 的结构问题（重新 plan 或手动修复后再跑 verify）",
+    "mapping": "运行 wishboard map <case> 并处理 devices.json 的 unmatched 项",
+    "project": "确认 cases/<case>/eda.json 的 eprj3 指向存在的工程，且工程目录含 .esch2 与 .epcb2",
+    "schematic": "运行 wishboard schematic <case> --session <id> 补连并逐引脚复核",
+    "layout": "运行 wishboard layout <case> --session <id>，查看 out/schlayout-report.json 中失败项",
+    "pcb": "运行 wishboard pcb <case> --session <id>，修复 DRC/飞线（可调整板框或 eda.json 的 gapMil）",
+    "artifacts": "重新运行 wishboard pcb <case> 导出 Gerber/BOM/坐标/网表并确认文件非空",
+}
+
+
+def _load_json(path: Path) -> tuple[Any | None, str | None]:
+    if not path.exists():
+        return None, f"缺少 {path.name}"
+    try:
+        return json.loads(path.read_text(encoding="utf-8")), None
+    except (OSError, json.JSONDecodeError) as exc:
+        return None, f"读取 {path.name} 失败：{exc}"
+
+
+def _check(cid: str, title: str, ok: bool, detail: str, evidence: str) -> dict:
+    return {"id": cid, "title": title, "ok": bool(ok), "detail": detail, "evidence": evidence}
+
+
+def _declared_project(case: Path) -> Path | None:
+    eda_path = case / "eda.json"
+    if not eda_path.exists():
+        return None
+    try:
+        raw = json.loads(eda_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    eprj3 = str(raw.get("eprj3") or "").strip()
+    if not eprj3:
+        return None
+    path = Path(eprj3)
+    if not path.is_absolute():
+        path = Path(__file__).resolve().parents[2] / path
+    return path
+
+
+def _check_ir(case: Path) -> tuple[IR | None, dict]:
+    path = case / "ir.json"
+    raw, err = _load_json(path)
+    if raw is None:
+        return None, _check("ir", "IR 结构自检", False, err or "ir.json 不存在", "ir.json")
+    try:
+        ir = IR.model_validate(raw)
+        ir.assert_valid()
+    except Exception as exc:  # noqa: BLE001 - pydantic 与 IR 自检都可能抛异常
+        return None, _check("ir", "IR 结构自检", False, str(exc)[:500], "ir.json")
+    stats = ir.stats()
+    detail = (
+        f"器件 {stats['components']} / 网络 {stats['nets']} / 端点 {stats['endpoints']}，"
+        f"电源地网络 {stats['power_nets']} 个"
+    )
+    return ir, _check("ir", "IR 结构自检", True, detail, "ir.json")
+
+
+def _check_mapping(case: Path, ir: IR) -> dict:
+    path = case / "devices.json"
+    raw, err = _load_json(path)
+    if raw is None:
+        return _check("mapping", "器件映射完整性", False, err or "devices.json 不存在", "devices.json")
+    devices = raw.get("devices") if isinstance(raw, dict) else raw
+    if not isinstance(devices, list):
+        return _check("mapping", "器件映射完整性", False, "devices.json 缺少 devices 数组", "devices.json")
+    mapped = {
+        str(item.get("ref")) for item in devices
+        if isinstance(item, dict) and item.get("ref") and item.get("device")
+    }
+    wanted = {comp.ref for comp in ir.components}
+    missing = sorted(wanted - mapped)
+    declared = raw.get("summary") if isinstance(raw, dict) else None
+    declared_ok = True if not isinstance(declared, dict) else bool(declared.get("pass", True))
+    ok = not missing and declared_ok
+    detail = f"已匹配 {len(wanted) - len(missing)} / {len(wanted)}"
+    if missing:
+        detail += f"；未匹配：{'、'.join(missing[:8])}" + ("…" if len(missing) > 8 else "")
+    elif not declared_ok:
+        detail += "；devices.json 的 summary.pass 为 false"
+    return _check("mapping", "器件映射完整性", ok, detail, "devices.json")
+
+
+def _check_project(case: Path) -> dict:
+    path = _declared_project(case)
+    if path is None:
+        return _check("project", "设计工程文件", False, "eda.json 缺失或未声明 eprj3", "eda.json")
+    if not path.exists():
+        return _check("project", "设计工程文件", False, f"工程文件不存在：{path.name}", "eda.json")
+    root = path.parent
+    try:
+        sch = sorted(root.rglob("*.esch2"))
+        pcb = sorted(root.rglob("*.epcb2"))
+    except OSError as exc:
+        return _check("project", "设计工程文件", False, f"扫描工程目录失败：{exc}", "eda.json")
+    ok = bool(sch) and bool(pcb)
+    detail = f"工程 {path.name}；原理图源文件 {len(sch)} 个，PCB 源文件 {len(pcb)} 个"
+    if not ok:
+        detail += "；缺少 .esch2 或 .epcb2"
+    return _check("project", "设计工程文件", ok, detail, "eda.json")
+
+
+def _check_schematic(case: Path, expected_total: int | None) -> dict:
+    path = case / "out" / "schematic-report.json"
+    raw, err = _load_json(path)
+    if not isinstance(raw, dict):
+        return _check("schematic", "原理图逐引脚一致", False, err or "schematic-report.json 格式不对", "out/schematic-report.json")
+    missing = raw.get("missing") or []
+    wrong = raw.get("wrong") or []
+    bad_nc = raw.get("badNoConnect") or []
+    total, matched = raw.get("total"), raw.get("matched")
+    ok = (
+        bool(raw.get("pass"))
+        and isinstance(total, int)
+        and isinstance(matched, int)
+        and matched == total
+        and not missing and not wrong and not bad_nc
+        and (expected_total is None or total == expected_total)
+    )
+    detail = (
+        f"一致 {matched}/{total}；未连 {len(missing)}、名字不符 {len(wrong)}、"
+        f"悬空脚误连 {len(bad_nc)}"
+    )
+    if expected_total is not None and total != expected_total:
+        detail += f"；IR 期望端点数 {expected_total}，报告 total={total}（报告可能过期）"
+    elif expected_total is None:
+        detail += "；IR 期望端点数无法计算"
+    return _check("schematic", "原理图逐引脚一致", ok, detail, "out/schematic-report.json")
+
+
+def _check_layout(case: Path) -> dict:
+    path = case / "out" / "schlayout-report.json"
+    raw, err = _load_json(path)
+    if not isinstance(raw, dict):
+        return _check("layout", "原理图排版与规则", False, err or "schlayout-report.json 格式不对", "out/schlayout-report.json")
+    pages = raw.get("pages") or []
+    rules = raw.get("rules") or {}
+    bad_pages = [str(p.get("page")) for p in pages if not p.get("pass")]
+    ok = bool(raw.get("pass")) and bool(rules.get("pass")) and bool(pages) and not bad_pages
+    detail = f"页数 {len(pages)}；失败页：{'、'.join(bad_pages) if bad_pages else '无'}"
+    if pages:
+        overlaps = sum(int(p.get("overlaps") or 0) for p in pages)
+        tb_hits = sum(int(p.get("titleBlockHits") or 0) for p in pages)
+        detail += f"；重叠 {overlaps}、压标题栏 {tb_hits}"
+    return _check("layout", "原理图排版与规则", ok, detail, "out/schlayout-report.json")
+
+
+def _check_pcb(case: Path) -> dict:
+    path = case / "out" / "pcb-report.json"
+    raw, err = _load_json(path)
+    if not isinstance(raw, dict):
+        return _check("pcb", "PCB 布通与 DRC", False, err or "pcb-report.json 格式不对", "out/pcb-report.json")
+    ratlines, drc = raw.get("ratlines"), raw.get("drc")
+    ok = raw.get("pass") is True and ratlines == 0 and drc == 0
+    detail = f"飞线 {ratlines}、DRC {drc}、走线 {raw.get('tracks')}、过孔 {raw.get('vias')}"
+    return _check("pcb", "PCB 布通与 DRC", ok, detail, "out/pcb-report.json")
+
+
+def _check_artifacts(case: Path) -> dict:
+    out = case / "out"
+    names = ("Gerber.zip", "BOM.csv", "PickAndPlace.csv", "Netlist.net")
+    missing = [name for name in names if not (out / name).exists()]
+    zero = [name for name in names if (out / name).exists() and (out / name).stat().st_size == 0]
+    problems: list[str] = []
+    if missing:
+        problems.append("缺少 " + "、".join(missing))
+    if zero:
+        problems.append("空文件 " + "、".join(zero))
+    gerber = out / "Gerber.zip"
+    layer_info = ""
+    if gerber.exists() and gerber.stat().st_size > 0:
+        try:
+            with zipfile.ZipFile(gerber) as zf:
+                upper = [info.filename.upper() for info in zf.infolist()]
+            has_top = any(name.endswith(".GTL") for name in upper)
+            has_bottom = any(name.endswith(".GBL") for name in upper)
+            has_outline = any(name.endswith(".GKO") or "OUTLINE" in name for name in upper)
+            has_drill = any(name.endswith(".DRL") or name.endswith(".XLN") for name in upper)
+            if not (has_top and has_bottom and has_outline and has_drill):
+                problems.append("Gerber.zip 缺少铜层/板框/钻孔文件")
+            layer_info = f"；Gerber 条目 {len(upper)} 个"
+        except (zipfile.BadZipFile, OSError):
+            problems.append("Gerber.zip 不是有效 zip")
+    ok = not problems
+    detail = ("四份制造文件齐全且有效" if ok else "；".join(problems)) + layer_info
+    return _check("artifacts", "制造文件完整性", ok, detail, "out/")
+
+
+def verify_case(case_dir: str | Path, *, write: bool = True) -> dict:
+    """读取案例产物并给出统一验收结论；默认写 out/verify-report.json。"""
+    case = Path(case_dir).resolve()
+    if not case.exists():
+        raise FileNotFoundError(f"案例目录不存在：{case}")
+
+    checks: list[dict] = []
+    ir, ir_check = _check_ir(case)
+    checks.append(ir_check)
+
+    expected_total: int | None = None
+    if ir is not None:
+        try:
+            expected, noconnect = load_expected(case)
+            expected_total = len(expected) + len(noconnect)
+        except Exception:  # noqa: BLE001 - 期望值只用于交叉核对，失败时报告里标注
+            expected_total = None
+        checks.append(_check_mapping(case, ir))
+    else:
+        checks.append(_check("mapping", "器件映射完整性", False, "IR 无效，无法核对器件映射", "devices.json"))
+
+    checks.append(_check_project(case))
+    checks.append(_check_schematic(case, expected_total))
+    checks.append(_check_layout(case))
+    checks.append(_check_pcb(case))
+    checks.append(_check_artifacts(case))
+
+    failed = [item for item in checks if not item["ok"]]
+    actions: list[str] = []
+    for item in failed:
+        action = NEXT_ACTIONS.get(item["id"])
+        if action and action not in actions:
+            actions.append(action)
+
+    out = case / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    report_path = out / "verify-report.json"
+    report = {
+        "case": case.name,
+        "pass": not failed,
+        "summary": {
+            "total": len(checks),
+            "passed": len(checks) - len(failed),
+            "failed": len(failed),
+        },
+        "checkedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "checks": checks,
+        "failed": [item["id"] for item in failed],
+        "nextActions": actions,
+    }
+    if write:
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report["reportPath"] = str(report_path)
+    return report

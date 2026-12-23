@@ -81,6 +81,29 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - 实测：练习板 27 器件 / 383 走线 / 84 过孔 / 0 飞线 / DRC 0（走线为流水线计数；EDA 保存时会合并共线短段，回读数可能更少，见下文 llm-555 的 375 → 298）。
 - **导出要用 CLI 打开的窗口**：用户自己在客户端开的窗口里 `saveFileToFileSystem` 返回 `false`（实测纯文本也写不进去），四份文件会显示 FAIL。用 `lceda-pro open --path <工程>.eprj3` 打开的窗口才能正常落盘。
 
+### 统一编排（run）与验收（verify）
+
+```powershell
+# 新案例：一句话需求 → plan → map → group → place → repair → layout → schematic → pcb → verify
+.\\.venv\\Scripts\\wishboard.exe run "做一个锂电池供电的 555 呼吸灯板，要能 Type-C 充电" --case cases/llm-555 --session <id>
+
+# 已有案例断点续跑：自动根据已有产物选择起点（已有工程的案例会跳过 place，避免重复建工程）
+.\\.venv\\Scripts\\wishboard.exe run --case cases/env-monitor --session <id>
+
+# 只跑部分阶段 / 只展示阶段计划
+.\\.venv\\Scripts\\wishboard.exe run --case cases/env-monitor --from schematic --to pcb --session <id>
+.\\.venv\\Scripts\\wishboard.exe run "测试板" --case cases/demo --dry-run
+
+# 统一验收：IR 结构、映射完整性、工程文件、逐引脚网表、排版规则、PCB DRC、制造文件
+.\\.venv\\Scripts\\wishboard.exe verify cases/env-monitor
+```
+
+- `run` 复用各阶段已有函数，不复制 EDA 逻辑；阶段失败即停，并写 `cases/<案例>/out/run-report.json`
+  （每阶段状态/耗时/摘要/错误/nextActions，verify 报告内嵌）。
+- 阶段异常时可用 `--retries 1..3` 重试；`plan` 与 `place` 不自动重试（`place` 会新建工程，避免重复工程）。
+- `verify` 只读已落盘报告与产物，不调用 EDA；通过口径：7 项检查全通过（IR/映射/工程/原理图/排版/PCB/制造文件），
+  结果写 `out/verify-report.json`，退出码 0/1。
+
 ### 原理图流水线
 
 ```powershell

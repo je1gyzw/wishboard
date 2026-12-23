@@ -1,0 +1,134 @@
+import json
+import zipfile
+from pathlib import Path
+
+from wishboard.ir import Component, Endpoint, IR, Net
+from wishboard.orchestrator import run_pipeline
+from wishboard.verify import verify_case
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def make_complete_case(tmp_path: Path) -> Path:
+    case = tmp_path / "mini"
+    case.mkdir()
+    ir = IR(
+        project="mini",
+        board_mm=(40.0, 30.0),
+        components=[
+            Component(ref="R1", part="RES", footprint="R0805"),
+            Component(ref="R2", part="RES", footprint="R0805"),
+        ],
+        nets=[
+            Net(name="VCC", kind="power", endpoints=[Endpoint(ref="R1", pin="1"), Endpoint(ref="R2", pin="1")]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref="R1", pin="2"), Endpoint(ref="R2", pin="2")]),
+        ],
+    )
+    ir.assert_valid()
+    ir.save(case / "ir.json")
+    _write_json(case / "devices.json", {
+        "summary": {"pass": True},
+        "devices": [{"ref": "R1", "device": "Res_0805"}, {"ref": "R2", "device": "Res_0805"}],
+    })
+    project = tmp_path / "design" / "mini" / "mini.eprj3"
+    (project.parent / "sch" / "Schematic1").mkdir(parents=True)
+    (project.parent / "pcb").mkdir(parents=True)
+    project.write_text("{}", encoding="utf-8")
+    (project.parent / "sch" / "Schematic1" / "P1.esch2").write_text("{}", encoding="utf-8")
+    (project.parent / "pcb" / "PCB1.epcb2").write_text("{}", encoding="utf-8")
+    _write_json(case / "eda.json", {"eprj3": str(project)})
+
+    out = case / "out"
+    out.mkdir()
+    _write_json(out / "schlayout-report.json", {
+        "pass": True,
+        "pages": [{"page": "P1", "pass": True, "overlaps": 0, "titleBlockHits": 0}],
+        "rules": {"pass": True},
+    })
+    _write_json(out / "schematic-report.json", {
+        "pass": True, "total": 4, "matched": 4,
+        "missing": [], "wrong": [], "badNoConnect": [], "extra": [],
+    })
+    _write_json(out / "pcb-report.json", {
+        "pass": True, "ratlines": 0, "drc": 0, "tracks": 10, "vias": 2,
+        "files": {"Gerber.zip": {"saved": True}},
+    })
+    for name in ("BOM.csv", "PickAndPlace.csv", "Netlist.net"):
+        (out / name).write_text("data\n", encoding="utf-8")
+    with zipfile.ZipFile(out / "Gerber.zip", "w") as zf:
+        for name in ("Gerber_TopLayer.GTL", "Gerber_BottomLayer.GBL",
+                     "Gerber_BoardOutlineLayer.GKO", "Drill_PTH_Through.DRL"):
+            zf.writestr(name, "x")
+    return case
+
+
+def test_verify_complete_case_passes(tmp_path: Path) -> None:
+    case = make_complete_case(tmp_path)
+    report = verify_case(case)
+    assert report["pass"] is True
+    assert report["failed"] == []
+    assert report["summary"] == {"total": 7, "passed": 7, "failed": 0}
+    written = json.loads((case / "out" / "verify-report.json").read_text(encoding="utf-8"))
+    assert written["pass"] is True
+    assert all(item["ok"] for item in written["checks"])
+
+
+def test_verify_missing_reports_fails_with_actions(tmp_path: Path) -> None:
+    case = tmp_path / "bare"
+    case.mkdir()
+    # 写一个结构合法的两器件 IR，保证失败来自缺失产物而不是 IR 自检
+    ir = IR(
+        project="bare", board_mm=(40.0, 30.0),
+        components=[
+            Component(ref="R1", part="RES", footprint="R0805"),
+            Component(ref="R2", part="RES", footprint="R0805"),
+        ],
+        nets=[
+            Net(name="VCC", kind="power", endpoints=[Endpoint(ref="R1", pin="1"), Endpoint(ref="R2", pin="1")]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref="R1", pin="2"), Endpoint(ref="R2", pin="2")]),
+        ],
+    )
+    ir.assert_valid()
+    ir.save(case / "ir.json")
+    report = verify_case(case)
+    assert report["pass"] is False
+    assert {"mapping", "project", "schematic", "layout", "pcb", "artifacts"} <= set(report["failed"])
+    assert report["nextActions"]
+
+
+def test_verify_detects_pcb_failure_and_stale_schematic(tmp_path: Path) -> None:
+    case = make_complete_case(tmp_path)
+    pcb = json.loads((case / "out" / "pcb-report.json").read_text(encoding="utf-8"))
+    pcb.update({"pass": False, "drc": 2, "ratlines": 1})
+    _write_json(case / "out" / "pcb-report.json", pcb)
+    sch = json.loads((case / "out" / "schematic-report.json").read_text(encoding="utf-8"))
+    sch.update({"total": 3, "matched": 3})
+    _write_json(case / "out" / "schematic-report.json", sch)
+
+    report = verify_case(case, write=False)
+    assert report["pass"] is False
+    assert {"pcb", "schematic"} <= set(report["failed"])
+    details = {item["id"]: item["detail"] for item in report["checks"]}
+    assert "报告可能过期" in details["schematic"]
+    assert "DRC 2" in details["pcb"]
+
+
+def test_verify_env_monitor_passes() -> None:
+    report = verify_case(ROOT / "cases" / "env-monitor", write=False)
+    assert report["pass"] is True, report["failed"]
+    assert report["summary"]["failed"] == 0
+
+
+def test_run_pipeline_verify_stage_uses_unified_verify(tmp_path: Path) -> None:
+    case = make_complete_case(tmp_path)
+    report = run_pipeline(case, start="verify", end="verify")
+    assert report["pass"] is True
+    assert report["stages"][0]["name"] == "verify"
+    assert report["verify"]["pass"] is True
+    assert (case / "out" / "run-report.json").exists()
+    assert (case / "out" / "verify-report.json").exists()

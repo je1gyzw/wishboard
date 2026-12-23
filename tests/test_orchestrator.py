@@ -1,0 +1,195 @@
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from wishboard import orchestrator as O
+from wishboard.cli import app
+from wishboard.ir import Component, Endpoint, IR, Net
+
+runner = CliRunner()
+
+
+def _mini_ir() -> IR:
+    ir = IR(
+        project="mini",
+        board_mm=(40.0, 30.0),
+        components=[
+            Component(ref="R1", part="RES", footprint="R0805"),
+            Component(ref="R2", part="RES", footprint="R0805"),
+        ],
+        nets=[
+            Net(name="VCC", kind="power", endpoints=[Endpoint(ref="R1", pin="1"), Endpoint(ref="R2", pin="1")]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref="R1", pin="2"), Endpoint(ref="R2", pin="2")]),
+        ],
+    )
+    ir.assert_valid()
+    return ir
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def make_ready_case(tmp_path: Path) -> Path:
+    case = tmp_path / "ready"
+    case.mkdir()
+    _mini_ir().save(case / "ir.json")
+    _write_json(case / "devices.json", {
+        "summary": {"pass": True},
+        "devices": [{"ref": "R1", "device": "Res_0805"}, {"ref": "R2", "device": "Res_0805"}],
+    })
+    _write_json(case / "modules.json", {"case": "ready", "modules": [], "order": ["R1", "R2"]})
+    project = tmp_path / "design" / "mini" / "mini.eprj3"
+    project.parent.mkdir(parents=True)
+    project.write_text("{}", encoding="utf-8")
+    _write_json(case / "eda.json", {"eprj3": str(project)})
+    return case
+
+
+def test_dry_run_plans_full_pipeline_for_new_wish(tmp_path: Path) -> None:
+    case = tmp_path / "newcase"
+    report = O.run_pipeline(case, wish="做一个测试板", dry_run=True)
+    assert report["dryRun"] is True
+    assert report["start"] == "plan"
+    assert [s["name"] for s in report["stages"]] == list(O.STAGES)
+    assert all(s["status"] == "planned" for s in report["stages"])
+    assert not case.exists()
+
+
+def test_auto_resume_existing_project_skips_place_and_runs_in_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = make_ready_case(tmp_path)
+    calls: list[str] = []
+
+    def fail_place(*args, **kwargs):
+        raise AssertionError("已有工程时不应调用 place")
+
+    monkeypatch.setattr(O.place_mod, "place", fail_place)
+    monkeypatch.setattr(O.repair_mod, "run", lambda c, s: (calls.append("repair"), {"pass": True, "refs": 2, "changes": [], "unresolved": [], "stats": {}})[1])
+    monkeypatch.setattr(O.schlayout_mod, "run", lambda c, s: (calls.append("layout"), {"pass": True, "planner": "connections", "pages": [{"page": "P1", "pass": True}], "titleBlock": {"ok": True}})[1])
+    monkeypatch.setattr(O, "run_schematic", lambda c, s, project_dir=None: (calls.append("schematic"), {"pass": True, "total": 4, "matched": 4, "placed": 0, "noConnect": 0, "missing": [], "wrong": [], "badNoConnect": [], "extra": []})[1])
+    monkeypatch.setattr(O, "run_pcb", lambda c, s, board_mm=None: (calls.append("pcb"), {"pass": True, "projectName": "mini", "boardMm": [40.0, 30.0], "components": 2, "tracks": 8, "vias": 2, "ratlines": 0, "drc": 0, "drcByType": {}, "routeState": "completed", "files": {"Gerber.zip": {"saved": True}}})[1])
+    monkeypatch.setattr(O, "verify_case", lambda c: {"pass": True, "summary": {"passed": 7, "total": 7}, "failed": [], "nextActions": []})
+
+    report = O.run_pipeline(case, session="sess", end="verify")
+    assert report["pass"] is True
+    assert report["start"] == "repair"
+    assert calls == ["repair", "layout", "schematic", "pcb"]
+    assert [s["name"] for s in report["stages"]] == ["repair", "layout", "schematic", "pcb", "verify"]
+    assert all(s["status"] == "passed" for s in report["stages"])
+    written = json.loads((case / "out" / "run-report.json").read_text(encoding="utf-8"))
+    assert written["pass"] is True
+    assert written["failedStage"] is None
+
+
+def test_run_new_wish_executes_all_stages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = tmp_path / "fresh"
+    calls: list[str] = []
+
+    def fake_plan(wish, *, client=None, out_dir=None):
+        calls.append("plan")
+        _mini_ir().save(Path(out_dir) / "ir.json")
+        return {"title": "测试板", "model": "fake", "missing": [], "acceptance": 1,
+                "specRetries": 0, "irRetries": 0, "stats": {"components": 2, "nets": 2, "endpoints": 4}}
+
+    def fake_resolve(ir, *, session=None, limit=5):
+        calls.append("map")
+        return [], {"parts": 1, "components": 2, "matched": 2, "unmatched": [], "warnings": [], "pass": True}
+
+    def fake_save(results, summary, target):
+        calls.append("map.save")
+        _write_json(Path(target), {"summary": summary, "devices": []})
+        return Path(target)
+
+    def fake_place(c, session, *, cols=6):
+        calls.append("place")
+        return {"pass": True, "projectName": "mini", "placed": 2, "failed": [], "session": "sess2"}
+
+    monkeypatch.setattr(O.spec_agent, "plan", fake_plan)
+    monkeypatch.setattr(O.mapping_mod, "resolve", fake_resolve)
+    monkeypatch.setattr(O.mapping_mod, "save", fake_save)
+    monkeypatch.setattr(O.place_mod, "place", fake_place)
+    monkeypatch.setattr(O, "_declared_project", lambda c: tmp_path)
+    monkeypatch.setattr(O.repair_mod, "run", lambda c, s: (calls.append("repair"), {"pass": True, "refs": 2, "changes": [], "unresolved": [], "stats": {}})[1])
+    monkeypatch.setattr(O.schlayout_mod, "run", lambda c, s: (calls.append("layout"), {"pass": True, "planner": "connections", "pages": [{"page": "P1", "pass": True}], "titleBlock": {"ok": True}})[1])
+    monkeypatch.setattr(O, "run_schematic", lambda c, s, project_dir=None: (calls.append("schematic"), {"pass": True, "total": 4, "matched": 4, "placed": 4, "noConnect": 0, "missing": [], "wrong": [], "badNoConnect": [], "extra": []})[1])
+    monkeypatch.setattr(O, "run_pcb", lambda c, s, board_mm=None: (calls.append("pcb"), {"pass": True, "projectName": "mini", "boardMm": [40.0, 30.0], "components": 2, "tracks": 8, "vias": 2, "ratlines": 0, "drc": 0, "drcByType": {}, "routeState": "completed", "files": {"Gerber.zip": {"saved": True}}})[1])
+    monkeypatch.setattr(O, "verify_case", lambda c: {"pass": True, "summary": {"passed": 7, "total": 7}, "failed": [], "nextActions": []})
+
+    report = O.run_pipeline(case, wish="做一个测试板", session="sess1")
+    assert report["pass"] is True
+    assert calls == ["plan", "map", "map.save", "place", "repair", "layout", "schematic", "pcb"]
+    assert [s["name"] for s in report["stages"]] == list(O.STAGES)
+    assert report["session"] == "sess2"
+    assert (case / "modules.json").exists()
+    written = json.loads((case / "out" / "run-report.json").read_text(encoding="utf-8"))
+    assert written["pass"] is True
+
+
+def test_stage_failure_stops_pipeline_and_records_next_actions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = tmp_path / "fail"
+    case.mkdir()
+    _mini_ir().save(case / "ir.json")
+    calls: list[str] = []
+
+    def fake_resolve(ir, *, session=None, limit=5):
+        calls.append("map")
+        return [], {"parts": 1, "components": 2, "matched": 1, "unmatched": [{"ref": "R2"}], "warnings": [], "pass": False}
+
+    monkeypatch.setattr(O.mapping_mod, "resolve", fake_resolve)
+    monkeypatch.setattr(O.mapping_mod, "save", lambda r, s, t: (calls.append("map.save"), t)[1])
+    monkeypatch.setattr(O.place_mod, "place", lambda *a, **k: (calls.append("place"), {})[1])
+
+    report = O.run_pipeline(case, session="sess", start="map", end="place")
+    assert report["pass"] is False
+    assert report["failedStage"] == "map"
+    assert calls == ["map", "map.save"]
+    assert report["nextActions"]
+    stage = report["stages"][0]
+    assert stage["status"] == "failed"
+    assert stage["nextActions"]
+
+
+def test_retry_recovers_exception_on_idempotent_stage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = make_ready_case(tmp_path)
+    attempts = {"n": 0}
+
+    def flaky(c, s):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise RuntimeError("EDA busy")
+        return {"pass": True, "refs": 2, "changes": [], "unresolved": [], "stats": {}}
+
+    monkeypatch.setattr(O.repair_mod, "run", flaky)
+    report = O.run_pipeline(case, session="sess", start="repair", end="repair", retries=1)
+    assert report["pass"] is True
+    assert attempts["n"] == 2
+    assert report["stages"][0]["attempts"] == 2
+
+
+def test_place_is_not_retried(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = tmp_path / "placefail"
+    case.mkdir()
+    _mini_ir().save(case / "ir.json")
+    attempts = {"n": 0}
+
+    def boom(c, s, *, cols=6):
+        attempts["n"] += 1
+        raise RuntimeError("createProject failed")
+
+    monkeypatch.setattr(O.place_mod, "place", boom)
+    report = O.run_pipeline(case, session="sess", start="place", end="place", retries=3)
+    assert report["pass"] is False
+    assert report["failedStage"] == "place"
+    assert attempts["n"] == 1
+    assert report["stages"][0]["status"] == "error"
+
+
+def test_cli_run_dry_run_and_missing_case(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["run", "做一个测试板", "--case", str(tmp_path / "x"), "--dry-run", "--json"])
+    assert result.exit_code == 0
+    assert "plan" in result.output and "verify" in result.output
+    result2 = runner.invoke(app, ["run", "--dry-run"])
+    assert result2.exit_code == 2
