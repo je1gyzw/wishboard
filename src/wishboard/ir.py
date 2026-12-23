@@ -65,11 +65,27 @@ class Net(BaseModel):
     kind: NetKind = "signal"
 
 
+class DifferentialPair(BaseModel):
+    """差分对声明：网络名必须存在于 nets 中。"""
+
+    name: str
+    positive_net: str
+    negative_net: str
+    impedance_ohm: float | None = None
+    width_mil: float | None = None
+    gap_mil: float | None = None
+    guard_mil: float | None = None
+    note: str | None = None
+
+
 class IR(BaseModel):
     project: str
     board_mm: tuple[float, float]
     components: list[Component] = Field(default_factory=list)
     nets: list[Net] = Field(default_factory=list)
+    board_layers: int | None = None
+    board_thickness_mm: float | None = None
+    differential_pairs: list[DifferentialPair] = Field(default_factory=list)
 
     @field_validator("board_mm")
     @classmethod
@@ -142,6 +158,36 @@ class IR(BaseModel):
         for item in self.components:
             if item.ref not in connected_refs:
                 issues.append(Issue("ORPHAN_COMPONENT", "器件没有接到任何网络（真悬空请显式标 noconnect）", item.ref))
+
+        if self.board_layers is not None and not (2 <= self.board_layers <= 6):
+            issues.append(Issue("BOARD_LAYERS", f"铜层数 {self.board_layers} 超出支持范围 2..6", "board_layers"))
+        if self.board_thickness_mm is not None and not (0.4 <= self.board_thickness_mm <= 5.0):
+            issues.append(Issue("BOARD_THICKNESS", f"板厚 {self.board_thickness_mm} mm 不合理", "board_thickness_mm"))
+
+        net_map = {net.name: net for net in self.nets}
+        pair_names: set[str] = set()
+        used_pair_nets: dict[str, str] = {}
+        for pair in self.differential_pairs:
+            if not pair.name.strip():
+                issues.append(Issue("DIFF_PAIR_NAME", "差分对名不能为空", "differential_pairs"))
+            if pair.name in pair_names:
+                issues.append(Issue("DIFF_PAIR_DUPLICATE", f"差分对名重复：{pair.name}", pair.name))
+            pair_names.add(pair.name)
+            if pair.positive_net == pair.negative_net:
+                issues.append(Issue("DIFF_PAIR_SAME_NET", f"差分对 {pair.name} 正负网络相同", pair.name))
+            for side, net_name in (("P", pair.positive_net), ("N", pair.negative_net)):
+                net = net_map.get(net_name)
+                if net is None:
+                    issues.append(Issue("DIFF_PAIR_UNKNOWN_NET", f"差分对 {pair.name} 引用了不存在的网络 {net_name}", pair.name))
+                    continue
+                if net.kind != "signal":
+                    issues.append(Issue("DIFF_PAIR_NET_KIND", f"差分对 {pair.name} 的网络 {net_name} 不是 signal 类型", pair.name))
+                if net_name in used_pair_nets:
+                    issues.append(Issue("DIFF_PAIR_NET_REUSED", f"网络 {net_name} 同时属于差分对 {used_pair_nets[net_name]} 和 {pair.name}", pair.name))
+                else:
+                    used_pair_nets[net_name] = pair.name
+                if net_name == pair.positive_net and len(net.endpoints) < 2:
+                    issues.append(Issue("DIFF_PAIR_ARITY", f"差分网络 {net_name} 端点不足", pair.name))
 
         return issues
 

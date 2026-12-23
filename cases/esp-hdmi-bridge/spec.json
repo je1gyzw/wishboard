@@ -1,0 +1,163 @@
+{
+  "title": "ESP-HDMI-Bridge",
+  "summary": "基于 ESP32-P4 输出的 MIPI-DSI 转 HDMI 转接板：15P FPC 输入 MIPI-DSI，经 LT8912B 桥接芯片输出 HDMI-A 19P；5V 2P 排针供电，板载 3.3V 和 1.8V LDO 及 25MHz 晶振。",
+  "functions": [
+    "提供 MIPI-DSI 15P FPC 连接器，接收 1 对差分时钟和 4 对差分数据",
+    "使用 LT8912B（QFN-64）完成 MIPI-DSI 到 HDMI 的信号转换",
+    "提供 HDMI-A 19P 连接器作为视频输出",
+    "通过 5V 2P 排针输入供电，并转换为板载 3.3V 与 1.8V 电源轨",
+    "板载 AMS1117-3.3 与 AMS1117-1.8 两路 LDO 及其去耦电容",
+    "板载 25MHz 晶振，为 LT8912B 提供参考时钟",
+    "为 I2C 配置总线提供上拉电阻，供外部主控配置 LT8912B",
+    "MIPI-DSI 与 HDMI 差分走线按 100Ω 差分阻抗进行管控，且板子为 4 层、板厚 1.6mm"
+  ],
+  "interfaces": [
+    "MIPI-DSI FPC 15P 连接器（1 对时钟和 4 对数据，差分）",
+    "HDMI-A 19P 连接器",
+    "5V 2P 排针供电输入",
+    "I2C 配置接口（带上拉）",
+    "板载 3.3V 与 1.8V 电源轨",
+    "25MHz 晶振接口"
+  ],
+  "budget_cny": null,
+  "board_mm": [
+    40.0,
+    50.0
+  ],
+  "board_layers": 4,
+  "board_thickness_mm": 1.6,
+  "differential_pairs": [
+    {
+      "name": "MIPI-DSI Clock",
+      "positive_net": "DSI_CLKP",
+      "negative_net": "DSI_CLKN",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 0",
+      "positive_net": "DSI_D0P",
+      "negative_net": "DSI_D0N",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 1",
+      "positive_net": "DSI_D1P",
+      "negative_net": "DSI_D1N",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 2",
+      "positive_net": "DSI_D2P",
+      "negative_net": "DSI_D2N",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 3",
+      "positive_net": "DSI_D3P",
+      "negative_net": "DSI_D3N",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "HDMI TMDS Clock",
+      "positive_net": "HDMI_TMDS_CLKP",
+      "negative_net": "HDMI_TMDS_CLKN",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "HDMI TMDS Data 0",
+      "positive_net": "HDMI_TMDS_D0P",
+      "negative_net": "HDMI_TMDS_D0N",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "HDMI TMDS Data 1",
+      "positive_net": "HDMI_TMDS_D1P",
+      "negative_net": "HDMI_TMDS_D1N",
+      "impedance_ohm": 100.0
+    },
+    {
+      "name": "HDMI TMDS Data 2",
+      "positive_net": "HDMI_TMDS_D2P",
+      "negative_net": "HDMI_TMDS_D2N",
+      "impedance_ohm": 100.0
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "A1",
+      "statement": "PCB 外形尺寸为 40mm×50mm，板子制造文件中的外框与 Gerber 标注一致",
+      "metric": "外形尺寸",
+      "target": "40mm×50mm，公差 ±0.2mm",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A2",
+      "statement": "PCB 叠层为 4 层铜，成品板厚为 1.6mm，叠层结构与板厂确认的阻抗计算单一致",
+      "metric": "层数与板厚",
+      "target": "4 层，1.6mm",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A3",
+      "statement": "MIPI-DSI 4 对数据与 1 对时钟的差分线、以及 HDMI TMDS 差分线，在制板文件中标注 100Ω 差分阻抗管控",
+      "metric": "差分阻抗",
+      "target": "100Ω（由板厂按叠层计算并管控）",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A4",
+      "statement": "设计规则检查与网表连通性检查通过，无未连接网络、无短路、无孤立铜皮",
+      "metric": "DRC 与连通性错误数",
+      "target": "0",
+      "verify_by": "automated"
+    },
+    {
+      "id": "A5",
+      "statement": "15P FPC 连接器、LT8912B（QFN-64）、HDMI-A 19P 连接器与 5V 2P 排针的封装焊盘与网络一一对应，且与 Gerber 位置一致",
+      "metric": "封装与网表一致性",
+      "target": "无错焊盘和错网络",
+      "verify_by": "automated"
+    },
+    {
+      "id": "A6",
+      "statement": "给 5V 2P 排针输入 5V 后，2P 排针均无短路，且测试点上测得 AMS1117-3.3 输出与 AMS1117-1.8 输出分别处于其标称电压范围内",
+      "metric": "LDO 输出电压",
+      "target": "3.3V 与 1.8V 标称值，误差符合 AMS1117 规格",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A7",
+      "statement": "25MHz 晶振位于 LT8912B 时钟引脚附近，并连接对应负载电容，上电后晶振起振，时钟引脚有 25MHz 输出",
+      "metric": "晶振频率",
+      "target": "25MHz",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A8",
+      "statement": "板载数据手册推荐的去耦电容数量与位置：每个 LDO 输入输出端、LT8912B 电源引脚处均有去耦电容，且 I2C 总线上有上拉电阻",
+      "metric": "去耦电容与上拉电阻数量",
+      "target": "按原理图设计清单全部焊接",
+      "verify_by": "manual"
+    },
+    {
+      "id": "A9",
+      "statement": "MIPI-DSI 差分对内部两条线的长度偏差与对间偏差满足板厂与设计规则设定的数值，差分走线全程等长紧耦合，且参考平面完整",
+      "metric": "差分对内、对间偏斜",
+      "target": "按设计规则设定值，布线报告中记录",
+      "verify_by": "simulation"
+    }
+  ],
+  "missing": [
+    "HDMI 输出支持的最大分辨率与最高像素时钟（这决定 LT8912B 模式配置与走线长度约束）",
+    "MIPI-DSI FPC 15P 连接器的具体规格：间距（如 0.5mm）、上接或下接、翻盖或抽屉式",
+    "HDMI-A 19P 连接器的封装形式：直插、贴片还是沉板，以及是否与板边齐平",
+    "5V 2P 排针的间距（如 2.54mm 或 2.0mm）与额定电流要求",
+    "I2C 上拉电阻的目标阻值与 I2C 从机地址、是否引出到排针或测试点",
+    "3.3V 与 1.8V 电源轨的负载电流需求（用于确认 AMS1117 的功耗与散热）",
+    "4 层板的叠层介质参数与目标板厂（用于 100Ω 阻抗的具体线宽与线距）",
+    "LT8912B 的 I2C 配置来源：由 ESP32-P4 通过 FPC 提供，还是板外单独接入",
+    "是否需要 HDMI 5V 输出或热插拔检测（HPD）和 ESD 保护器件",
+    "是否保留调试测试点（电源、I2C、复位、晶振）与丝印标注要求",
+    "无铅工艺与表面处理（如沉金或喷锡）要求"
+  ]
+}

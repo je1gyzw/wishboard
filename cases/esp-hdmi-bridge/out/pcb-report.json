@@ -1,0 +1,519 @@
+{
+  "case": "esp-hdmi-bridge",
+  "projectName": "esp-hdmi-bridge",
+  "pcbName": "PCB1",
+  "pcbUuid": "9b3d4cba1d7c6cce",
+  "sessionId": "8e091c04-35ce-4926-88aa-12a0e484bacb",
+  "sourceSchematic": "Schematic1",
+  "grid": {
+    "used": false,
+    "cols": 1,
+    "rows": 24,
+    "cellW": 1395,
+    "cellH": 75
+  },
+  "edgePlacement": [
+    {
+      "ref": "J1",
+      "side": "left",
+      "auto": "left",
+      "forced": "left",
+      "margins": {
+        "left": 40.11600000000004,
+        "right": 35.11599999999976,
+        "bottom": 5.684341886080802e-14,
+        "top": 0
+      },
+      "moved": [
+        -129,
+        0
+      ]
+    },
+    {
+      "ref": "J2",
+      "side": "right",
+      "auto": "bottom",
+      "forced": "right",
+      "margins": {
+        "left": 0.09899999999970532,
+        "right": 0.10100000000011278,
+        "bottom": 136.80775000000006,
+        "top": 39.36699999999996
+      },
+      "moved": [
+        129,
+        0
+      ]
+    }
+  ],
+  "justified": {
+    "rows": 5,
+    "gapY": 50
+  },
+  "boardMm": [
+    40.0,
+    50.0
+  ],
+  "components": 24,
+  "utilizationPct": 38,
+  "tracks": 721,
+  "vias": 58,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 9,
+  "drcByType": {
+    "Track-Via": 1,
+    "Hole-Hole": 1,
+    "-": 7
+  },
+  "slotRegions": [
+    {
+      "x": 912.3,
+      "y": 276,
+      "w": 31.496,
+      "h": 59.054,
+      "pad": "23"
+    },
+    {
+      "x": 1483.2,
+      "y": 276,
+      "w": 31.496,
+      "h": 59.054,
+      "pad": "22"
+    },
+    {
+      "x": 912.3,
+      "y": 508.3,
+      "w": 31.496,
+      "h": 98.425,
+      "pad": "21"
+    },
+    {
+      "x": 1483.2,
+      "y": 508.3,
+      "w": 31.496,
+      "h": 98.425,
+      "pad": "20"
+    },
+    {
+      "x": 821.9,
+      "y": 801.9,
+      "w": 39.37,
+      "h": 41.338,
+      "pad": "1"
+    },
+    {
+      "x": 920.3,
+      "y": 801.9,
+      "w": 39.37,
+      "h": 41.338,
+      "pad": "2"
+    }
+  ],
+  "slotViolations": [],
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 53650
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 2040
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 7482
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 55821
+    }
+  },
+  "gapMil": 50,
+  "layers": 4,
+  "enabledCopperLayers": [
+    1,
+    2,
+    15,
+    16
+  ],
+  "stackup": {
+    "totalThickness": 62.99311199999999,
+    "unit": "mil",
+    "layers": [
+      {
+        "name": "Top Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0,
+        "material": null,
+        "zIndex": 1
+      },
+      {
+        "name": "Top Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0,
+        "material": null,
+        "zIndex": 2
+      },
+      {
+        "name": "Top Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.3937007,
+        "material": null,
+        "zIndex": 3
+      },
+      {
+        "name": "Top Layer",
+        "kind": "copper",
+        "thickness": 1.3789524499999999,
+        "material": null,
+        "zIndex": 1000
+      },
+      {
+        "name": "Dielectric1",
+        "kind": "dielectric",
+        "thickness": 59.448805699999994,
+        "material": "FR4",
+        "zIndex": 1001
+      },
+      {
+        "name": "Bottom Layer",
+        "kind": "copper",
+        "thickness": 1.37795245,
+        "material": null,
+        "zIndex": 9000
+      },
+      {
+        "name": "Bottom Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.3937007,
+        "material": null,
+        "zIndex": 10000
+      },
+      {
+        "name": "Bottom Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0,
+        "material": null,
+        "zIndex": 10001
+      },
+      {
+        "name": "Bottom Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0,
+        "material": null,
+        "zIndex": 10002
+      }
+    ]
+  },
+  "differentialPairs": [
+    {
+      "name": "MIPI-DSI Clock",
+      "positiveNet": "DSI_CLKP",
+      "negativeNet": "DSI_CLKN"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 0",
+      "positiveNet": "DSI_D0P",
+      "negativeNet": "DSI_D0N"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 1",
+      "positiveNet": "DSI_D1P",
+      "negativeNet": "DSI_D1N"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 2",
+      "positiveNet": "DSI_D2P",
+      "negativeNet": "DSI_D2N"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 3",
+      "positiveNet": "DSI_D3P",
+      "negativeNet": "DSI_D3N"
+    },
+    {
+      "name": "HDMI TMDS Clock",
+      "positiveNet": "HDMI_TMDS_CLKP",
+      "negativeNet": "HDMI_TMDS_CLKN"
+    },
+    {
+      "name": "HDMI TMDS Data 0",
+      "positiveNet": "HDMI_TMDS_D0P",
+      "negativeNet": "HDMI_TMDS_D0N"
+    },
+    {
+      "name": "HDMI TMDS Data 1",
+      "positiveNet": "HDMI_TMDS_D1P",
+      "negativeNet": "HDMI_TMDS_D1N"
+    },
+    {
+      "name": "HDMI TMDS Data 2",
+      "positiveNet": "HDMI_TMDS_D2P",
+      "negativeNet": "HDMI_TMDS_D2N"
+    }
+  ],
+  "differentialPairResults": [
+    {
+      "name": "MIPI-DSI Clock",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "DSI_CLKP",
+      "negativeNet": "DSI_CLKN"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 0",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "DSI_D0P",
+      "negativeNet": "DSI_D0N"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 1",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "DSI_D1P",
+      "negativeNet": "DSI_D1N"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 2",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "DSI_D2P",
+      "negativeNet": "DSI_D2N"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 3",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "DSI_D3P",
+      "negativeNet": "DSI_D3N"
+    },
+    {
+      "name": "HDMI TMDS Clock",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "HDMI_TMDS_CLKP",
+      "negativeNet": "HDMI_TMDS_CLKN"
+    },
+    {
+      "name": "HDMI TMDS Data 0",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "HDMI_TMDS_D0P",
+      "negativeNet": "HDMI_TMDS_D0N"
+    },
+    {
+      "name": "HDMI TMDS Data 1",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "HDMI_TMDS_D1P",
+      "negativeNet": "HDMI_TMDS_D1N"
+    },
+    {
+      "name": "HDMI TMDS Data 2",
+      "ok": true,
+      "existing": true,
+      "positiveNet": "HDMI_TMDS_D2P",
+      "negativeNet": "HDMI_TMDS_D2N"
+    }
+  ],
+  "pairClasses": [
+    {
+      "name": "MIPI-DSI Clock",
+      "pairs": [
+        "MIPI-DSI Clock"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 0",
+      "pairs": [
+        "MIPI-DSI Data Lane 0"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 1",
+      "pairs": [
+        "MIPI-DSI Data Lane 1"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 2",
+      "pairs": [
+        "MIPI-DSI Data Lane 2"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "MIPI-DSI Data Lane 3",
+      "pairs": [
+        "MIPI-DSI Data Lane 3"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "HDMI TMDS Clock",
+      "pairs": [
+        "HDMI TMDS Clock"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "HDMI TMDS Data 0",
+      "pairs": [
+        "HDMI TMDS Data 0"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "HDMI TMDS Data 1",
+      "pairs": [
+        "HDMI TMDS Data 1"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    },
+    {
+      "name": "HDMI TMDS Data 2",
+      "pairs": [
+        "HDMI TMDS Data 2"
+      ],
+      "width": 6.0,
+      "gap": 6.0,
+      "guard": 12.0
+    }
+  ],
+  "pairEngineOptions": {
+    "skew": 8,
+    "twist": true
+  },
+  "routeRules": {
+    "holeToHole": 50
+  },
+  "slotFix": {
+    "skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"
+  },
+  "innerPour": {
+    "skipped": "未配置 eda.json innerPour"
+  },
+  "layoutPlan": {
+    "clusters": 4,
+    "nearTargets": 9,
+    "separationPairs": 0,
+    "clusterMaxParts": 14,
+    "experience": {
+      "used": false,
+      "applied": {},
+      "suggestion": {}
+    }
+  },
+  "layoutRules": {
+    "enabled": true,
+    "clusters": 4,
+    "near": {
+      "planned": 9,
+      "placed": 2,
+      "fallback": 7,
+      "items": [
+        {
+          "ref": "C1",
+          "target": "U2",
+          "ok": false,
+          "reason": "NO_SPACE"
+        },
+        {
+          "ref": "C2",
+          "target": "U2",
+          "ok": false,
+          "reason": "NO_SPACE"
+        },
+        {
+          "ref": "C3",
+          "target": "U3",
+          "ok": true,
+          "side": "right",
+          "gap": 40
+        },
+        {
+          "ref": "C4",
+          "target": "U3",
+          "ok": true,
+          "side": "right",
+          "gap": 240
+        },
+        {
+          "ref": "C5",
+          "target": "U2",
+          "ok": false,
+          "reason": "NO_SPACE"
+        },
+        {
+          "ref": "C6",
+          "target": "U3",
+          "ok": false,
+          "reason": "NO_SPACE"
+        },
+        {
+          "ref": "C7",
+          "target": "U1",
+          "ok": false,
+          "reason": "NO_SPACE"
+        },
+        {
+          "ref": "C8",
+          "target": "U1",
+          "ok": false,
+          "reason": "NO_SPACE"
+        },
+        {
+          "ref": "C9",
+          "target": "U1",
+          "ok": false,
+          "reason": "NO_SPACE"
+        }
+      ]
+    },
+    "separation": {
+      "planned": 0,
+      "alreadyOk": 0,
+      "moved": 0,
+      "fallback": 0,
+      "items": []
+    },
+    "fallback": null
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": false,
+  "experienceRecorded": true
+}

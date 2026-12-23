@@ -2,7 +2,8 @@ import json
 import zipfile
 from pathlib import Path
 
-from wishboard.ir import Component, Endpoint, IR, Net
+from wishboard import verify as verify_mod
+from wishboard.ir import Component, DifferentialPair, Endpoint, IR, Net
 from wishboard.orchestrator import run_pipeline
 from wishboard.verify import verify_case
 
@@ -12,6 +13,34 @@ ROOT = Path(__file__).resolve().parents[1]
 def _write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def test_check_pcb_verifies_layers_stackup_and_diff_pairs(tmp_path: Path) -> None:
+    case = tmp_path / "constraints"
+    out = case / "out"
+    out.mkdir(parents=True)
+    ir = IR(
+        project="constraints", board_mm=(40.0, 50.0), board_layers=4, board_thickness_mm=1.6,
+        differential_pairs=[DifferentialPair(name="CLK", positive_net="P", negative_net="N", impedance_ohm=100.0)],
+    )
+    report = {
+        "pass": True, "ratlines": 0, "drc": 0, "tracks": 10, "vias": 2, "layers": 4,
+        "enabledCopperLayers": [1, 2, 15, 16],
+        "stackup": {"totalThickness": 63.0, "unit": "mil", "layers": []},
+        "differentialPairs": [{"name": "CLK", "positiveNet": "P", "negativeNet": "N"}],
+    }
+    _write_json(out / "pcb-report.json", report)
+    check = verify_mod._check_pcb(case, ir)
+    assert check["ok"] is True
+    assert "4 层" in check["detail"] and "叠层板厚读回 1.600mm" in check["detail"]
+    assert "差分对 1 对已创建/回读" in check["detail"] and "100.0Ω" in check["detail"]
+
+    _write_json(out / "pcb-report.json", {**report, "layers": 2})
+    assert verify_mod._check_pcb(case, ir)["ok"] is False
+
+    _write_json(out / "pcb-report.json", {**report, "differentialPairs": []})
+    check_missing = verify_mod._check_pcb(case, ir)
+    assert check_missing["ok"] is False and "缺少差分对：CLK" in check_missing["detail"]
 
 
 def make_complete_case(tmp_path: Path) -> Path:

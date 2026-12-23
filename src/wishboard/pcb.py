@@ -35,6 +35,7 @@ class StageResult:
 PREPARE_JS = """
 const out = {};
 const LAYOUT = __LAYOUT_PLAN__;
+const DIFF_PAIRS = __DIFF_PAIRS__;
 var info = null;
 for (var wi = 0; wi < 25; wi++) {
   info = await eda.dmt_Project.getCurrentProjectInfo();
@@ -79,12 +80,45 @@ if (COPPER_LAYERS && COPPER_LAYERS > 0) {
     await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wl' + Math.random(), 800, r); });
     out.copperLayers = Number(COPPER_LAYERS);
     out.copperLayersSet = layerRes !== false;
+    try {
+      const al = await eda.pcb_Layer.getAllLayers() || [];
+      out.enabledCopperLayers = al.filter(function (l) { return l.type === 'SIGNAL' && l.layerStatus === 1; }).map(function (l) { return l.id; });
+    } catch (e) {}
   } catch (e) { out.copperLayersErr = String(e && e.message || e).slice(0, 80); }
 }
 
 // 1) 从原理图导入
 out.imported = await eda.pcb_Document.importChanges(null, true);
 await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wb' + Math.random(), 2000, r); });
+
+// 1a) 差分对创建（必须等网表导入完成）与物理叠层读取
+out.diffPairResults = [];
+try {
+  const exRaw = await eda.pcb_Drc.getAllDifferentialPairs() || [];
+  const exList = Array.isArray(exRaw) ? exRaw : Object.values(exRaw);
+  for (const dp of DIFF_PAIRS) {
+    const found = exList.find(function (x) {
+      return String(x.name || '') === String(dp.name) || (String(x.positiveNet || '') === String(dp.positive) && String(x.negativeNet || '') === String(dp.negative));
+    });
+    if (found) {
+      out.diffPairResults.push({ name: dp.name, ok: true, existing: true, positiveNet: String(found.positiveNet || dp.positive), negativeNet: String(found.negativeNet || dp.negative) });
+      continue;
+    }
+    let ok = false, err = '';
+    try { ok = !!(await eda.pcb_Drc.createDifferentialPair(String(dp.name), String(dp.positive), String(dp.negative))); } catch (e) { err = String(e && e.message || e).slice(0, 120); }
+    out.diffPairResults.push({ name: dp.name, ok: ok, existing: false, positiveNet: dp.positive, negativeNet: dp.negative, err: err || undefined });
+  }
+  const afterRaw = await eda.pcb_Drc.getAllDifferentialPairs() || [];
+  const afterList = Array.isArray(afterRaw) ? afterRaw : Object.values(afterRaw);
+  out.differentialPairs = afterList.map(function (x) { return { name: String(x.name || ''), positiveNet: String(x.positiveNet || ''), negativeNet: String(x.negativeNet || '') }; });
+} catch (e) { out.diffPairErr = String(e && e.message || e).slice(0, 160); out.differentialPairs = []; }
+try {
+  const st = await eda.pcb_Layer.getStackup();
+  out.stackup = {
+    totalThickness: st.totalThickness, unit: st.unit,
+    layers: (st.layers || []).map(function (l) { return { name: l.name || l.layerName || '', kind: l.kind || '', thickness: l.thickness, material: l.material || null, zIndex: l.zIndex }; })
+  };
+} catch (e) { out.stackupErr = String(e && e.message || e).slice(0, 120); }
 
 // 1b) 槽区探测：记录 hole 为 SLOT 的焊盘几何，用于布局/报告与后续槽区避让
 out.slotRegions = [];
@@ -532,12 +566,17 @@ if (!VIA_PADS.length) { out.skipped = true; return out; }
 const _allLayers = await eda.pcb_Layer.getAllLayers() || [];
 const _sigLayers = _allLayers.filter(function (l) { return l.type === 'SIGNAL' && l.layerStatus === 1; }).map(function (l) { return l.id; });
 const _routeLayers = (_sigLayers.length ? _sigLayers : [1, 2]).map(function (id, idx) { return { id: id, dir: idx % 2 === 0 ? 'H' : 'V' }; });
+const PAIR_CFG = __PAIR_CLASSES__;
+const pairClasses = PAIR_CFG.map(function (p) { return { name: p.name, pairs: p.pairs, width: p.width, gap: p.gap, guard: p.guard, layers: (_sigLayers.length ? _sigLayers : [1, 2]) }; });
 const job = await eda.pcb_Document.startAutoRouting({
   optimization: EPCB_AutoRoutingOptimization.ULTRA_FAST,
   existingPrimitiveMode: EPCB_AutoRoutingExistingPrimitiveMode.KEEP,
   engineConfig: {
     layers: _routeLayers,
     classes: __CLASSES__,
+    pairClasses: pairClasses,
+    pair: __PAIR_OPTIONS__,
+    rules: __ROUTE_RULES__,
   },
 });
 var status = null;
@@ -562,12 +601,17 @@ const out = {};
 const _allLayers = await eda.pcb_Layer.getAllLayers() || [];
 const _sigLayers = _allLayers.filter(function (l) { return l.type === 'SIGNAL' && l.layerStatus === 1; }).map(function (l) { return l.id; });
 const _routeLayers = (_sigLayers.length ? _sigLayers : [1, 2]).map(function (id, idx) { return { id: id, dir: idx % 2 === 0 ? 'H' : 'V' }; });
+const PAIR_CFG = __PAIR_CLASSES__;
+const pairClasses = PAIR_CFG.map(function (p) { return { name: p.name, pairs: p.pairs, width: p.width, gap: p.gap, guard: p.guard, layers: (_sigLayers.length ? _sigLayers : [1, 2]) }; });
 const job = await eda.pcb_Document.startAutoRouting({
   optimization: EPCB_AutoRoutingOptimization.ULTRA_FAST,
   existingPrimitiveMode: EPCB_AutoRoutingExistingPrimitiveMode.REMOVE,
   engineConfig: {
     layers: _routeLayers,
     classes: __CLASSES__,
+    pairClasses: pairClasses,
+    pair: __PAIR_OPTIONS__,
+    rules: __ROUTE_RULES__,
   },
 });
 var status = null;
@@ -1176,6 +1220,7 @@ def _prepare_with_retry(
     edge_refs: list[str] | None = None,
     layout_plan: dict | None = None,
     layers: int | None = None,
+    differential_pairs: list[dict] | None = None,
 ) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
@@ -1183,7 +1228,7 @@ def _prepare_with_retry(
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan, layers), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan, layers, differential_pairs), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -1236,19 +1281,107 @@ def _module_order(case: Path) -> list[str]:
 
 
 def _copper_layers(case: Path) -> int | None:
-    """可选铜层数：eda.json 的 layers 或 copperLayers，仅接受 2..6。"""
+    """可选铜层数：eda.json 的 layers/copperLayers，或 ir.json 的 board_layers，仅接受 2..6。"""
+    value = None
     config = case / "eda.json"
-    if not config.exists():
+    if config.exists():
+        try:
+            data = json.loads(config.read_text(encoding="utf-8"))
+            value = data.get("layers", data.get("copperLayers"))
+        except (OSError, json.JSONDecodeError):
+            value = None
+    if value is None:
+        ir_path = case / "ir.json"
+        if ir_path.exists():
+            try:
+                value = IR.load(ir_path).board_layers
+            except Exception:  # noqa: BLE001
+                value = None
+    if value is None:
         return None
     try:
-        data = json.loads(config.read_text(encoding="utf-8"))
-        value = data.get("layers", data.get("copperLayers"))
-        if value is None:
-            return None
         layers = int(value)
         return layers if 2 <= layers <= 6 else None
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+    except (TypeError, ValueError):
         return None
+
+
+def _differential_pairs(case: Path) -> list[dict]:
+    """读取 IR 的差分对与 eda.json 的 diffPairRules，生成给 EDA/布线器的配置。"""
+    ir_path = case / "ir.json"
+    if not ir_path.exists():
+        return []
+    try:
+        ir = IR.load(ir_path)
+    except Exception:  # noqa: BLE001
+        return []
+    if not ir.differential_pairs:
+        return []
+    cfg: dict = {}
+    eda_path = case / "eda.json"
+    if eda_path.exists():
+        try:
+            raw = json.loads(eda_path.read_text(encoding="utf-8"))
+            if isinstance(raw.get("diffPairRules"), dict):
+                cfg = raw["diffPairRules"]
+        except (OSError, json.JSONDecodeError):
+            cfg = {}
+
+    def _num(value, default: float) -> float:
+        try:
+            number = float(value)
+            return number if number > 0 else default
+        except (TypeError, ValueError):
+            return default
+
+    default_width = _num(cfg.get("widthMil"), 6.0)
+    default_gap = _num(cfg.get("gapMil"), 6.0)
+    default_guard = _num(cfg.get("guardMil"), 12.0)
+    out: list[dict] = []
+    for pair in ir.differential_pairs:
+        out.append({
+            "name": pair.name,
+            "positive": pair.positive_net,
+            "negative": pair.negative_net,
+            "impedanceOhm": pair.impedance_ohm,
+            "width": _num(pair.width_mil, default_width),
+            "gap": _num(pair.gap_mil, default_gap),
+            "guard": _num(pair.guard_mil, default_guard),
+        })
+    return out
+
+
+def _pair_classes(case: Path) -> list[dict]:
+    return [
+        {"name": p["name"], "pairs": [p["name"]], "width": p["width"], "gap": p["gap"], "guard": p["guard"]}
+        for p in _differential_pairs(case)
+    ]
+
+
+def _route_rules(case: Path) -> dict:
+    """eda.json 的 routeRules（传给极速引擎 engineConfig.rules，值单位 mil）。"""
+    config = case / "eda.json"
+    if not config.exists():
+        return {}
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    value = data.get("routeRules") if isinstance(data, dict) else None
+    return value if isinstance(value, dict) else {}
+
+
+def _pair_engine_options(case: Path) -> dict:
+    """eda.json 的 diffPairEngine（传给极速引擎 engineConfig.pair，例如 skew/twist）。"""
+    config = case / "eda.json"
+    if not config.exists():
+        return {}
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    value = data.get("diffPairEngine") if isinstance(data, dict) else None
+    return value if isinstance(value, dict) else {}
 
 
 def _case_gap(case: Path) -> int:
@@ -1307,6 +1440,7 @@ def _prepare_js(
     edge_refs: list[str] | None = None,
     layout_plan: dict | None = None,
     layers: int | None = None,
+    differential_pairs: list[dict] | None = None,
 ) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
@@ -1321,19 +1455,26 @@ def _prepare_js(
         .replace("__EDGE_REFS__", json.dumps(edge_refs or [], ensure_ascii=False))
         .replace("__LAYOUT_PLAN__", json.dumps(layout_plan or {}, ensure_ascii=False))
         .replace("__LAYERS__", "null" if layers is None else str(int(layers)))
+        .replace("__DIFF_PAIRS__", json.dumps(differential_pairs or [], ensure_ascii=False))
     )
 
 
-def _route_js(nets: list[str]) -> str:
+def _route_js(nets: list[str], pair_classes: list[dict] | None = None, pair_options: dict | None = None,
+              route_rules: dict | None = None) -> str:
     classes = [
         {"name": "PWR", "nets": [n for n in nets if n not in ("GND",)], "width": 12, "priority": 20},
         {"name": "GND", "nets": ["GND"] if "GND" in nets else [], "width": 12, "priority": 10},
     ]
     classes = [c for c in classes if c["nets"]]
-    return ROUTE_JS.replace("__CLASSES__", json.dumps(classes, ensure_ascii=False))
+    return (ROUTE_JS
+            .replace("__CLASSES__", json.dumps(classes, ensure_ascii=False))
+            .replace("__PAIR_CLASSES__", json.dumps(pair_classes or [], ensure_ascii=False))
+            .replace("__PAIR_OPTIONS__", json.dumps(pair_options or {}, ensure_ascii=False))
+            .replace("__ROUTE_RULES__", json.dumps(route_rules or {}, ensure_ascii=False)))
 
 
-def _stitch_js(via_pads: list[str], nets: list[str]) -> str:
+def _stitch_js(via_pads: list[str], nets: list[str], pair_classes: list[dict] | None = None,
+               pair_options: dict | None = None, route_rules: dict | None = None) -> str:
     classes = [
         {"name": "PWR", "nets": [n for n in nets if n != "GND"], "width": 12, "priority": 20},
         {"name": "GND", "nets": ["GND"] if "GND" in nets else [], "width": 12, "priority": 10},
@@ -1341,7 +1482,10 @@ def _stitch_js(via_pads: list[str], nets: list[str]) -> str:
     classes = [c for c in classes if c["nets"]]
     return (VIA_STITCH_JS
             .replace("__VIA_PADS__", json.dumps(via_pads, ensure_ascii=False))
-            .replace("__CLASSES__", json.dumps(classes, ensure_ascii=False)))
+            .replace("__CLASSES__", json.dumps(classes, ensure_ascii=False))
+            .replace("__PAIR_CLASSES__", json.dumps(pair_classes or [], ensure_ascii=False))
+            .replace("__PAIR_OPTIONS__", json.dumps(pair_options or {}, ensure_ascii=False))
+            .replace("__ROUTE_RULES__", json.dumps(route_rules or {}, ensure_ascii=False)))
 
 
 def _finish_js(out_dir: Path) -> str:
@@ -1373,23 +1517,27 @@ def run(
     stages: list[StageResult] = []
     gap_mil = _case_gap(case)
     copper_layers = _copper_layers(case)
+    differential_pairs = _differential_pairs(case)
+    pair_classes = _pair_classes(case)
+    pair_options = _pair_engine_options(case)
+    route_rules = _route_rules(case)
     layout_plan = build_layout_plan(case, enabled_override=layout_rules)
 
     prepared = _prepare_with_retry(
         session, size, timeout_ms, gap_mil, _module_order(case), _via_pads(case), _edge_refs(case),
-        layout_plan, copper_layers,
+        layout_plan, copper_layers, differential_pairs,
     )
     stages.append(StageResult("prepare", True, prepared))
 
     nets = power_nets(case)
-    routed = run_invoke(session, _route_js(nets), timeout_ms=timeout_ms)
+    routed = run_invoke(session, _route_js(nets, pair_classes, pair_options, route_rules), timeout_ms=timeout_ms)
     stages.append(StageResult("route", True, routed))
 
     # 中心焊盘打过孔 + KEEP 补布。
     # 必须放在布线之后：REMOVE 模式会把刚放的过孔一起清掉。
     via_pads = _via_pads(case)
     if via_pads:
-        stitched = run_invoke(session, _stitch_js(via_pads, nets), timeout_ms=timeout_ms)
+        stitched = run_invoke(session, _stitch_js(via_pads, nets, pair_classes, pair_options, route_rules), timeout_ms=timeout_ms)
         stages.append(StageResult("stitch", True, stitched))
         routed = {
             **routed,
@@ -1455,6 +1603,13 @@ def run(
         "files": finished.get("files"),
         "gapMil": gap_mil,
         "layers": prepared.get("copperLayers") or copper_layers,
+        "enabledCopperLayers": prepared.get("enabledCopperLayers") or [],
+        "stackup": prepared.get("stackup"),
+        "differentialPairs": prepared.get("differentialPairs") or [],
+        "differentialPairResults": prepared.get("diffPairResults") or [],
+        "pairClasses": pair_classes,
+        "pairEngineOptions": pair_options,
+        "routeRules": route_rules,
         "slotFix": slot_fixed,
         "innerPour": poured,
         "layoutPlan": layout_plan.get("summary"),

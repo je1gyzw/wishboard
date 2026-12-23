@@ -263,6 +263,57 @@ def test_prepare_js_has_layout_overflow_fallback() -> None:
     assert "fallback: out.layoutFallback || null" in js
 
 
+def test_differential_pairs_config_route_and_layer_fallback(tmp_path: Path) -> None:
+    from wishboard.ir import Component, DifferentialPair, Endpoint, IR, Net
+
+    case = tmp_path / "diff"
+    case.mkdir()
+    ir = IR(
+        project="diff-demo", board_mm=(40.0, 50.0), board_layers=4, board_thickness_mm=1.6,
+        components=[
+            Component(ref="U1", part="LT8912B", footprint="QFN-64"),
+            Component(ref="J1", part="FPC", footprint="FPC-15P"),
+        ],
+        nets=[
+            Net(name="DSI_CLKP", endpoints=[Endpoint(ref="U1", pin="7"), Endpoint(ref="J1", pin="8")]),
+            Net(name="DSI_CLKN", endpoints=[Endpoint(ref="U1", pin="8"), Endpoint(ref="J1", pin="9")]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref="U1", pin="17"), Endpoint(ref="J1", pin="1")]),
+        ],
+        differential_pairs=[
+            DifferentialPair(name="MIPI-DSI Clock", positive_net="DSI_CLKP", negative_net="DSI_CLKN",
+                             impedance_ohm=100.0, gap_mil=5.5)
+        ],
+    )
+    ir.save(case / "ir.json")
+    (case / "eda.json").write_text(json.dumps({
+        "diffPairRules": {"widthMil": 5.5, "gapMil": 5.0, "guardMil": 10.0},
+        "diffPairEngine": {"skew": 8},
+        "routeRules": {"holeToHole": 50},
+    }), encoding="utf-8")
+    # 未在 eda.json 写 layers 时回退到 IR.board_layers
+    assert pcb_mod._copper_layers(case) == 4
+    pairs = pcb_mod._differential_pairs(case)
+    assert pairs == [{
+        "name": "MIPI-DSI Clock", "positive": "DSI_CLKP", "negative": "DSI_CLKN",
+        "impedanceOhm": 100.0, "width": 5.5, "gap": 5.5, "guard": 10.0,
+    }]
+    classes = pcb_mod._pair_classes(case)
+    assert classes[0]["pairs"] == ["MIPI-DSI Clock"] and classes[0]["gap"] == 5.5
+    prepared = pcb_mod._prepare_js((40.0, 50.0), differential_pairs=pairs)
+    assert "__DIFF_PAIRS__" not in prepared and "MIPI-DSI Clock" in prepared
+    opts = pcb_mod._pair_engine_options(case)
+    assert opts == {"skew": 8}
+    rules = pcb_mod._route_rules(case)
+    assert rules == {"holeToHole": 50}
+    route = pcb_mod._route_js(["GND"], classes, opts, rules)
+    assert "pairClasses" in route and "MIPI-DSI Clock" in route and "__PAIR_CLASSES__" not in route
+    assert "__PAIR_OPTIONS__" not in route and '"skew": 8' in route
+    assert "__ROUTE_RULES__" not in route and '"holeToHole": 50' in route
+    stitch = pcb_mod._stitch_js(["U1.17"], ["GND"], classes, opts, rules)
+    assert "pairClasses" in stitch and "MIPI-DSI Clock" in stitch and '"skew": 8' in stitch
+    assert '"holeToHole": 50' in stitch
+
+
 def test_inner_pours_config_and_pour_js(tmp_path: Path) -> None:
     case = tmp_path / "case"
     case.mkdir()

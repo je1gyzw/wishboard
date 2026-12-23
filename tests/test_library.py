@@ -17,3 +17,7 @@ def test_search_batch_passes_concurrency_and_parses_queries(monkeypatch):
     assert "const CONC = 6;" in seen["code"]
     assert "LIMIT = 3" in seen["code"]
     assert seen["session"] == "sid"
+    # 冷启动库列表未就绪时先探测重试，避免 map 直接拿到 0 候选
+    assert "getSystemLibraryUuid" in seen["code"]
+    assert "await eda.lib_Device.search('Res', SYS)" in seen["code"]
+    assert "attempt < 5" in seen["code"]

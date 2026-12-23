@@ -1,0 +1,21 @@
+{
+  "case": "esp-hdmi-bridge",
+  "relocate": {
+    "relocated": true,
+    "movedFrom": "E:\\画PCB\\esp-hdmi-bridge",
+    "projectDir": "E:\\项目二\\design\\esp-hdmi-bridge",
+    "session": "3f43c0ab-529a-4750-bd14-7c1d7cddb3e5"
+  },
+  "session": "3f43c0ab-529a-4750-bd14-7c1d7cddb3e5",
+  "projectName": "esp-hdmi-bridge",
+  "projectId": "c439b1424133cc168ddd7d5f1dafcba42fa25ab87f0cadd1d8366621c549d340",
+  "schematic": "Schematic1",
+  "page": "P1",
+  "placed": 24,
+  "failed": [],
+  "persist": "ready",
+  "sparePages": [
+    "SPARE_1"
+  ],
+  "pass": true
+}

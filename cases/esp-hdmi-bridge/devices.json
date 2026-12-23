@@ -1,0 +1,396 @@
+{
+  "summary": {
+    "parts": 10,
+    "components": 24,
+    "matched": 24,
+    "unmatched": [],
+    "warnings": [],
+    "pass": true
+  },
+  "devices": [
+    {
+      "ref": "J1",
+      "part": "FH41-15S-0.5SH",
+      "device": "FH41-15S-0.5SH",
+      "footprint": "FPC-SMD_15P-P0.50_FH41-15S-0.5SH",
+      "uuid": "b86b5e1b24304bf1a9822b3e417c6d93",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "FH41-15S-0.5SH",
+        "FH41-15S-0.5SH(05)",
+        "FH41-15S-0.5SH"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "J2",
+      "part": "HDMI-A",
+      "device": "HDMI-A",
+      "footprint": "USB-SMD_HDMI-A",
+      "uuid": "9709dafb0ab2482c861be6e8631141aa",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "HDMI-A",
+        "HDMI-A-MS",
+        "HDMI-A"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "J3",
+      "part": "XH2.54-2PIN-直针",
+      "device": "XH2.54-2PIN-直针",
+      "footprint": "CONN-TH_XH2.54-2P",
+      "uuid": "b1d228d9b3e644fea25e6c5f4376095f",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "XH2.54-2PIN-直针",
+        "XH2.54-2PIN-直针",
+        "XH2.54直插座-2P"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "U1",
+      "part": "LT8912B",
+      "device": "LT8912B",
+      "footprint": "QFN-64_L7.5-W7.5-P0.40-TL-EP6.2",
+      "uuid": "66ac4829f26a418b8278498b1b77c19a",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "LT8912B",
+        "LT8912B",
+        "LT89101"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "U2",
+      "part": "AMS1117-3.3",
+      "device": "AMS1117-3.3",
+      "footprint": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
+      "uuid": "710e85d0901e4548925bb3e21a646fdd",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "AMS1117-3.3",
+        "AMS1117-3.3-EV",
+        "AMS1117-3.3-YJLTY"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "U3",
+      "part": "AMS1117-1.8-EV",
+      "device": "AMS1117-1.8-EV",
+      "footprint": "SOT-223-3_L6.7-W3.7-P2.30-LS7.0-BR_2",
+      "uuid": "409122d712ff43ca8ffede7151e68265",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "AMS1117-1.8-EV",
+        "AMS1117-1.8-EV",
+        "SPX1117M3-L-1.5/TR-TD"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "Y1",
+      "part": "HY25MSMD3225JB1R30",
+      "device": "HY25MSMD3225JB1R30",
+      "footprint": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+      "uuid": "427700db1538427e9e186ae05ce1dae1",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "HY25MSMD3225JB1R30",
+        "ABM8G-25.000MHZ-18-D2Y-T",
+        "SJK-7U12800M8Z1420C1"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C7",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C8",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C9",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C10",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C11",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C12",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "电容35P-C0805",
+        "22uF50V_0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "J4",
+      "part": "XH2.54_4P_直插",
+      "device": "XH2.54_4P_直插",
+      "footprint": "CONN-TH_4P-P2.50-XH2.54-4P",
+      "uuid": "33bc7b55d4324f19bc2d806a04fdd748",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "XH2.54_4P_直插",
+        "XH2.54-4P- 直插",
+        "XH2.54_4P_直插"
+      ],
+      "rejected": [],
+      "ok": true
+    }
+  ]
+}

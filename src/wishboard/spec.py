@@ -29,6 +29,13 @@ class Acceptance(BaseModel):
         return value
 
 
+class DiffRequirement(BaseModel):
+    name: str
+    positive_net: str
+    negative_net: str
+    impedance_ohm: float | None = None
+
+
 class WishSpec(BaseModel):
     """愿望的结构化结果。字段为空表示"还没问清"，不是默认值。"""
 
@@ -38,6 +45,9 @@ class WishSpec(BaseModel):
     interfaces: list[str] = Field(default_factory=list)
     budget_cny: float | None = None
     board_mm: tuple[float, float] | None = None
+    board_layers: int | None = None
+    board_thickness_mm: float | None = None
+    differential_pairs: list[DiffRequirement] = Field(default_factory=list)
     acceptance: list[Acceptance] = Field(default_factory=list)
     missing: list[str] = Field(default_factory=list)
 

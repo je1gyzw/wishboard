@@ -1,0 +1,14 @@
+{
+  "case": "esp-hdmi-bridge",
+  "refs": 24,
+  "pinsMissing": [],
+  "changes": [],
+  "unresolved": [],
+  "stats": {
+    "components": 24,
+    "nets": 30,
+    "endpoints": 129,
+    "power_nets": 4
+  },
+  "pass": true
+}

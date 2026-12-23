@@ -1,0 +1,27 @@
+{
+  "case": "esp-hdmi-bridge",
+  "verifyOnly": false,
+  "placed": 129,
+  "noConnect": 0,
+  "placeFailed": [],
+  "total": 129,
+  "matched": 129,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true,
+  "rules": {
+    "netlist": {
+      "total": 129,
+      "matched": 129,
+      "ok": true
+    },
+    "noConnect": {
+      "configured": 0,
+      "placed": 0,
+      "bad": 0,
+      "ok": true
+    }
+  }
+}

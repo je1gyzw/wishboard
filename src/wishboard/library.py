@@ -11,27 +11,47 @@ import json
 from .eda import run_invoke
 
 SEARCH_JS = """
-const SYS = await eda.lib_LibrariesList.getSystemLibraryUuid();
+const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('lib' + Math.random(), ms, r); }); };
+let SYS = null;
+// 冷启动库列表初始化需要时间：先探测可用，失败/未就绪则重试
+for (let wi = 0; wi < 40; wi++) {
+  try {
+    SYS = await eda.lib_LibrariesList.getSystemLibraryUuid();
+    if (SYS) {
+      const probe = await eda.lib_Device.search('Res', SYS);
+      if (Array.isArray(probe)) break;
+    }
+  } catch (e) {}
+  await sleep(500);
+}
 const QUERIES = __QUERIES__;
 const LIMIT = __LIMIT__;
 const CONC = __CONC__;
 const out = {};
 let next = 0;
 async function one(q) {
-  try {
-    const rows = await eda.lib_Device.search(q, SYS) || [];
-    out[q] = rows.slice(0, LIMIT).map(function (d) {
-      return {
-        name: d.name,
-        footprint: d.footprintName,
-        symbol: d.symbolName,
-        uuid: d.uuid,
-        libraryUuid: d.libraryUuid,
-        supplierPart: (d.otherProperty && (d.otherProperty['Supplier Part'] || d.otherProperty['LCSC Part'])) || null,
-        description: d.description || null,
-      };
-    });
-  } catch (e) { out[q] = { error: String(e && e.message || e).slice(0, 120) }; }
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      const rows = await eda.lib_Device.search(q, SYS) || [];
+      out[q] = rows.slice(0, LIMIT).map(function (d) {
+        return {
+          name: d.name,
+          footprint: d.footprintName,
+          symbol: d.symbolName,
+          uuid: d.uuid,
+          libraryUuid: d.libraryUuid,
+          supplierPart: (d.otherProperty && (d.otherProperty['Supplier Part'] || d.otherProperty['LCSC Part'])) || null,
+          description: d.description || null,
+        };
+      });
+      return;
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      if (/初始化|未就绪|not ready|initializ/i.test(msg) && attempt < 5) { await sleep(800); continue; }
+      out[q] = { error: msg.slice(0, 120) };
+      return;
+    }
+  }
 }
 async function worker() {
   while (true) {

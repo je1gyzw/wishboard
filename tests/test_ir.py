@@ -1,6 +1,6 @@
 import pytest
 
-from wishboard.ir import Component, Endpoint, IR, IrError, Net
+from wishboard.ir import Component, DifferentialPair, Endpoint, IR, IrError, Net
 
 
 def make_ir(**overrides) -> IR:
@@ -116,6 +116,45 @@ def test_save_load_roundtrip(tmp_path) -> None:
     assert again.stats() == ir.stats()
     assert again.project == "demo"
     assert again.pins_of("R1") == ["1", "2"]
+
+
+def test_board_stackup_and_differential_pair_validation() -> None:
+    ir = make_ir(
+        board_layers=4,
+        board_thickness_mm=1.6,
+        differential_pairs=[
+            DifferentialPair(name="DATA", positive_net="N1", negative_net="N2", impedance_ohm=100.0)
+        ],
+    )
+    ir.assert_valid()
+    assert ir.differential_pairs[0].impedance_ohm == 100.0
+
+    bad_layers = make_ir(board_layers=8)
+    assert "BOARD_LAYERS" in issue_codes(bad_layers)
+    bad_thick = make_ir(board_thickness_mm=0.1)
+    assert "BOARD_THICKNESS" in issue_codes(bad_thick)
+
+    missing = make_ir(differential_pairs=[
+        DifferentialPair(name="BAD", positive_net="N1", negative_net="NO_SUCH")
+    ])
+    assert "DIFF_PAIR_UNKNOWN_NET" in issue_codes(missing)
+
+    same = make_ir(differential_pairs=[
+        DifferentialPair(name="SAME", positive_net="N1", negative_net="N1")
+    ])
+    assert "DIFF_PAIR_SAME_NET" in issue_codes(same)
+
+    power = make_ir(differential_pairs=[
+        DifferentialPair(name="PWR", positive_net="VCC", negative_net="GND")
+    ])
+    codes = issue_codes(power)
+    assert "DIFF_PAIR_NET_KIND" in codes
+
+    reused = make_ir(differential_pairs=[
+        DifferentialPair(name="P1", positive_net="N1", negative_net="N2"),
+        DifferentialPair(name="P2", positive_net="N1", negative_net="N2"),
+    ])
+    assert "DIFF_PAIR_NET_REUSED" in issue_codes(reused)
 
 
 def test_pin_in_two_nets_is_rejected() -> None:

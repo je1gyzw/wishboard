@@ -254,7 +254,7 @@ def _check_layout(case: Path) -> dict:
     return _check("layout", "原理图排版与规则", ok, detail, "out/schlayout-report.json")
 
 
-def _check_pcb(case: Path) -> dict:
+def _check_pcb(case: Path, ir: IR | None = None) -> dict:
     path = case / "out" / "pcb-report.json"
     raw, err = _load_json(path)
     if not isinstance(raw, dict):
@@ -265,6 +265,50 @@ def _check_pcb(case: Path) -> dict:
     slot_violations = raw.get("slotViolations") if isinstance(raw.get("slotViolations"), list) else []
     if slot_violations:
         detail += f"（其中槽区 {len(slot_violations)} 条）"
+    extras: list[str] = []
+    if ir is not None and ir.board_layers is not None:
+        actual_layers = raw.get("layers")
+        enabled = raw.get("enabledCopperLayers") if isinstance(raw.get("enabledCopperLayers"), list) else []
+        if actual_layers != ir.board_layers or (enabled and len(enabled) != ir.board_layers):
+            ok = False
+            extras.append(f"层数不符（期望 {ir.board_layers}，报告 {actual_layers}，启用 {len(enabled)}）")
+        else:
+            extras.append(f"{ir.board_layers} 层")
+    stack = raw.get("stackup") if isinstance(raw.get("stackup"), dict) else {}
+    thick = stack.get("totalThickness")
+    unit = str(stack.get("unit") or "").lower()
+    if isinstance(thick, (int, float)) and thick > 0:
+        if "mil" in unit:
+            thick_mm = float(thick) * 0.0254
+        elif "inch" in unit:
+            thick_mm = float(thick) * 25.4
+        else:
+            thick_mm = float(thick)
+        if ir is not None and ir.board_thickness_mm:
+            if abs(thick_mm - ir.board_thickness_mm) <= 0.2:
+                extras.append(f"叠层板厚读回 {thick_mm:.3f}mm（目标 {ir.board_thickness_mm}mm；EDA 只读）")
+            else:
+                ok = False
+                extras.append(f"叠层板厚读回 {thick_mm:.3f}mm，偏离目标 {ir.board_thickness_mm}mm")
+        else:
+            extras.append(f"叠层板厚读回 {thick_mm:.3f}mm")
+    if ir is not None and ir.differential_pairs:
+        pairs = raw.get("differentialPairs") if isinstance(raw.get("differentialPairs"), list) else []
+        have = {
+            (str(p.get("positiveNet") or ""), str(p.get("negativeNet") or ""))
+            for p in pairs if isinstance(p, dict)
+        }
+        missing = [dp.name for dp in ir.differential_pairs if (dp.positive_net, dp.negative_net) not in have]
+        if missing:
+            ok = False
+            extras.append("缺少差分对：" + "、".join(missing))
+        else:
+            extras.append(f"差分对 {len(ir.differential_pairs)} 对已创建/回读")
+        targets = sorted({dp.impedance_ohm for dp in ir.differential_pairs if dp.impedance_ohm})
+        if targets:
+            extras.append("差分阻抗目标 " + "/".join(str(x) for x in targets) + "Ω（无阻抗求解接口，未自动验证）")
+    if extras:
+        detail += "；" + "；".join(extras)
     return _check("pcb", "PCB 布通与 DRC", ok, detail, "out/pcb-report.json")
 
 
@@ -330,7 +374,7 @@ def verify_case(case_dir: str | Path, *, write: bool = True) -> dict:
     checks.append(_check_project(case))
     checks.append(_check_schematic(case, expected_total))
     checks.append(_check_layout(case))
-    checks.append(_check_pcb(case))
+    checks.append(_check_pcb(case, ir))
     checks.append(_check_artifacts(case))
 
     failed = [item for item in checks if not item["ok"]]
