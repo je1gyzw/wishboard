@@ -132,8 +132,14 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 {"mcpServers": {"wishboard": {"command": "E:\\\\项目二\\\\.venv\\\\Scripts\\\\wishboard.exe", "args": ["mcp"]}}}
 ```
 
-暴露 4 个工具：`wishboard_doctor` / `wishboard_schematic` / `wishboard_pcb` / `wishboard_openapi`。
-工具失败不抛给宿主，而是回 `isError: true` 加原因文本。
+暴露 14 个工具：
+
+- 原有：`wishboard_doctor` / `wishboard_schematic` / `wishboard_pcb` / `wishboard_openapi`（保留原 content 文本与 isError 语义）；
+- 编排与验收：`wishboard_run` / `wishboard_verify`；
+- 单阶段：`wishboard_plan` / `wishboard_map` / `wishboard_group` / `wishboard_place` / `wishboard_repair` / `wishboard_layout` / `wishboard_revise` / `wishboard_experience`。
+
+所有工具结果都带 `structuredContent` 统一信封：`ok / tool / stage / failures / artifacts / nextActions / report`。
+工具抛异常时不抛给宿主，而是回 `isError: true` 加原因文本与 error 信封；新工具的业务失败也置 `isError: true`，外部 Agent 可直接按 `ok / failures / nextActions` 决定重试或修正。
 
 ### 愿望 → IR（模型接入）
 
