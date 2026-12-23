@@ -22,6 +22,15 @@ def test_auto_split_js_has_bounded_waits() -> None:
     assert "sleep(1600)" not in S.AUTO_SPLIT_JS
 
 
+def test_plan_fits_sheet_rejects_overflow() -> None:
+    ok_plan = {"blocks": [{"x": 40, "y": 40, "w": 400, "h": 300}]}
+    assert S._plan_fits_sheet(ok_plan) is True
+    assert S._plan_fits_sheet({"blocks": [{"x": 1100, "y": 40, "w": 200, "h": 100}]}) is False
+    assert S._plan_fits_sheet({"blocks": [{"x": 40, "y": 700, "w": 200, "h": 200}]}) is False
+    assert S._plan_fits_sheet({"blocks": []}) is False
+    assert S._plan_fits_sheet(None) is False
+
+
 def test_fallback_message_points_to_auto_pagination() -> None:
     src = Path(S.__file__).read_text(encoding="utf-8")
     assert "分页尚未实现" not in src

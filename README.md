@@ -91,6 +91,7 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - **连接器自动贴边（可选）**：`autoEdgeConnectors` 默认 **false**；显式设 true 后自动识别 `J*/P*/CN*/CON*/HDR*` 位号并加入 `edgeRefs`（显式 `edgeRefs` 优先，`USB-C1/LCD1` 等不匹配），`connectorSides: {"J1":"left"}` 可指定朝向。实测把带槽孔的 USB-C 自动贴边可能让自动布线穿槽导致 DRC 增加，因此默认关闭，按案例显式开启并复验。
 - **排序**：连接器（`J*/P*/CN*...`）始终排在最前（保持原有槽区安全位置），其余器件按功能区聚类连续摆放，避免聚类把连接器挤到布线不利的位置。
 - **热源/安全距离**：`thermalSensitive` × `heatSources` 生成 `thermalMinDistanceMil` 最小间距约束；`separationRules` 支持任意 `{"refs":[...],"from":[...],"minMil":N}`。JS 在摆放后若距离不足，会在热源四周寻找满足间距且不重叠的空位；无空位则回退原位置并计入 fallback。
+- **槽区探测与违例报告**：PCB prepare 从 `hole='SLOT'` 焊盘记录 `slotRegions`；finish 收集 DRC 详情里的槽区违例写入 `slotViolations`（对象/规则/坐标/图层）；`verify` 的 PCB 检查会标注其中槽区条数，并在 `nextActions` 给出具体坐标/层与绕槽/换层/留禁布带的人工修正步骤。
 - **兜底与回退**：原有网格/分行排布、`edgeRefs` 贴边朝外逻辑保持不变；`layoutRules.enabled=false` 可整体关闭规则，`cluster=false` 只保留去耦就近。
 - 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数/间距约束数）与 `layoutRules`（JS 回传的 near planned/placed/fallback 与 separation planned/alreadyOk/moved/fallback 明细）。
 - 案例配置示例（所有键可省略）：

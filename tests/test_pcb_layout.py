@@ -216,12 +216,16 @@ def test_pcb_run_reports_layout_rules(tmp_path: Path, monkeypatch: pytest.Monkey
         if "importChanges" in code:
             return {
                 "components": 8, "projectId": "p", "pcbUuid": "u",
+                "slotRegions": [{"x": 10, "y": 20, "w": 30, "h": 40, "pad": "1"}],
                 "layoutRules": {"enabled": True, "clusters": 2,
                                 "near": {"planned": 2, "placed": 2, "fallback": 0, "items": []}},
             }
         if "startAutoRouting" in code:
             return {"state": "completed", "tracks": 50, "vias": 8, "ratlines": 0}
-        return {"drc": 0, "drcByType": {}, "files": {"Gerber.zip": {"saved": True}}}
+        return {
+            "drc": 0, "drcByType": {}, "files": {"Gerber.zip": {"saved": True}},
+            "slotViolations": [{"obj1": "Track", "obj2": "Slot Region", "layers": [15, 12], "x": 1, "y": 2}],
+        }
 
     monkeypatch.setattr(pcb_mod, "run_invoke", fake_invoke)
     report = pcb_mod.run(case, "session-x", out_dir=tmp_path / "out")
@@ -229,6 +233,8 @@ def test_pcb_run_reports_layout_rules(tmp_path: Path, monkeypatch: pytest.Monkey
     assert report["layoutPlan"]["nearTargets"] == 2
     assert report["layoutRules"]["near"]["placed"] == 2
     assert '"nearTargets"' in calls[0]
+    assert report["slotRegions"] == [{"x": 10, "y": 20, "w": 30, "h": 40, "pad": "1"}]
+    assert report["slotViolations"][0]["layers"] == [15, 12]
     written = json.loads((case / "out" / "pcb-report.json").read_text(encoding="utf-8"))
     assert written["layoutRules"]["enabled"] is True
 

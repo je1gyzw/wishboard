@@ -1491,6 +1491,23 @@ def _module_candidates_task(payload):
     return vs
 
 
+def _plan_fits_sheet(plan, width=None, height=None) -> bool:
+    """连接驱动排布结果必须全部落在图纸 [0,W]×[0,H] 内；越界视为不可用，交给兜底打包。"""
+    w_lim = float(width if width is not None else W)
+    h_lim = float(height if height is not None else H)
+    blocks = plan.get("blocks") if isinstance(plan, dict) else None
+    if not blocks:
+        return False
+    for block in blocks:
+        try:
+            x, y, w, h = float(block["x"]), float(block["y"]), float(block["w"]), float(block["h"])
+        except (KeyError, TypeError, ValueError):
+            return False
+        if x < -1e-6 or y < -1e-6 or (x + w) > w_lim + 1e-6 or (y + h) > h_lim + 1e-6:
+            return False
+    return True
+
+
 def _plan_page_connections(mods, comps, ir, pref, near_map=None, cap_seeds=None):
     import itertools
     near_map = near_map or {}
@@ -3319,7 +3336,10 @@ def run(case_dir: str | Path, session: str) -> dict:
             def _plan_group(ms):
                 key = tuple(m["name"] for m in ms)
                 if key not in plan_cache:
-                    plan_cache[key] = _plan_page_connections(ms, comps_pg, ir, pref_pg, near_map=near_map, cap_seeds=seeds_pg)
+                    candidate = _plan_page_connections(ms, comps_pg, ir, pref_pg, near_map=near_map, cap_seeds=seeds_pg)
+                    if candidate is not None and not _plan_fits_sheet(candidate):
+                        candidate = None
+                    plan_cache[key] = candidate
                 return plan_cache[key]
 
             if _plan_group(mods_pg) is not None:
@@ -3474,6 +3494,8 @@ def run(case_dir: str | Path, session: str) -> dict:
         except Exception:
             cap_seeds = {}
         plan = _plan_page_connections(mods, comps, ir, pref, near_map=near_map, cap_seeds=cap_seeds)
+        if plan is not None and not _plan_fits_sheet(plan):
+            plan = None
         if plan is None:
             try:
                 plan = plan_layout(mods, sizes, labels_info, centered_meta)

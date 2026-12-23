@@ -104,7 +104,10 @@ def test_verify_missing_reports_fails_with_actions(tmp_path: Path) -> None:
 def test_verify_detects_pcb_failure_and_stale_schematic(tmp_path: Path) -> None:
     case = make_complete_case(tmp_path)
     pcb = json.loads((case / "out" / "pcb-report.json").read_text(encoding="utf-8"))
-    pcb.update({"pass": False, "drc": 2, "ratlines": 1})
+    pcb.update({
+        "pass": False, "drc": 2, "ratlines": 1,
+        "slotViolations": [{"obj1": "Track", "obj2": "Slot Region", "layers": [15, 12], "x": 123, "y": 456}],
+    })
     _write_json(case / "out" / "pcb-report.json", pcb)
     sch = json.loads((case / "out" / "schematic-report.json").read_text(encoding="utf-8"))
     sch.update({"total": 3, "matched": 3})
@@ -115,7 +118,8 @@ def test_verify_detects_pcb_failure_and_stale_schematic(tmp_path: Path) -> None:
     assert {"pcb", "schematic"} <= set(report["failed"])
     details = {item["id"]: item["detail"] for item in report["checks"]}
     assert "报告可能过期" in details["schematic"]
-    assert "DRC 2" in details["pcb"]
+    assert "DRC 2" in details["pcb"] and "槽区 1 条" in details["pcb"]
+    assert any("槽区违例 1 条" in action and "15" in action for action in report["nextActions"])
 
 
 def test_verify_env_monitor_passes() -> None:

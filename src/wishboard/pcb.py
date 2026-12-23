@@ -84,6 +84,24 @@ if (COPPER_LAYERS && COPPER_LAYERS > 0) {
 out.imported = await eda.pcb_Document.importChanges(null, true);
 await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wb' + Math.random(), 2000, r); });
 
+// 1b) 槽区探测：记录 hole 为 SLOT 的焊盘几何，用于布局/报告与后续槽区避让
+out.slotRegions = [];
+try {
+  const allPads = await eda.pcb_PrimitivePad.getAll() || [];
+  const seenSlots = {};
+  for (const p of allPads) {
+    const hole = p.hole || [];
+    if (!Array.isArray(hole) || hole[0] !== 'SLOT') continue;
+    const shape = p.pad || [];
+    const sw = Number(hole[1] || (shape[1] || 0));
+    const sh = Number(hole[2] || (shape[2] || 0));
+    const key = [Math.round(+p.x), Math.round(+p.y), Math.round(sw), Math.round(sh)].join(',');
+    if (seenSlots[key]) continue;
+    seenSlots[key] = true;
+    out.slotRegions.push({ x: +p.x, y: +p.y, w: sw, h: sh, pad: String(p.padNumber || p.pad || '') });
+  }
+} catch (e) { out.slotRegionsErr = String(e && e.message || e).slice(0, 80); }
+
 // 2) 清掉旧走线与过孔
 var lines = await eda.pcb_PrimitiveLine.getAllPrimitiveId() || [];
 for (var i = 0; i < lines.length; i++) { await eda.pcb_PrimitiveLine.delete(lines[i]); }
@@ -706,9 +724,20 @@ var detail = await eda.pcb_Drc.checkDetailed({});
 var issues = (detail && (detail.issues || detail.violations)) || [];
 out.drc = issues.length;
 var by = {};
+out.slotViolations = [];
 for (var i = 0; i < issues.length; i++) {
   var k = String(issues[i].obj1Type || '') + '-' + String(issues[i].obj2Type || '');
   by[k] = (by[k] || 0) + 1;
+  var issueText = k + ' ' + String(issues[i].ruleName || '');
+  if (/slot/i.test(issueText)) {
+    var pos = issues[i].position || {};
+    out.slotViolations.push({
+      obj1: String(issues[i].obj1Type || ''), obj2: String(issues[i].obj2Type || ''),
+      rule: String(issues[i].ruleName || ''), layers: issues[i].layerIds || [],
+      x: (typeof pos.x === 'number') ? Math.round(pos.x) : null,
+      y: (typeof pos.y === 'number') ? Math.round(pos.y) : null,
+    });
+  }
 }
 out.drcByType = by;
 out.files = {};
@@ -1065,6 +1094,8 @@ def run(
         "routeState": routed.get("state"),
         "drc": finished.get("drc"),
         "drcByType": finished.get("drcByType"),
+        "slotRegions": prepared.get("slotRegions") or [],
+        "slotViolations": finished.get("slotViolations") or [],
         "files": finished.get("files"),
         "gapMil": gap_mil,
         "layers": prepared.get("copperLayers") or copper_layers,

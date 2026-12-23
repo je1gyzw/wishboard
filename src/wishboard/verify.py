@@ -262,6 +262,9 @@ def _check_pcb(case: Path) -> dict:
     ratlines, drc = raw.get("ratlines"), raw.get("drc")
     ok = raw.get("pass") is True and ratlines == 0 and drc == 0
     detail = f"飞线 {ratlines}、DRC {drc}、走线 {raw.get('tracks')}、过孔 {raw.get('vias')}"
+    slot_violations = raw.get("slotViolations") if isinstance(raw.get("slotViolations"), list) else []
+    if slot_violations:
+        detail += f"（其中槽区 {len(slot_violations)} 条）"
     return _check("pcb", "PCB 布通与 DRC", ok, detail, "out/pcb-report.json")
 
 
@@ -336,6 +339,21 @@ def verify_case(case_dir: str | Path, *, write: bool = True) -> dict:
         action = NEXT_ACTIONS.get(item["id"])
         if action and action not in actions:
             actions.append(action)
+    if any(item["id"] == "pcb" for item in failed):
+        pcb_report, _err = _load_json(case / "out" / "pcb-report.json")
+        if isinstance(pcb_report, dict) and pcb_report.get("slotViolations"):
+            slot_items = [it for it in pcb_report["slotViolations"] if isinstance(it, dict)]
+            layers = sorted({str(layer) for it in slot_items for layer in (it.get("layers") or [])})
+            coords = "、".join(
+                f"({it.get('x')},{it.get('y')},层{','.join(str(x) for x in (it.get('layers') or []))})"
+                for it in slot_items[:5]
+            )
+            action = (
+                f"PCB 槽区违例 {len(slot_items)} 条（层 {','.join(layers) or '?'}）：坐标 {coords}；"
+                "在客户端将对应走线绕开槽区/换层，或在槽区周围留禁布带后重跑 pcb"
+            )
+            if action not in actions:
+                actions.append(action)
 
     out = case / "out"
     out.mkdir(parents=True, exist_ok=True)
