@@ -357,3 +357,17 @@ def test_cli_pcb_no_layout_rules_and_experience_pcb(tmp_path: Path, monkeypatch:
     res2 = runner.invoke(cli_mod.app, ["experience", "--kind", "pcb"])
     assert res2.exit_code == 0, res2.output
     assert "PCB 布局经验记忆" in res2.output and "1/1" in res2.output
+
+
+def test_copper_layers_config_and_prepare_js(tmp_path: Path) -> None:
+    case = _write_case(tmp_path, eda={"layers": 4})
+    assert pcb_mod._copper_layers(case) == 4
+    code = pcb_mod._prepare_js((60.0, 40.0), layers=4)
+    assert "setTheNumberOfCopperLayers" in code
+    assert "__LAYERS__" not in code and "const COPPER_LAYERS = 4;" in code
+    default_code = pcb_mod._prepare_js((60.0, 40.0))
+    assert "const COPPER_LAYERS = null;" in default_code
+    bad_parent = tmp_path / "bad-layers"
+    bad_parent.mkdir()
+    bad_case = _write_case(bad_parent, eda={"layers": 9})
+    assert pcb_mod._copper_layers(bad_case) is None

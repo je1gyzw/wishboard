@@ -54,3 +54,8 @@ def test_ep_without_gnd_net_is_unresolved():
 def test_non_ep_pin_is_not_touched():
     _, changes, _ = repair.repair(base_ir(), pins_of(u1_pin9_name="SW"))
     assert not any(c["by"] == "pinName==EP" for c in changes)
+
+
+def test_pins_js_scans_all_schematic_pages():
+    assert "for (var pi = 0; pi < pages.length; pi++)" in repair.PINS_JS
+    assert "pageName: pages[pi].name" in repair.PINS_JS

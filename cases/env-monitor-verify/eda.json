@@ -1,0 +1,17 @@
+{
+  "eprj3": "design/wb-env-verify/wb-env-verify.eprj3",
+  "gapMil": 120,
+  "layoutRules": {
+    "thermalSensitive": [
+      "U2",
+      "U3",
+      "U4",
+      "U5"
+    ],
+    "heatSources": [
+      "U7"
+    ],
+    "thermalMinDistanceMil": 500
+  },
+  "layers": 4
+}

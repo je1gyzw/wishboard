@@ -1,0 +1,27 @@
+{
+  "case": "env-monitor-verify",
+  "verifyOnly": false,
+  "placed": 141,
+  "noConnect": 44,
+  "placeFailed": [],
+  "total": 189,
+  "matched": 189,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true,
+  "rules": {
+    "netlist": {
+      "total": 189,
+      "matched": 189,
+      "ok": true
+    },
+    "noConnect": {
+      "configured": 44,
+      "placed": 44,
+      "bad": 0,
+      "ok": true
+    }
+  }
+}

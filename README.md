@@ -19,7 +19,7 @@
 | 愿望 → 规格 → IR | `plan` | llm-555，27 器件 / 34 网络 / 89 端点，模型输出未过自检时回喂修好 |
 | IR 器件 → 立创库器件 | `map` | car-taillight 48/48、llm-555 27/27 |
 | 建工程 + 摆放器件 | `place` | car-taillight 48/48 无失败 |
-| 引脚名修正 IR 引脚号 | `repair` | llm-555 的 USB-C 引脚 1–6 → A4/A9/B4/B9 等 |
+| 引脚名修正 IR 引脚号 | `repair` | llm-555 的 USB-C 引脚 1–6 → A4/A9/B4/B9 等；env-monitor-verify 三页工程 38 器件跨页查询通过 |
 | 按网表聚功能块 | `group` | 案例 `modules.json` |
 | 原理图落连接 + 逐引脚核对 | `schematic` | 4 案例 82/82、136/136、94/94、208/208 |
 | 原理图排版（分模块/中文说明/模块框/直连导线/多页/重叠验收） | `layout` | esp12f-core4l 与 usb-hub-4l：重叠 0/0、重落标签后逐引脚仍全一致（79/79、149/149）；多页：hub-mp 两页 149/149、h743-fc-sch 四页 89 器件 12 模块 389/389（四页间距均 55、压标题栏 0） |
@@ -80,6 +80,7 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - 电源/地网络自动加宽到 12 mil；
 - 实测：练习板 27 器件 / 383 走线 / 84 过孔 / 0 飞线 / DRC 0（走线为流水线计数；EDA 保存时会合并共线短段，回读数可能更少，见下文 llm-555 的 375 → 298）。
 - **导出要用 CLI 打开的窗口**：用户自己在客户端开的窗口里 `saveFileToFileSystem` 返回 `false`（实测纯文本也写不进去），四份文件会显示 FAIL。用 `lceda-pro open --path <工程>.eprj3` 打开的窗口才能正常落盘。
+- **铜层数**：`eda.json` 的 `layers`（或 `copperLayers`，2..6）会在准备阶段调用 `pcb_Layer.setTheNumberOfCopperLayers` 设置层数，`pcb-report.json` 记录实际 `layers`；不写则保持工程原层数。
 
 #### PCB 智能布局规则（`layoutRules`）
 
@@ -124,6 +125,11 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
   - 规则开启：`clusters=5`、`near planned/placed/fallback=3/3/0`（C4→U3、C5→U3、C6→U3 全部落位）、0 飞线、DRC 0、325 走线 / 52 过孔；
   - `--no-layout-rules` 对照：0 飞线、DRC 0、314 走线 / 60 过孔；
   - 实测教训：最初“去耦挂连接器 + 连接器自动贴边默认开”在真机上产生 7 条 DRC（USB-C 槽区 Track/Via/Hole-Slot Region），据此修正自动去耦只挂 IC、自动贴边默认关闭、连接器优先排序后恢复 0 DRC。
+- **真实环境监测工程验证（2026-12-23）**：真实工程 `design/wb-env-verify/wb-env-verify.eprj3` / 案例 `cases/env-monitor-verify`（38 器件 / 73 网络 / 189 端点，240×180 mm，4 层）：
+  - `repair` 跨 3 页查询 38 器件通过（修复原只查第 1 页的 bug，0 未解析）→ `layout` 3 页全通过（主控与电源 15 器件、传感与显示 17、触摸彩屏 6，重叠 0、压标题栏 0）→ `schematic` 189/189（补连 141）；
+  - `pcb`：2 层 200×140 时 13 飞线 / 24 DRC；改为 `layers=4`、240×180 后 **0 飞线 / 577 走线 / 61 过孔 / DRC 5**；`layoutRules`：clusters=5、near 19/19 落位（fallback 0）、heat separation 4/4 alreadyOk；
+  - `verify`：**9/10**（仅 PCB 因 5 条 `Track-Slot Region` DRC 失败；其余 IR/映射/电气预检/工程/原理图/排版/制造文件全通过）；
+  - 已知边界：EDA 自动布线器不避让槽区，`--slot-fix` 实测在该板仍失败回退，需要人工槽区修正或后续避让算法。
 - 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；热源/禁布规则（`thermalSensitive`/`separationRules`）已单测覆盖但真实工程未配置验证。
 - **自动拆页可靠性**：每成功拆出一页就立即写 `schematic.json`/`pages.json`（避免项目已迁页但案例配置仍是旧页的半状态，失败后可重跑续做）；缩短 `AUTO_SPLIT_JS` 内的轮询等待降低 invoke 耗时；单次拆页 invoke 超时提升到 300s。真实 EDA 上完整自动拆页回归仍需后续补做。
 - 布局经验记录同时包含 `autoEdgeConnectors` / `thermalMinDistanceMil` 与 `separation` moved/fallback 统计。

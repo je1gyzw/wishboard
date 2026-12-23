@@ -1,0 +1,64 @@
+{
+  "title": "真实 EDA 环境监测验证板",
+  "summary": "实时检测 PM2.5、CO2、VOC、O3 以及温湿度，2.8 寸彩色触摸屏显示实时数据与历史曲线，适用于家庭、办公室和实验室室内空气质量监测。",
+  "functions": [
+    "PM2.5 浓度检测（ZPH01 粉尘传感器，UART 9600bps）",
+    "CO2 浓度检测（SCD41，I2C，400-5000ppm）",
+    "VOC/IAQ 检测（BME688 气体传感器，I2C）",
+    "O3/NO2 浓度检测（ZMOD4510，I2C，20-500ppb）",
+    "温度与湿度检测（SHT40，I2C，±1.8%RH）",
+    "2.8 寸 320x240 彩色触摸屏（ST7789V SPI + 触摸控制器）显示实时数据与历史曲线",
+    "超限声光提醒（3V 有源蜂鸣器 + 电源/状态 LED）",
+    "USB-C 5V 供电，AMS1117-3.3 稳压 3.3V，4 层 PCB 设计"
+  ],
+  "interfaces": [
+    "USB-C 5V 供电",
+    "2.8寸彩色触摸屏（LCD SPI1 + 触摸 SPI2）",
+    "I2C1（CO2/VOC/温湿度/O3）",
+    "UART3（ZPH01 PM2.5）"
+  ],
+  "budget_cny": 300.0,
+  "board_mm": [
+    240.0,
+    180.0
+  ],
+  "acceptance": [
+    {
+      "id": "A1",
+      "statement": "上电后 2.8 寸彩屏点亮并显示实时环境数据界面",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A2",
+      "statement": "同时采集并显示 PM2.5、CO2、VOC、O3、温度和湿度六项数据",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A3",
+      "statement": "触摸屏可切换实时页面与历史曲线页面",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A4",
+      "statement": "数据超限时蜂鸣器发声提醒",
+      "metric": null,
+      "target": null,
+      "verify_by": "manual"
+    },
+    {
+      "id": "A5",
+      "statement": "原理图逐引脚 100% 一致、PCB DRC 0 error",
+      "metric": null,
+      "target": null,
+      "verify_by": "tool"
+    }
+  ],
+  "missing": [],
+  "version": "V1.0"
+}

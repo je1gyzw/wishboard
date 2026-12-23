@@ -36,16 +36,23 @@ for (var wi = 0; wi < 20; wi++) {
   await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('p' + Math.random(), 1000, r); });
 }
 if (!info || !info.uuid) throw new Error('PROJECT_NOT_OPEN');
-const identity = { projectId: info.uuid, schematicName: schs[0].name, pageName: pages[0].name };
+const base = { projectId: info.uuid, schematicName: schs[0].name };
 for (var k = 0; k < REFS.length; k++) {
   var ref = REFS[k];
-  try {
-    const g = await eda.sch_SourcePrimitiveComponent.get({ ...identity, designator: ref });
-    if (!g.ok) { out[ref] = { error: g.error && g.error.code }; continue; }
-    out[ref] = (g.value.pins || []).map(function (p) {
-      return { number: String(p.pinNumber), name: String(p.pinName || '') };
-    });
-  } catch (e) { out[ref] = { error: String(e && e.message || e).slice(0, 80) }; }
+  var found = false;
+  var lastErr = null;
+  for (var pi = 0; pi < pages.length; pi++) {
+    try {
+      const g = await eda.sch_SourcePrimitiveComponent.get({ ...base, pageName: pages[pi].name, designator: ref });
+      if (!g.ok) { lastErr = (g.error && g.error.code) || 'GET_FAIL'; continue; }
+      out[ref] = (g.value.pins || []).map(function (p) {
+        return { number: String(p.pinNumber), name: String(p.pinName || '') };
+      });
+      found = true;
+      break;
+    } catch (e) { lastErr = String(e && e.message || e).slice(0, 80); }
+  }
+  if (!found) out[ref] = { error: lastErr || 'NOT_FOUND' };
 }
 return out;
 """

@@ -1,0 +1,264 @@
+{
+  "case": "env-monitor-verify",
+  "projectName": "wb-env-verify",
+  "pcbName": "PCB1",
+  "pcbUuid": "d7d255b0309b0c9f",
+  "sessionId": "3d69abcf-be5b-455e-b212-c396175cf35a",
+  "sourceSchematic": "Schematic1",
+  "grid": {
+    "used": false,
+    "cols": 1,
+    "rows": 38,
+    "cellW": 9269,
+    "cellH": 182
+  },
+  "edgePlacement": null,
+  "justified": {
+    "rows": 3,
+    "gapY": 724
+  },
+  "boardMm": [
+    240.0,
+    180.0
+  ],
+  "components": 38,
+  "utilizationPct": 20.4,
+  "tracks": 577,
+  "vias": 61,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 5,
+  "drcByType": {
+    "Track-Slot Region": 5
+  },
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 94371
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 4620
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 13204
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 74450
+    }
+  },
+  "gapMil": 120,
+  "layers": 4,
+  "slotFix": {
+    "skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"
+  },
+  "layoutPlan": {
+    "clusters": 5,
+    "nearTargets": 19,
+    "separationPairs": 4,
+    "clusterMaxParts": 14,
+    "experience": {
+      "used": false,
+      "applied": {},
+      "suggestion": {}
+    }
+  },
+  "layoutRules": {
+    "enabled": true,
+    "clusters": 5,
+    "near": {
+      "planned": 19,
+      "placed": 19,
+      "fallback": 0,
+      "items": [
+        {
+          "ref": "C1",
+          "target": "U7",
+          "ok": true,
+          "side": "right",
+          "gap": 40
+        },
+        {
+          "ref": "C2",
+          "target": "U7",
+          "ok": true,
+          "side": "top",
+          "gap": 40
+        },
+        {
+          "ref": "C3",
+          "target": "U7",
+          "ok": true,
+          "side": "bottom",
+          "gap": 40
+        },
+        {
+          "ref": "C4",
+          "target": "U7",
+          "ok": true,
+          "side": "top",
+          "gap": 160
+        },
+        {
+          "ref": "C5",
+          "target": "U2",
+          "ok": true,
+          "side": "right",
+          "gap": 40
+        },
+        {
+          "ref": "C6",
+          "target": "U2",
+          "ok": true,
+          "side": "left",
+          "gap": 40
+        },
+        {
+          "ref": "C7",
+          "target": "U3",
+          "ok": true,
+          "side": "right",
+          "gap": 40
+        },
+        {
+          "ref": "C8",
+          "target": "U4",
+          "ok": true,
+          "side": "right",
+          "gap": 40
+        },
+        {
+          "ref": "C9",
+          "target": "U5",
+          "ok": true,
+          "side": "left",
+          "gap": 40
+        },
+        {
+          "ref": "C10",
+          "target": "U5",
+          "ok": true,
+          "side": "top",
+          "gap": 40
+        },
+        {
+          "ref": "C11",
+          "target": "U5",
+          "ok": true,
+          "side": "bottom",
+          "gap": 40
+        },
+        {
+          "ref": "C12",
+          "target": "U6",
+          "ok": true,
+          "side": "top",
+          "gap": 40
+        },
+        {
+          "ref": "C13",
+          "target": "U6",
+          "ok": true,
+          "side": "bottom",
+          "gap": 40
+        },
+        {
+          "ref": "C14",
+          "target": "LCD1",
+          "ok": true,
+          "side": "left",
+          "gap": 40
+        },
+        {
+          "ref": "C15",
+          "target": "LCD1",
+          "ok": true,
+          "side": "top",
+          "gap": 40
+        },
+        {
+          "ref": "R5",
+          "target": "U5",
+          "ok": true,
+          "side": "top",
+          "gap": 160
+        },
+        {
+          "ref": "R6",
+          "target": "U6",
+          "ok": true,
+          "side": "top",
+          "gap": 160
+        },
+        {
+          "ref": "R7",
+          "target": "U6",
+          "ok": true,
+          "side": "bottom",
+          "gap": 160
+        },
+        {
+          "ref": "R10",
+          "target": "LCD1",
+          "ok": true,
+          "side": "top",
+          "gap": 160
+        }
+      ]
+    },
+    "separation": {
+      "planned": 4,
+      "alreadyOk": 4,
+      "moved": 0,
+      "fallback": 0,
+      "items": [
+        {
+          "ref": "U2",
+          "source": "U7",
+          "ok": true,
+          "action": "already",
+          "gap": 4086
+        },
+        {
+          "ref": "U3",
+          "source": "U7",
+          "ok": true,
+          "action": "already",
+          "gap": 3914
+        },
+        {
+          "ref": "U4",
+          "source": "U7",
+          "ok": true,
+          "action": "already",
+          "gap": 3729
+        },
+        {
+          "ref": "U5",
+          "source": "U7",
+          "ok": true,
+          "action": "already",
+          "gap": 4709
+        }
+      ]
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": false,
+  "experienceRecorded": true
+}

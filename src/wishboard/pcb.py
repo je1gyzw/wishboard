@@ -69,6 +69,17 @@ try {
 await eda.dmt_EditorControl.openDocument(pcb.uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(pcb.uuid, 30000);
 
+// 0) 可选：按 eda.json 的 layers/copperLayers 设置铜层数（例如 4 层）
+const COPPER_LAYERS = __LAYERS__;
+if (COPPER_LAYERS && COPPER_LAYERS > 0) {
+  try {
+    const layerRes = await eda.pcb_Layer.setTheNumberOfCopperLayers(Number(COPPER_LAYERS));
+    await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wl' + Math.random(), 800, r); });
+    out.copperLayers = Number(COPPER_LAYERS);
+    out.copperLayersSet = layerRes !== false;
+  } catch (e) { out.copperLayersErr = String(e && e.message || e).slice(0, 80); }
+}
+
 // 1) 从原理图导入
 out.imported = await eda.pcb_Document.importChanges(null, true);
 await new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('wb' + Math.random(), 2000, r); });
@@ -793,6 +804,7 @@ def _prepare_with_retry(
     via_pads: list[str] | None = None,
     edge_refs: list[str] | None = None,
     layout_plan: dict | None = None,
+    layers: int | None = None,
 ) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
@@ -800,7 +812,7 @@ def _prepare_with_retry(
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan, layers), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -850,6 +862,22 @@ def _module_order(case: Path) -> list[str]:
         return [str(x) for x in order]
     except (OSError, json.JSONDecodeError):
         return []
+
+
+def _copper_layers(case: Path) -> int | None:
+    """可选铜层数：eda.json 的 layers 或 copperLayers，仅接受 2..6。"""
+    config = case / "eda.json"
+    if not config.exists():
+        return None
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+        value = data.get("layers", data.get("copperLayers"))
+        if value is None:
+            return None
+        layers = int(value)
+        return layers if 2 <= layers <= 6 else None
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        return None
 
 
 def _case_gap(case: Path) -> int:
@@ -907,6 +935,7 @@ def _prepare_js(
     via_pads: list[str] | None = None,
     edge_refs: list[str] | None = None,
     layout_plan: dict | None = None,
+    layers: int | None = None,
 ) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
@@ -920,6 +949,7 @@ def _prepare_js(
         .replace("__VIA_PADS__", json.dumps(via_pads or [], ensure_ascii=False))
         .replace("__EDGE_REFS__", json.dumps(edge_refs or [], ensure_ascii=False))
         .replace("__LAYOUT_PLAN__", json.dumps(layout_plan or {}, ensure_ascii=False))
+        .replace("__LAYERS__", "null" if layers is None else str(int(layers)))
     )
 
 
@@ -971,11 +1001,12 @@ def run(
 
     stages: list[StageResult] = []
     gap_mil = _case_gap(case)
+    copper_layers = _copper_layers(case)
     layout_plan = build_layout_plan(case, enabled_override=layout_rules)
 
     prepared = _prepare_with_retry(
         session, size, timeout_ms, gap_mil, _module_order(case), _via_pads(case), _edge_refs(case),
-        layout_plan,
+        layout_plan, copper_layers,
     )
     stages.append(StageResult("prepare", True, prepared))
 
@@ -1036,6 +1067,7 @@ def run(
         "drcByType": finished.get("drcByType"),
         "files": finished.get("files"),
         "gapMil": gap_mil,
+        "layers": prepared.get("copperLayers") or copper_layers,
         "slotFix": slot_fixed,
         "layoutPlan": layout_plan.get("summary"),
         "layoutRules": prepared.get("layoutRules"),

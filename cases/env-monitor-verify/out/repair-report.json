@@ -1,0 +1,14 @@
+{
+  "case": "env-monitor-verify",
+  "refs": 38,
+  "pinsMissing": [],
+  "changes": [],
+  "unresolved": [],
+  "stats": {
+    "components": 38,
+    "nets": 73,
+    "endpoints": 189,
+    "power_nets": 3
+  },
+  "pass": true
+}

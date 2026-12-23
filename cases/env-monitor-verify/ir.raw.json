@@ -1,0 +1,1509 @@
+{
+  "project": "wb-env-verify",
+  "board_mm": [
+    200.0,
+    140.0
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "part": "LCKFB-DKX-STM32F103C8T6",
+      "footprint": "CONN-TH_L53.3-W22.9_STM32F103C8T6-CARD",
+      "lcsc": null,
+      "value": "STM32F103C8T6 系统板",
+      "note": "STM32F103C8T6 系统板"
+    },
+    {
+      "ref": "U2",
+      "part": "SCD41-D-R2",
+      "footprint": "LGA-20_L10.1-W10.1-P1.25-TL",
+      "lcsc": null,
+      "value": "CO2 传感器 SCD41 (400-5000ppm, I2C)",
+      "note": "CO2 传感器 SCD41 (400-5000ppm, I2C)"
+    },
+    {
+      "ref": "U3",
+      "part": "BME688",
+      "footprint": "LGA-8_L3.0-W3.0-P0.80-TR-1",
+      "lcsc": null,
+      "value": "VOC/IAQ 气体传感器 BME688 (I2C)",
+      "note": "VOC/IAQ 气体传感器 BME688 (I2C)"
+    },
+    {
+      "ref": "U4",
+      "part": "SHT40-AD1P-R2",
+      "footprint": "SENSORM-SMD_SHT40-AD1B",
+      "lcsc": null,
+      "value": "温湿度传感器 SHT40 (I2C)",
+      "note": "温湿度传感器 SHT40 (I2C)"
+    },
+    {
+      "ref": "U5",
+      "part": "ZMOD4510AI2R",
+      "footprint": "LGA-12_L3.0-W3.0-P0.50-BL_RENESAS_ZMOD44XX",
+      "lcsc": null,
+      "value": "O3/NO2 气体传感器 ZMOD4510 (I2C)",
+      "note": "O3/NO2 气体传感器 ZMOD4510 (I2C)"
+    },
+    {
+      "ref": "U6",
+      "part": "ZPH01",
+      "footprint": "SENSOR-TH_ZPH01",
+      "lcsc": null,
+      "value": "PM2.5 粉尘传感器 ZPH01 (5V UART)",
+      "note": "PM2.5 粉尘传感器 ZPH01 (5V UART)"
+    },
+    {
+      "ref": "U7",
+      "part": "AMS1117-3.3",
+      "footprint": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
+      "lcsc": null,
+      "value": "3.3V LDO 1A",
+      "note": "3.3V LDO 1A"
+    },
+    {
+      "ref": "LCD1",
+      "part": "HS280S010B",
+      "footprint": "LCD-TH_HS280S010B",
+      "lcsc": null,
+      "value": "2.8寸 320x240 彩色触摸屏 ST7789V",
+      "note": "2.8寸 320x240 彩色触摸屏 ST7789V"
+    },
+    {
+      "ref": "USB-C1",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
+      "lcsc": null,
+      "value": "USB-C 5V 供电输入",
+      "note": "USB-C 5V 供电输入"
+    },
+    {
+      "ref": "Q1",
+      "part": "S8550",
+      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "lcsc": null,
+      "value": "蜂鸣器 PNP 驱动",
+      "note": "蜂鸣器 PNP 驱动"
+    },
+    {
+      "ref": "BZ1",
+      "part": "有源蜂鸣器直径9*5.5mm3V",
+      "footprint": "BUZ-TH_BD9.0-P5.00-D0.6-L-FD",
+      "lcsc": null,
+      "value": "3V 有源蜂鸣器",
+      "note": "3V 有源蜂鸣器"
+    },
+    {
+      "ref": "LED1",
+      "part": "KO-0805",
+      "footprint": "LED0805-RD",
+      "lcsc": null,
+      "value": "电源指示灯",
+      "note": "电源指示灯"
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k CC1",
+      "note": "5.1k CC1"
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k CC2",
+      "note": "5.1k CC2"
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k I2C SDA",
+      "note": "4.7k I2C SDA"
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "4.7k I2C SCL",
+      "note": "4.7k I2C SCL"
+    },
+    {
+      "ref": "R5",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k ZMOD RES",
+      "note": "10k ZMOD RES"
+    },
+    {
+      "ref": "R6",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k ZPH TX",
+      "note": "1k ZPH TX"
+    },
+    {
+      "ref": "R7",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k ZPH RX",
+      "note": "1k ZPH RX"
+    },
+    {
+      "ref": "R8",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k BUZZER",
+      "note": "1k BUZZER"
+    },
+    {
+      "ref": "R9",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k BUZZER PU",
+      "note": "10k BUZZER PU"
+    },
+    {
+      "ref": "R10",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10R LCD BL",
+      "note": "10R LCD BL"
+    },
+    {
+      "ref": "R11",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k LED",
+      "note": "1k LED"
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF USB",
+      "note": "100nF USB"
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF 5V",
+      "note": "10uF 5V"
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF 3V3",
+      "note": "10uF 3V3"
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF 3V3",
+      "note": "100nF 3V3"
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF CO2",
+      "note": "100nF CO2"
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF CO2",
+      "note": "10uF CO2"
+    },
+    {
+      "ref": "C7",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF VOC",
+      "note": "100nF VOC"
+    },
+    {
+      "ref": "C8",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF T/H",
+      "note": "100nF T/H"
+    },
+    {
+      "ref": "C9",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "1uF O3",
+      "note": "1uF O3"
+    },
+    {
+      "ref": "C10",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF O3",
+      "note": "100nF O3"
+    },
+    {
+      "ref": "C11",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF O3 IO",
+      "note": "100nF O3 IO"
+    },
+    {
+      "ref": "C12",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF PM",
+      "note": "100nF PM"
+    },
+    {
+      "ref": "C13",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF PM",
+      "note": "10uF PM"
+    },
+    {
+      "ref": "C14",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF LCD",
+      "note": "100nF LCD"
+    },
+    {
+      "ref": "C15",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF LCD",
+      "note": "10uF LCD"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS_5V",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "2"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "7"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "10"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "15"
+        },
+        {
+          "ref": "U7",
+          "pin": "3"
+        },
+        {
+          "ref": "U6",
+          "pin": "3"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "C12",
+          "pin": "1"
+        },
+        {
+          "ref": "C13",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "VCC_3V3",
+      "kind": "power",
+      "endpoints": [
+        {
+          "ref": "U7",
+          "pin": "2"
+        },
+        {
+          "ref": "U7",
+          "pin": "4"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "20"
+        },
+        {
+          "ref": "U1",
+          "pin": "38"
+        },
+        {
+          "ref": "U2",
+          "pin": "7"
+        },
+        {
+          "ref": "U2",
+          "pin": "19"
+        },
+        {
+          "ref": "U3",
+          "pin": "8"
+        },
+        {
+          "ref": "U3",
+          "pin": "6"
+        },
+        {
+          "ref": "U3",
+          "pin": "2"
+        },
+        {
+          "ref": "U4",
+          "pin": "3"
+        },
+        {
+          "ref": "U5",
+          "pin": "5"
+        },
+        {
+          "ref": "U5",
+          "pin": "10"
+        },
+        {
+          "ref": "U5",
+          "pin": "12"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "1"
+        },
+        {
+          "ref": "C5",
+          "pin": "1"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        },
+        {
+          "ref": "C7",
+          "pin": "1"
+        },
+        {
+          "ref": "C8",
+          "pin": "1"
+        },
+        {
+          "ref": "C9",
+          "pin": "1"
+        },
+        {
+          "ref": "C10",
+          "pin": "1"
+        },
+        {
+          "ref": "C11",
+          "pin": "1"
+        },
+        {
+          "ref": "C14",
+          "pin": "1"
+        },
+        {
+          "ref": "C15",
+          "pin": "1"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        },
+        {
+          "ref": "R4",
+          "pin": "1"
+        },
+        {
+          "ref": "R5",
+          "pin": "1"
+        },
+        {
+          "ref": "R10",
+          "pin": "1"
+        },
+        {
+          "ref": "R11",
+          "pin": "1"
+        },
+        {
+          "ref": "Q1",
+          "pin": "2"
+        },
+        {
+          "ref": "R9",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "1"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "8"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "9"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "16"
+        },
+        {
+          "ref": "USB-C1",
+          "pin": "17"
+        },
+        {
+          "ref": "U7",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "19"
+        },
+        {
+          "ref": "U1",
+          "pin": "39"
+        },
+        {
+          "ref": "U1",
+          "pin": "40"
+        },
+        {
+          "ref": "U2",
+          "pin": "6"
+        },
+        {
+          "ref": "U2",
+          "pin": "20"
+        },
+        {
+          "ref": "U2",
+          "pin": "21"
+        },
+        {
+          "ref": "U3",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "7"
+        },
+        {
+          "ref": "U3",
+          "pin": "5"
+        },
+        {
+          "ref": "U4",
+          "pin": "4"
+        },
+        {
+          "ref": "U4",
+          "pin": "5"
+        },
+        {
+          "ref": "U5",
+          "pin": "6"
+        },
+        {
+          "ref": "U5",
+          "pin": "7"
+        },
+        {
+          "ref": "U5",
+          "pin": "9"
+        },
+        {
+          "ref": "U6",
+          "pin": "1"
+        },
+        {
+          "ref": "U6",
+          "pin": "5"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "2"
+        },
+        {
+          "ref": "BZ1",
+          "pin": "2"
+        },
+        {
+          "ref": "LED1",
+          "pin": "1"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        },
+        {
+          "ref": "C5",
+          "pin": "2"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "2"
+        },
+        {
+          "ref": "C8",
+          "pin": "2"
+        },
+        {
+          "ref": "C9",
+          "pin": "2"
+        },
+        {
+          "ref": "C10",
+          "pin": "2"
+        },
+        {
+          "ref": "C11",
+          "pin": "2"
+        },
+        {
+          "ref": "C12",
+          "pin": "2"
+        },
+        {
+          "ref": "C13",
+          "pin": "2"
+        },
+        {
+          "ref": "C14",
+          "pin": "2"
+        },
+        {
+          "ref": "C15",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "I2C1_SDA",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "15"
+        },
+        {
+          "ref": "U2",
+          "pin": "10"
+        },
+        {
+          "ref": "U3",
+          "pin": "3"
+        },
+        {
+          "ref": "U4",
+          "pin": "1"
+        },
+        {
+          "ref": "U5",
+          "pin": "2"
+        },
+        {
+          "ref": "R3",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "I2C1_SCL",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "14"
+        },
+        {
+          "ref": "U2",
+          "pin": "9"
+        },
+        {
+          "ref": "U3",
+          "pin": "4"
+        },
+        {
+          "ref": "U4",
+          "pin": "2"
+        },
+        {
+          "ref": "U5",
+          "pin": "1"
+        },
+        {
+          "ref": "R4",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "ZMOD_INT",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "3"
+        },
+        {
+          "ref": "U1",
+          "pin": "16"
+        }
+      ]
+    },
+    {
+      "name": "ZMOD_RES",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "11"
+        },
+        {
+          "ref": "R5",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "ZPH_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U6",
+          "pin": "4"
+        },
+        {
+          "ref": "R6",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "MCU_USART3_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "36"
+        }
+      ]
+    },
+    {
+      "name": "MCU_USART3_TX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "35"
+        },
+        {
+          "ref": "R7",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "ZPH_RX",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R7",
+          "pin": "2"
+        },
+        {
+          "ref": "U6",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "LCD_SCK",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "30"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "LCD_MOSI",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "32"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "LCD_MISO",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "31"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "9"
+        }
+      ]
+    },
+    {
+      "name": "LCD_CS",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "29"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "LCD_DC",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "33"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "LCD_RST",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "34"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "LCD_BL",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "LCD1",
+          "pin": "8"
+        },
+        {
+          "ref": "R10",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "TOUCH_SCK",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "2"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "10"
+        }
+      ]
+    },
+    {
+      "name": "TOUCH_CS",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "1"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "11"
+        }
+      ]
+    },
+    {
+      "name": "TOUCH_MOSI",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "4"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "12"
+        }
+      ]
+    },
+    {
+      "name": "TOUCH_MISO",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "3"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "13"
+        }
+      ]
+    },
+    {
+      "name": "TOUCH_IRQ",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "17"
+        },
+        {
+          "ref": "LCD1",
+          "pin": "14"
+        }
+      ]
+    },
+    {
+      "name": "BUZZER_BASE",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R8",
+          "pin": "1"
+        },
+        {
+          "ref": "R9",
+          "pin": "2"
+        },
+        {
+          "ref": "Q1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "BUZZER_DRV",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "Q1",
+          "pin": "3"
+        },
+        {
+          "ref": "BZ1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "LED_A",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "R11",
+          "pin": "2"
+        },
+        {
+          "ref": "LED1",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "CC1",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "3"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "CC2",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "11"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_7",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_8",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_9",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "9"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_10",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "10"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_11",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "11"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_12",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "12"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_13",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "13"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_18",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "18"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_21",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "21"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_22",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "22"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_23",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "23"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_24",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "24"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_25",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "25"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_26",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "26"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_27",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "27"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_28",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "28"
+        }
+      ]
+    },
+    {
+      "name": "NC_U1_37",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "37"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_1",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_2",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_3",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_4",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_8",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_11",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "11"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_12",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "12"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_13",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "13"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_14",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "14"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_15",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "15"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_16",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "16"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_17",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "17"
+        }
+      ]
+    },
+    {
+      "name": "NC_U2_18",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "18"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_4",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "NC_U5_8",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "U5",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "NC_LCD1_15",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "LCD1",
+          "pin": "15"
+        }
+      ]
+    },
+    {
+      "name": "NC_LCD1_16",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "LCD1",
+          "pin": "16"
+        }
+      ]
+    },
+    {
+      "name": "NC_LCD1_17",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "LCD1",
+          "pin": "17"
+        }
+      ]
+    },
+    {
+      "name": "NC_LCD1_18",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "LCD1",
+          "pin": "18"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_4",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_5",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "5"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_6",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "6"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_12",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "12"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_13",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "13"
+        }
+      ]
+    },
+    {
+      "name": "NC_USB-C1_14",
+      "kind": "noconnect",
+      "endpoints": [
+        {
+          "ref": "USB-C1",
+          "pin": "14"
+        }
+      ]
+    },
+    {
+      "name": "MCU_BUZZER",
+      "kind": "signal",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "R8",
+          "pin": "2"
+        }
+      ]
+    }
+  ]
+}
