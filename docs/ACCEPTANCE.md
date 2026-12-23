@@ -41,7 +41,7 @@
   - 槽区自动绕行后（先在工程副本端到端运行完整 `wishboard pcb --slot-fix`，再把修复后的工程与制造文件/报告同步回基线并重跑 `verify`）：**0 飞线 / 577 走线 / 61 过孔 / DRC 0**，`slotFix` 5 条全部绕行（CC1 由 15 层换到 16 层、VBUS_5V 换层、VCC_3V3/GND/MCU_USART3_RX 同层绕行），四份制造文件齐全；基线 `verify` **10/10**
   - `layoutRules`：`clusters=5`，`near 19/19` 落位（fallback 0），热源 separation 4/4 alreadyOk；2 层 200×140 对照：13 飞线 / 24 DRC，启用 4 层配置后飞线清零
   - 补充验证（最早在工程副本 `.tmp/probe-slotfix-evidence` 上单跑槽区阶段，证据 `docs/probes/SLOTFIX-VERIFY-COPY.json`）：重开工程复查 issues 0 / slot 0；强制 `out.kept=false` 回退验证 DRC 5→0→5、走线 528→538→528、`revertUncertain=false`
-  - 说明：当前 `out/pcb-report.json` 的 `slotFix.backupDir`/`sessionId` 来自上述副本运行，工程与制造文件已同步回基线；基线工程 `design/wb-env-verify` 已不再是 5 条违例状态
+  - 说明：当前 `out/pcb-report.json` 的 `slotFix.backupDir`/`sessionId` 来自上述副本运行，工程与制造文件已同步回基线；同步后重新打开基线工程做实时只读 `pcb_Drc.checkDetailed` 复核：`issues=0 / slot=0`；基线工程 `design/wb-env-verify` 已不再是 5 条违例状态
 - 证据：`cases/env-monitor-verify/out/verify-report.json`（10/10）、`out/pcb-report.json`（`slotFix.kept=true`、`remaining=0`）、`out/schlayout-report.json`、`out/schematic-report.json`、`docs/probes/SLOTFIX-VERIFY-COPY.json`
 
 ### R3 · 原 env-monitor 案例（已有手工 PCB）

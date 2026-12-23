@@ -8,7 +8,7 @@
 
 | 能力 | 实现 | 真实环境验证 | 证据 |
 | --- | --- | --- | --- |
-| 槽区自动绕行 `--slot-fix` | `src/wishboard/pcb.py`：按 DRC `obj1/obj2` 定位；SMD 焊盘按铜层遮挡、通孔/槽孔/过孔/同层走线/槽区包围盒障碍；同层受阻且两端有同网过孔时可换启用铜层；失败自动回退；运行前备份工程到 `.tmp/slotfix-backup-*` | 环境监测 4 层板：完整 `wishboard pcb --slot-fix` 端到端副本运行，5 条 `Track-Slot Region` → 0，**0 飞线 / 0 DRC / 577 走线 / 61 过孔**，四份制造文件齐全；基线已同步并 `verify` **10/10** | `cases/env-monitor-verify/out/pcb-report.json`、`cases/env-monitor-verify/out/verify-report.json`、`docs/probes/SLOTFIX-VERIFY-COPY.json` |
+| 槽区自动绕行 `--slot-fix` | `src/wishboard/pcb.py`：按 DRC `obj1/obj2` 定位；SMD 焊盘按铜层遮挡、通孔/槽孔/过孔/同层走线/槽区包围盒障碍；同层受阻且两端有同网过孔时可换启用铜层；失败自动回退；运行前备份工程到 `.tmp/slotfix-backup-*` | 环境监测 4 层板：完整 `wishboard pcb --slot-fix` 端到端副本运行，5 条 `Track-Slot Region` → 0，**0 飞线 / 0 DRC / 577 走线 / 61 过孔**，四份制造文件齐全；基线已同步并 `verify` **10/10**；同步后重开基线工程实时只读 DRC 探测 issues=0 / slot=0 | `cases/env-monitor-verify/out/pcb-report.json`、`cases/env-monitor-verify/out/verify-report.json`、`docs/probes/SLOTFIX-VERIFY-COPY.json` |
 | 槽区回退与持久化 | 改后校验"穿槽减少且非槽 DRC 不增加"，否则回退；记录 `revertUncertain` 与 `restoreHint` | 强制 `out.kept=false`：DRC 5→0→5、走线 528→538→528、`revertUncertain=false`；重开工程复查 issues 0 | `docs/probes/SLOTFIX-VERIFY-COPY.json` |
 | 槽区报告明细 | `FINISH_JS` 的 `slotViolations` 增加 `obj1Id`/`obj2Id` | 单测覆盖 | `tests/test_pcb_layout.py` |
 | 备用图页复用加固 | `place.py` 保守预估（单页 ≥18 器件，最多 2 个）；`AUTO_SPLIT_JS` 传入 `__USED__` 排除已用页名，并用 `getAllPrimitiveId("part")` 确认备用页为空 | 自动拆页工程副本实测各页器件数：主控与电源 21 / SPARE_1 17 / SPARE_2 0 / SPARE_3 0（再次拆页会跳过非空 SPARE_1） | `README.md`、`docs/ACCEPTANCE.md` R4、`tests/test_place_spares.py` |
@@ -29,7 +29,7 @@
 | 项 | 现状 | 下一步 |
 | --- | --- | --- |
 | 多组连续自动拆页 | 真机只触发了 1→2 页（复用 SPARE_1）；多组连续拆页（SPARE_1→SPARE_2→…）仅由空页探测与静态逻辑覆盖，未真机触发；首轮 `autoPagination.triggered=true` 报告被重跑覆盖 | 新建 3 组以上拆页案例或参数化图纸/分组，保留首轮报告 |
-| `run --auto-fix` 槽区真实二次重试 | `pcb --slot-fix` 已端到端真机通过；auto-fix 触发逻辑由单测覆盖，尚未在环境监测副本上真实执行"失败→自动启用 slot_fix→通过"两次 PCB 重布 | 在副本上跑 `run --case <copy> --from pcb --to verify --auto-fix`，确认 `autoFix.applied` 与最终 10/10 |
+| `run --auto-fix` 槽区真实二次重试 | `pcb --slot-fix` 已端到端真机通过；auto-fix 触发逻辑由单测覆盖，尚未在环境监测副本上真实执行"失败→自动启用 slot_fix→通过"两次 PCB 重布。当前只要报告含槽区 DRC 就会触发一次重试（即使同时有飞线/其他 DRC），最多额外跑一次 PCB，其他问题仍在时最终仍失败 | 在副本上跑 `run --case <copy> --from pcb --to verify --auto-fix`，确认 `autoFix.applied` 与最终 10/10 |
 | 从 plan/map/place 起的全从零单命令 `run` | real-verify2 副本已从 group 跑到 verify 通过；plan（模型）与 map/place 从零串联未真机重跑 | 选一个小案例在副本上跑完整 `run`，保留 `run-report.json` |
 | practice-555 / esp12f-core4l 规则开关矩阵 | 两案例现有 PCB 报告均 0 DRC，但本轮未重跑 rules on/off 对照 | 在副本上分别跑规则开/关两轮，记录飞线/走线/过孔/DRC 对比 |
 | 槽区避障算法边界 | 只处理 `Track-Slot Region`；焊盘用圆近似；未避让板边/keepout；换层要求两端已有同网过孔；不自动加过孔；不重新检查飞线；Via/Pad/Hole-Slot Region 未自动绕行 | 见 §3 Phase N2 |
