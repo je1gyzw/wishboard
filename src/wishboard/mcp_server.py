@@ -84,6 +84,7 @@ TOOLS: list[dict[str, Any]] = [
                 "from": {"type": "string", "description": "起始阶段：plan/map/group/place/repair/layout/schematic/pcb/verify"},
                 "to": {"type": "string", "description": "结束阶段，默认 verify"},
                 "retries": {"type": "integer", "description": "阶段异常时重试次数（0-3；plan/place 不重试）", "minimum": 0, "maximum": 3},
+                "autoFix": {"type": "boolean", "description": "启用有界自动修复（默认 false）：原理图重跑一次、PCB 规则失败回退传统布局一次"},
                 "cols": {"type": "integer", "description": "place 摆放列数", "minimum": 1},
                 "dryRun": {"type": "boolean", "description": "只返回阶段计划，不调用模型/EDA"},
             },
@@ -372,6 +373,7 @@ def _run_run(args: dict[str, Any]) -> dict[str, Any]:
         retries=int(args.get("retries") or 0),
         cols=int(args.get("cols") or 6),
         dry_run=bool(args.get("dryRun", False)),
+        auto_fix=bool(args.get("autoFix", False)),
     )
     ok = bool(report.get("pass"))
     failures: list[str] = []

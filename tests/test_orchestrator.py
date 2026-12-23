@@ -191,5 +191,100 @@ def test_cli_run_dry_run_and_missing_case(tmp_path: Path) -> None:
     result = runner.invoke(app, ["run", "做一个测试板", "--case", str(tmp_path / "x"), "--dry-run", "--json"])
     assert result.exit_code == 0
     assert "plan" in result.output and "verify" in result.output
+    result_auto = runner.invoke(app, [
+        "run", "做一个测试板", "--case", str(tmp_path / "x"), "--dry-run", "--auto-fix", "--json",
+    ])
+    assert result_auto.exit_code == 0 and "autoFix" in result_auto.output
     result2 = runner.invoke(app, ["run", "--dry-run"])
     assert result2.exit_code == 2
+
+
+def test_auto_fix_reruns_schematic_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = make_ready_case(tmp_path)
+    calls = {"n": 0}
+
+    def flaky_schematic(c, s, project_dir=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "pass": False, "total": 4, "matched": 3, "placed": 0, "noConnect": 0,
+                "missing": [{"ref": "R1", "pin": "1", "want": "VCC"}],
+                "wrong": [], "badNoConnect": [], "extra": [],
+            }
+        return {
+            "pass": True, "total": 4, "matched": 4, "placed": 1, "noConnect": 0,
+            "missing": [], "wrong": [], "badNoConnect": [], "extra": [],
+        }
+
+    monkeypatch.setattr(O, "run_schematic", flaky_schematic)
+    report = O.run_pipeline(case, session="sess", start="schematic", end="schematic", auto_fix=True)
+    assert report["pass"] is True
+    assert calls["n"] == 2
+    stage = report["stages"][0]
+    assert stage["attempts"] == 2
+    assert stage["autoFixes"][0]["kind"] == "rerun-schematic"
+    assert report["autoFix"] == {
+        "enabled": True,
+        "applied": [{"stage": "schematic", "kind": "rerun-schematic", "detail": stage["autoFixes"][0]["detail"], "attempt": 1}],
+    }
+
+    # 默认关闭 auto-fix：失败一次即停
+    calls["n"] = 0
+
+    def always_fail(c, s, project_dir=None):
+        calls["n"] += 1
+        return {"pass": False, "total": 4, "matched": 3, "placed": 0, "noConnect": 0,
+                "missing": [{"ref": "R1", "pin": "1", "want": "VCC"}],
+                "wrong": [], "badNoConnect": [], "extra": []}
+
+    monkeypatch.setattr(O, "run_schematic", always_fail)
+    report2 = O.run_pipeline(case, session="sess", start="schematic", end="schematic", auto_fix=False)
+    assert report2["pass"] is False and calls["n"] == 1
+    assert report2["autoFix"] == {"enabled": False, "applied": []}
+
+
+def test_auto_fix_pcb_falls_back_to_legacy_layout_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = make_ready_case(tmp_path)
+    calls: list = []
+
+    def fake_pcb(c, s, board_mm=None, layout_rules=None):
+        calls.append(layout_rules)
+        if layout_rules is None:
+            return {
+                "pass": False, "layoutRules": {"enabled": True, "near": {"planned": 2, "placed": 1, "fallback": 1}},
+                "ratlines": 2, "drc": 1, "tracks": 10, "vias": 1, "files": {}, "boardMm": [40.0, 30.0], "components": 2,
+            }
+        return {
+            "pass": True, "layoutRules": {"enabled": False, "near": {"planned": 0, "placed": 0, "fallback": 0}},
+            "ratlines": 0, "drc": 0, "tracks": 12, "vias": 2,
+            "files": {"Gerber.zip": {"saved": True}}, "boardMm": [40.0, 30.0], "components": 2,
+        }
+
+    monkeypatch.setattr(O, "run_pcb", fake_pcb)
+    report = O.run_pipeline(case, session="sess", start="pcb", end="pcb", auto_fix=True)
+    assert report["pass"] is True
+    assert calls == [None, False]
+    stage = report["stages"][0]
+    assert stage["attempts"] == 2
+    assert stage["autoFixes"][0]["kind"] == "disable-layout-rules"
+    assert report["autoFix"]["enabled"] is True and len(report["autoFix"]["applied"]) == 1
+    assert report["autoFix"]["applied"][0]["stage"] == "pcb"
+
+    # 回退后仍失败：不再无限重试（总共恰好 2 次）
+    calls.clear()
+
+    def always_fail(c, s, board_mm=None, layout_rules=None):
+        calls.append(layout_rules)
+        return {
+            "pass": False, "layoutRules": {"enabled": layout_rules is None},
+            "ratlines": 3, "drc": 2, "tracks": 5, "vias": 0, "files": {},
+            "boardMm": [40.0, 30.0], "components": 2,
+        }
+
+    monkeypatch.setattr(O, "run_pcb", always_fail)
+    report2 = O.run_pipeline(case, session="sess", start="pcb", end="pcb", auto_fix=True)
+    assert report2["pass"] is False and report2["failedStage"] == "pcb"
+    assert calls == [None, False]
+    assert report2["stages"][0]["attempts"] == 2
+    assert len(report2["autoFix"]["applied"]) == 1
+    assert report2["nextActions"]

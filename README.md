@@ -132,6 +132,7 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - `run` 复用各阶段已有函数，不复制 EDA 逻辑；阶段失败即停，并写 `cases/<案例>/out/run-report.json`
   （每阶段状态/耗时/摘要/错误/nextActions，verify 报告内嵌）。
 - 阶段异常时可用 `--retries 1..3` 重试；`plan` 与 `place` 不自动重试（`place` 会新建工程，避免重复工程）。
+- `--auto-fix`（默认关闭）启用有界自愈：`schematic` 失败后幂等重跑一次；`pcb` 在智能布局规则启用时失败，自动回退 `layout_rules=False`（传统布局）重试一次；每个策略最多用一次，每次尝试写入 `run-report.json` 的 `stages[*].autoFixes` 与顶层 `autoFix.applied`，仍不通过则安全停止。MCP `wishboard_run` 对应参数 `autoFix`。
 - `verify` 只读已落盘报告与产物，不调用 EDA；通过口径：7 项检查全通过（IR/映射/工程/原理图/排版/PCB/制造文件），
   结果写 `out/verify-report.json`，退出码 0/1。
 

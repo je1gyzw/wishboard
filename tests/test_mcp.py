@@ -155,7 +155,7 @@ def test_run_tool_maps_arguments_and_reports_failure(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(orchestrator, "run_pipeline", fake_run)
     result = call_tool("wishboard_run", {
         "case": "cases/mini", "wish": "测试", "session": "s1", "board": "50x40",
-        "from": "pcb", "to": "pcb", "retries": 1, "cols": 4,
+        "from": "pcb", "to": "pcb", "retries": 1, "cols": 4, "autoFix": True,
     })
     assert result["isError"] is True
     env = result["structuredContent"]
@@ -170,6 +170,7 @@ def test_run_tool_maps_arguments_and_reports_failure(monkeypatch: pytest.MonkeyP
     assert captured["start"] == "pcb" and captured["end"] == "pcb"
     assert captured["retries"] == 1 and captured["cols"] == 4
     assert captured["dry_run"] is False
+    assert captured["auto_fix"] is True
 
 
 def test_plan_tool_envelope(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:

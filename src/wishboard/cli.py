@@ -561,6 +561,7 @@ def run(
     start: str = typer.Option("", "--from", help="从指定阶段开始：plan/map/group/place/repair/layout/schematic/pcb/verify"),
     end: str = typer.Option("verify", "--to", help="执行到指定阶段为止"),
     retries: int = typer.Option(0, "--retries", help="阶段异常时最多重试次数（0-3；plan/place 不重试）"),
+    auto_fix: bool = typer.Option(False, "--auto-fix", help="有界自动修复：原理图失败重跑一次；PCB 规则启用失败时回退传统布局重试一次"),
     cols: int = typer.Option(6, "--cols", help="place 摆放列数"),
     dry_run: bool = typer.Option(False, "--dry-run", help="只显示将执行的阶段，不调用模型/EDA"),
     as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
@@ -574,6 +575,7 @@ def run(
         report = orchestrator_mod.run_pipeline(
             case, wish=wish or None, session=session or None, board_mm=size,
             start=start or None, end=end, retries=retries, cols=cols, dry_run=dry_run,
+            auto_fix=auto_fix,
         )
     except (ValueError, FileNotFoundError) as exc:
         console.print(f"[red]{exc}[/red]")

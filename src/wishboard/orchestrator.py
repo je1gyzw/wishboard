@@ -261,10 +261,15 @@ def _execute_stage(name: str, case: Path, state: dict[str, Any]) -> tuple[bool, 
     if name == "pcb":
         session = _ensure_session(case, session)
         state["session"] = session
-        report = run_pcb(case, session, board_mm=state.get("board_mm"))
+        pcb_kwargs: dict[str, Any] = {"board_mm": state.get("board_mm")}
+        if state.get("pcb_layout_rules") is not None:
+            pcb_kwargs["layout_rules"] = state.get("pcb_layout_rules")
+        report = run_pcb(case, session, **pcb_kwargs)
         files = report.get("files") or {}
         files_ok = bool(files) and all(isinstance(info, dict) and info.get("saved") for info in files.values())
         ok = bool(report.get("pass"))
+        layout_info = report.get("layoutRules") if isinstance(report.get("layoutRules"), dict) else {}
+        near_info = layout_info.get("near") if isinstance(layout_info.get("near"), dict) else {}
         summary = {
             "projectName": report.get("projectName"),
             "boardMm": report.get("boardMm"),
@@ -276,6 +281,9 @@ def _execute_stage(name: str, case: Path, state: dict[str, Any]) -> tuple[bool, 
             "drcByType": report.get("drcByType"),
             "routeState": report.get("routeState"),
             "filesOk": files_ok,
+            "layoutRulesEnabled": bool(layout_info.get("enabled")),
+            "nearPlaced": near_info.get("placed"),
+            "nearFallback": near_info.get("fallback"),
         }
         error = "" if ok else f"飞线 {summary['ratlines']}、DRC {summary['drc']}"
         return ok, summary, error, [] if ok else list(STAGE_ACTIONS["pcb"])
@@ -296,6 +304,26 @@ def _execute_stage(name: str, case: Path, state: dict[str, Any]) -> tuple[bool, 
     raise ValueError(f"未知阶段 {name!r}")
 
 
+def _choose_auto_fix(
+    name: str,
+    summary: dict,
+    state: dict[str, Any],
+    used: set[str],
+) -> dict[str, Any] | None:
+    """有界自动修复策略：只处理可确定性回退的场景，每个策略最多用一次。"""
+    if name == "schematic" and "rerun-schematic" not in used:
+        return {
+            "kind": "rerun-schematic",
+            "detail": "原理图逐引脚/排版补连后仍未通过，重跑一次 schematic（幂等补连）",
+        }
+    if name == "pcb" and summary.get("layoutRulesEnabled") and "disable-layout-rules" not in used:
+        return {
+            "kind": "disable-layout-rules",
+            "detail": "PCB 在智能布局规则启用时未通过，回退传统布局（layout_rules=False）重试一次",
+        }
+    return None
+
+
 def run_pipeline(
     case_dir: str | Path,
     *,
@@ -308,8 +336,15 @@ def run_pipeline(
     cols: int = 6,
     dry_run: bool = False,
     client: Any = None,
+    auto_fix: bool = False,
 ) -> dict:
-    """执行统一流水线并返回汇总；除 dry-run 外写 <case>/out/run-report.json。"""
+    """执行统一流水线并返回汇总；除 dry-run 外写 <case>/out/run-report.json。
+
+    auto_fix=False（默认）时阶段失败即停；auto_fix=True 时启用有界修复：
+    - schematic 失败后重跑一次（幂等补连）；
+    - PCB 在智能布局规则启用时失败，回退 layout_rules=False 重试一次。
+    每次修复写入 stages[*].autoFixes 与顶层 autoFix.applied。
+    """
     case = Path(case_dir).resolve()
     if not case.exists() and not wish:
         raise FileNotFoundError(f"案例目录不存在：{case}（新案例请提供需求文本）")
@@ -326,6 +361,7 @@ def run_pipeline(
             "pass": True,
             "failedStage": None,
             "nextActions": [],
+            "autoFix": {"enabled": bool(auto_fix), "applied": []},
             "stages": [{"name": name, "status": "planned"} for name in stages],
             "verify": None,
         }
@@ -339,40 +375,58 @@ def run_pipeline(
         "cols": cols,
         "client": client,
         "verifyReport": None,
+        "pcb_layout_rules": None,
     }
     results: list[dict] = []
     failed_stage: str | None = None
     final_actions: list[str] = []
+    all_fixes: list[dict] = []
 
     for name in stages:
-        allowed = 1 if name in ("plan", "place") else 1 + max(0, min(int(retries), 3))
+        max_exception_attempts = 1 if name in ("plan", "place") else 1 + max(0, min(int(retries), 3))
         attempts = 0
+        exception_failures = 0
+        used_fixes: set[str] = set()
+        stage_fixes: list[dict] = []
         outcome: dict | None = None
-        while attempts < allowed:
+        while True:
             attempts += 1
             started = time.perf_counter()
             try:
                 ok, summary, error, actions = _execute_stage(name, case, state)
-                duration = int((time.perf_counter() - started) * 1000)
-                if ok:
-                    outcome = {"name": name, "status": "passed", "attempts": attempts,
-                               "durationMs": duration, "summary": summary}
-                else:
-                    outcome = {"name": name, "status": "failed", "attempts": attempts,
-                               "durationMs": duration, "summary": summary, "error": error,
-                               "nextActions": actions or list(STAGE_ACTIONS.get(name, []))}
-                break
             except Exception as exc:  # noqa: BLE001 - 阶段错误写进报告，不中断整份报告落盘
                 duration = int((time.perf_counter() - started) * 1000)
-                if attempts < allowed:
+                exception_failures += 1
+                if exception_failures < max_exception_attempts:
                     continue
-                actions = list(STAGE_ACTIONS.get(name, []))
+                exc_actions = list(STAGE_ACTIONS.get(name, []))
                 if name in ("map", "place", "repair", "layout", "schematic", "pcb") and not state.get("session"):
-                    actions.append("确认嘉立创EDA专业版已打开工程，或传入 --session <id>")
+                    exc_actions.append("确认嘉立创EDA专业版已打开工程，或传入 --session <id>")
                 outcome = {"name": name, "status": "error", "attempts": attempts,
                            "durationMs": duration, "summary": {},
                            "error": f"{type(exc).__name__}: {exc}"[:800],
-                           "nextActions": actions}
+                           "nextActions": exc_actions, "autoFixes": stage_fixes}
+                break
+            duration = int((time.perf_counter() - started) * 1000)
+            if ok:
+                outcome = {"name": name, "status": "passed", "attempts": attempts,
+                           "durationMs": duration, "summary": summary,
+                           "autoFixes": stage_fixes}
+                break
+            fix = _choose_auto_fix(name, summary, state, used_fixes) if auto_fix else None
+            if fix is not None:
+                used_fixes.add(str(fix["kind"]))
+                if fix["kind"] == "disable-layout-rules":
+                    state["pcb_layout_rules"] = False
+                applied = {**fix, "attempt": attempts}
+                stage_fixes.append(applied)
+                all_fixes.append({"stage": name, **applied})
+                continue
+            outcome = {"name": name, "status": "failed", "attempts": attempts,
+                       "durationMs": duration, "summary": summary, "error": error,
+                       "nextActions": actions or list(STAGE_ACTIONS.get(name, [])),
+                       "autoFixes": stage_fixes}
+            break
         results.append(outcome)  # type: ignore[arg-type]
         if outcome["status"] != "passed":
             failed_stage = name
@@ -390,6 +444,7 @@ def run_pipeline(
         "pass": failed_stage is None and all(item["status"] == "passed" for item in results),
         "failedStage": failed_stage,
         "nextActions": final_actions,
+        "autoFix": {"enabled": bool(auto_fix), "applied": all_fixes},
         "stages": results,
         "verify": state.get("verifyReport"),
     }
