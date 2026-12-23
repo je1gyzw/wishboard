@@ -1,0 +1,23 @@
+{
+  "case": "auto-split-verify2",
+  "relocate": {
+    "relocated": true,
+    "movedFrom": "E:\\画PCB\\wb-autosplit-verify2",
+    "projectDir": "E:\\项目二\\design\\wb-autosplit-verify2",
+    "session": "20cb9e1b-f0e0-492a-9bf1-f9650192feee"
+  },
+  "session": "20cb9e1b-f0e0-492a-9bf1-f9650192feee",
+  "projectName": "wb-autosplit-verify2",
+  "projectId": "8a46c9f0cdbb62ecb85d1e1d2cb683df618641012d83dd16b8eca08185bf2e7e",
+  "schematic": "Schematic1",
+  "page": "主控与电源",
+  "placed": 38,
+  "failed": [],
+  "persist": "ready",
+  "sparePages": [
+    "SPARE_1",
+    "SPARE_2",
+    "SPARE_3"
+  ],
+  "pass": true
+}

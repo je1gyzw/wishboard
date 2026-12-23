@@ -1,0 +1,290 @@
+{
+  "pages": [
+    {
+      "page": "P1",
+      "name": "主控与电源",
+      "note": "自动拆页测试"
+    },
+    {
+      "page": "SPARE_1",
+      "name": "SPARE_1",
+      "note": "自动拆页"
+    }
+  ],
+  "titleBlock": {
+    "company": "env-monitor 项目组",
+    "drawn": "je1gyzw",
+    "reviewed": "自检",
+    "partNumber": "ENV-MON-001",
+    "version": "V1.0"
+  },
+  "modules": [
+    {
+      "name": "电源入口与 USB-C",
+      "page": "主控与电源",
+      "flow": 1,
+      "function": "power_input",
+      "domain": "power",
+      "refs": [
+        "USB-C1",
+        "R1",
+        "R2"
+      ],
+      "note": "USB-C 5V 输入与 CC 5.1k 下拉"
+    },
+    {
+      "name": "3.3V 转换与滤波",
+      "page": "主控与电源",
+      "flow": 2,
+      "function": "power_conversion",
+      "domain": "power",
+      "refs": [
+        "U7",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "LED1",
+        "R11"
+      ],
+      "note": "AMS1117-3.3 稳压与输入/输出去耦、电源指示"
+    },
+    {
+      "name": "CO2 与 VOC 传感",
+      "page": "主控与电源",
+      "flow": 3,
+      "function": "sensor",
+      "domain": "analog",
+      "refs": [
+        "U2",
+        "U3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "note": "SCD41 CO2 + BME688 VOC/IAQ"
+    },
+    {
+      "name": "2.8寸触摸彩屏",
+      "page": "主控与电源",
+      "flow": 4,
+      "function": "display",
+      "domain": "mixed",
+      "refs": [
+        "LCD1",
+        "R3",
+        "R4",
+        "R10",
+        "C14",
+        "C15"
+      ],
+      "note": "HS280S010B ST7789V + 触摸 SPI + I2C 上拉"
+    },
+    {
+      "name": "温湿度与 O3 传感",
+      "page": "SPARE_1",
+      "flow": 5,
+      "function": "sensor",
+      "domain": "analog",
+      "refs": [
+        "U4",
+        "U5",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "R5"
+      ],
+      "note": "SHT40 + ZMOD4510"
+    },
+    {
+      "name": "PM2.5 检测",
+      "page": "SPARE_1",
+      "flow": 6,
+      "function": "sensor",
+      "domain": "analog",
+      "refs": [
+        "U6",
+        "R6",
+        "R7",
+        "C12",
+        "C13"
+      ],
+      "note": "ZPH01 粉尘传感器（UART）"
+    },
+    {
+      "name": "主控核心板",
+      "page": "SPARE_1",
+      "flow": 7,
+      "function": "mcu",
+      "domain": "digital",
+      "refs": [
+        "U1"
+      ],
+      "note": "STM32F103C8T6 系统板（3.3V 供电）"
+    },
+    {
+      "name": "声光提示",
+      "page": "SPARE_1",
+      "flow": 8,
+      "function": "actuator",
+      "domain": "mixed",
+      "refs": [
+        "Q1",
+        "BZ1",
+        "R8",
+        "R9"
+      ],
+      "note": "3V 有源蜂鸣器 PNP 驱动"
+    }
+  ],
+  "near": {
+    "C1": {
+      "target": "U7",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 90
+    },
+    "C2": {
+      "target": "U7",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 90
+    },
+    "C3": {
+      "target": "U7",
+      "pin": "4",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C4": {
+      "target": "U7",
+      "pin": "2",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C5": {
+      "target": "U2",
+      "pin": "7",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C6": {
+      "target": "U2",
+      "pin": "7",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C7": {
+      "target": "U3",
+      "pin": "2",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C8": {
+      "target": "U4",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C9": {
+      "target": "U5",
+      "net": "VCC_3V3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C10": {
+      "target": "U5",
+      "net": "VCC_3V3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C11": {
+      "target": "U5",
+      "net": "VCC_3V3",
+      "kind": "decap",
+      "maxMil": 80
+    },
+    "C12": {
+      "target": "U6",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 85
+    },
+    "C13": {
+      "target": "U6",
+      "pin": "3",
+      "kind": "decap",
+      "maxMil": 85
+    },
+    "C14": {
+      "target": "LCD1",
+      "pin": "1",
+      "kind": "decap",
+      "maxMil": 140
+    },
+    "C15": {
+      "target": "LCD1",
+      "pin": "1",
+      "kind": "decap",
+      "maxMil": 140
+    },
+    "R5": {
+      "target": "U5",
+      "pin": "11",
+      "kind": "pullup",
+      "maxMil": 90
+    },
+    "R6": {
+      "target": "U6",
+      "pin": "4",
+      "kind": "termination",
+      "maxMil": 90
+    },
+    "R7": {
+      "target": "U6",
+      "pin": "2",
+      "kind": "termination",
+      "maxMil": 90
+    },
+    "R10": {
+      "target": "LCD1",
+      "pin": "8",
+      "kind": "termination",
+      "maxMil": 90
+    }
+  },
+  "blockDiagram": false,
+  "notes": [
+    {
+      "page": "P1",
+      "ref": "USB-C1",
+      "text": "CC1/CC2 5.1k 下拉用于 5V 受电识别"
+    },
+    {
+      "page": "P2",
+      "ref": "U2",
+      "text": "CO2/VOC 传感器远离热源与强气流；ZPH01 需 5V 供电"
+    },
+    {
+      "page": "P3",
+      "text": "触摸屏 I2C1 上拉 4.7k 位于本页 R3/R4"
+    }
+  ],
+  "powerTree": [
+    "电源树：VBUS_5V(5V) → U7(AMS1117-3.3) → VCC_3V3(3.3V)",
+    "负载：VCC_3V3 → U1/U2/U3/U4/U5/LCD1；VBUS_5V → U6"
+  ],
+  "wiring": {
+    "labelOnlyNets": [
+      "VCC_3V3",
+      "GND",
+      "VBUS_5V"
+    ],
+    "maxLengthMil": 150.0,
+    "maxBends": 2,
+    "minAbsoluteMil": 80.0,
+    "minLengthFactor": 1.6
+  },
+  "sparePages": 3
+}

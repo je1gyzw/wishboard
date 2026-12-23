@@ -1,0 +1,123 @@
+{
+  "name": "wb-autosplit-verify2",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-23 22:26:50",
+  "updated_at": "2026-12-23 22:26:50",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "由 WishBoard 生成：wb-autosplit-verify2",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "706a728fbcc1f725",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "e8ce7a418a328b54": {
+        "uuid": "e8ce7a418a328b54",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "dc4eb79073093447": {
+        "uuid": "dc4eb79073093447",
+        "name": "Schematic1",
+        "board": "e8ce7a418a328b54",
+        "source": "",
+        "version": "1798036239697",
+        "updateTime": 1798036239697
+      }
+    },
+    "sheets": {
+      "397390ea9d890d9e": {
+        "uuid": "397390ea9d890d9e",
+        "title": "SPARE_1",
+        "schematic_uuid": "dc4eb79073093447",
+        "zIndex": 2,
+        "source": "",
+        "version": "1798036239697",
+        "updateTime": 1798036239697
+      },
+      "62e5209aec07e1ad": {
+        "uuid": "62e5209aec07e1ad",
+        "title": "SPARE_2",
+        "schematic_uuid": "dc4eb79073093447",
+        "zIndex": 3,
+        "source": "",
+        "version": "1798036034331",
+        "updateTime": 1798036034331
+      },
+      "192da3f63ce384fb": {
+        "uuid": "192da3f63ce384fb",
+        "title": "SPARE_3",
+        "schematic_uuid": "dc4eb79073093447",
+        "zIndex": 4,
+        "source": "",
+        "version": "1798036035583",
+        "updateTime": 1798036035583
+      },
+      "f763d7eb85e4e027": {
+        "uuid": "f763d7eb85e4e027",
+        "title": "主控与电源",
+        "schematic_uuid": "dc4eb79073093447",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798036225435",
+        "updateTime": 1798036225435
+      }
+    },
+    "pcbs": {
+      "01d1fd23bdd209ee": {
+        "uuid": "01d1fd23bdd209ee",
+        "title": "PCB1",
+        "board": "e8ce7a418a328b54",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798036015244",
+        "updateTime": 1798036015244
+      }
+    },
+    "panels": {
+      "b9afdbe1b611f959": {
+        "uuid": "b9afdbe1b611f959",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "706a728fbcc1f725",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

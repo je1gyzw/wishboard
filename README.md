@@ -132,7 +132,8 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
   - `verify`：**9/10**（仅 PCB 因 5 条 `Track-Slot Region` DRC 失败；其余 IR/映射/电气预检/工程/原理图/排版/制造文件全通过）；
   - 已知边界：EDA 自动布线器不避让槽区，`--slot-fix` 实测在该板仍失败回退，需要人工槽区修正或后续避让算法。
 - 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；热源/禁布规则（`thermalSensitive`/`separationRules`）已单测覆盖但真实工程未配置验证。
-- **自动拆页可靠性**：每成功拆出一页就立即写 `schematic.json`/`pages.json`（避免项目已迁页但案例配置仍是旧页的半状态，失败后可重跑续做）；缩短 `AUTO_SPLIT_JS` 内的轮询等待降低 invoke 耗时；单次拆页 invoke 超时提升到 300s。真实 EDA 上完整自动拆页回归仍需后续补做。
+- **自动拆页可靠性**：每成功拆出一页就立即写 `schematic.json`/`pages.json`（避免项目已迁页但案例配置仍是旧页的半状态，失败后可重跑续做）；缩短 `AUTO_SPLIT_JS` 内的轮询等待降低 invoke 耗时；单次拆页 invoke 超时提升到 300s。
+- **备用图页（sparePages）**：实测本地重开工程后 `createSchematicPage` 可能返回空；`place` 新建工程阶段对大面积单页工程自动预建 `SPARE_1..` 空页（可用 `eda.json`/`schematic.json` 的 `sparePages` 指定数量），`AUTO_SPLIT_JS` 优先复用并改名备用页。真实回归 `cases/auto-split-verify2`：预建 3 个备用页 → 自动拆成“主控与电源”(21 器件) + `SPARE_1`(17 器件) 两页、配置落盘、两页排版均通过。
 - 布局经验记录同时包含 `autoEdgeConnectors` / `thermalMinDistanceMil` 与 `separation` moved/fallback 统计。
 
 ### 统一编排（run）与验收（verify）

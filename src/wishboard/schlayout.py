@@ -2032,15 +2032,20 @@ const pFrom = pages.find(function (p) { return p.name === FROM; });
 if (!pFrom) { out.err = "FROM_NOT_FOUND"; return out; }
 let name = WANT, k = 2;
 while (pages.some(function (p) { return p.name === name; })) { name = WANT + "-" + k; k++; }
-const puid = await eda.dmt_Schematic.createSchematicPage(schUuid);
-if (!puid) { out.err = "CREATE_FAIL: createSchematicPage 返回空（当前 EDA 会话/本地重开工程可能不允许 API 建页；可在客户端手动新建图页后重试，或检查版本/权限）"; return out; }
-let pname = null;
-for (let i = 0; i < 25; i++) {
-  await sleep(300);
-  for (const p of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (p.uuid === puid) pname = p.name; }
-  if (pname) break;
+let puid = null, pname = null;
+// 优先复用 place 新建工程阶段预建的空备用页（本地重开工程时 createSchematicPage 可能返回空）
+const spare = pages.find(function (p) { return /^SPARE_[0-9]+$/i.test(String(p.name || "")); });
+if (spare) { puid = spare.uuid; pname = spare.name; out.reusedSpare = spare.name; }
+if (!puid) {
+  puid = await eda.dmt_Schematic.createSchematicPage(schUuid);
+  if (!puid) { out.err = "CREATE_FAIL: createSchematicPage 返回空（当前 EDA 会话/本地重开工程可能不允许 API 建页；可在客户端手动新建图页后重试，或检查版本/权限）"; return out; }
+  for (let i = 0; i < 25; i++) {
+    await sleep(300);
+    for (const p of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (p.uuid === puid) pname = p.name; }
+    if (pname) break;
+  }
+  if (!pname) { out.uuid = puid; out.err = "NO_PAGE_NAME"; return out; }
 }
-if (!pname) { out.uuid = puid; out.err = "NO_PAGE_NAME"; return out; }
 if (pname !== name) {
   try { await eda.dmt_Schematic.modifySchematicPageName(puid, name); } catch (e) {}
   await sleep(800);

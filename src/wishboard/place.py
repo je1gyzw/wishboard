@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from .eda import run_invoke
@@ -126,6 +127,46 @@ def _page_map(case: Path, ir: IR) -> dict[str, str]:
     return {}
 
 
+def spare_pages_for(case: Path, ir: IR, page_names: list[str]) -> list[str]:
+    """估算并返回新建工程时要预建的备用图页名（SPARE_1..）。
+
+    EDA 在本地重开工程后 createSchematicPage 可能返回空，而 place 新建工程阶段建页可用；
+    预建备用页让自动拆页在重开工程时也能通过改名复用空页。
+    可在 eda.json/schematic.json 用 sparePages 显式指定数量。
+    """
+    if not page_names:
+        return []
+    explicit = None
+    for fname in ("eda.json", "schematic.json"):
+        path = case / fname
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        value = data.get("sparePages") if isinstance(data, dict) else None
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+            explicit = int(value)
+            break
+    if explicit is None:
+        # 多页案例不需要；大面积单页新工程按器件数预估 1-3 个备用页
+        if len(page_names) == 1 and len(ir.components) >= 16:
+            explicit = max(1, min(3, math.ceil(len(ir.components) / 15.0) - 1))
+        else:
+            explicit = 0
+    out: list[str] = []
+    used = set(page_names)
+    idx = 1
+    while len(out) < explicit and idx <= 20:
+        name = f"SPARE_{idx}"
+        if name not in used:
+            out.append(name)
+            used.add(name)
+        idx += 1
+    return out
+
+
 def _relocate_project(project: str, session: str) -> dict:
     """createProject 落在客户端当前工作目录（多会话共享）；核对 design/<project>，不在就找回来并重开。"""
     import shutil as _sh
@@ -184,6 +225,8 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
     for c in ir.components:
         pg = page_map.get(c.ref, 'P1')
         if pg not in page_names: page_names.append(pg)
+    spares = spare_pages_for(case, ir, page_names)
+    page_order_all = list(page_names) + spares
     payload = []
     missing = []
     for comp in ir.components:
@@ -206,7 +249,7 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
             .replace("__DESC__", f"由 WishBoard 生成：{ir.project}")
             .replace("__COLS__", str(cols))
             .replace("__DEVICES__", json.dumps(payload, ensure_ascii=False))
-            .replace("__PAGE_ORDER__", json.dumps(page_names, ensure_ascii=False)))
+            .replace("__PAGE_ORDER__", json.dumps(page_order_all, ensure_ascii=False)))
     result = run_invoke(session, code, timeout_ms=timeout_ms)
 
     eda_config = case / "eda.json"
@@ -229,6 +272,7 @@ def place(case_dir: str | Path, session: str, *, cols: int = 6, timeout_ms: int 
         "placed": result.get("placed"),
         "failed": result.get("failed"),
         "persist": result.get("persist"),
+        "sparePages": spares,
     }
     report["pass"] = bool(result.get("placed")) and not (result.get("failed") or [])
     (case / "out").mkdir(parents=True, exist_ok=True)

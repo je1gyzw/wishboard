@@ -14,7 +14,7 @@
 | S6 | PCB 智能布局：聚类/去耦就近/可选连接器贴边/热源安全距离/铜层配置 | `tests/test_pcb_layout.py`、`README.md`、真实工程 R1/R2 | 通过 |
 | S7 | PCB 经验闭环：`experience/pcb.json` 记录与建议 | `tests/test_experience.py`、`tests/test_pcb_layout.py::test_experience_suggestions_fill_only_missing_rules` | 通过 |
 | S8 | 多页 repair：跨 3 页查询 38 器件引脚 | `tests/test_repair.py::test_pins_js_scans_all_schematic_pages`、`cases/env-monitor-verify/out/repair-report.json` | 通过（真实工程） |
-| S9 | 自动拆页可靠性：增量落盘、等待缩短、超时 300s | `tests/test_schlayout_split.py`、`src/wishboard/schlayout.py` | 代码/单测通过；真机多页拆页回归受阻（见第 3 节） |
+| S9 | 自动拆页可靠性：增量落盘、等待缩短、超时 300s、备用图页复用 | `tests/test_schlayout_split.py`、`tests/test_place_spares.py`、`src/wishboard/schlayout.py`、`src/wishboard/place.py`、真实 R4 | 通过（真实多页拆页回归成功） |
 | S10 | 槽区探测与违例报告：slotRegions / slotViolations / verify 人工修正步骤 | `tests/test_pcb_layout.py`、`tests/test_verify.py`、`src/wishboard/pcb.py`、`src/wishboard/verify.py` | 通过（单测；真实 R2 报告为加入槽区明细前生成） |
 | S10 | 排版无经验种子越界保护 | `tests/test_schlayout_split.py::test_plan_fits_sheet_rejects_overflow`、`src/wishboard/schlayout.py` | 通过（单测） |
 
@@ -46,12 +46,23 @@
 - `wishboard verify cases/env-monitor`：**10/10 通过**（189/189、3 页排版、PCB 0 飞线 / 0 DRC / 408 走线 / 65 过孔、制造文件完整）
 - 证据：`cases/env-monitor/out/verify-report.json`
 
+### R4 · 自动拆页真机回归工程
+
+- 工程：`design/wb-autosplit-verify2/wb-autosplit-verify2.eprj3`
+- 案例：`cases/auto-split-verify2/`（38 器件，8 个模块全部放在单页以强制触发自动拆页）
+- 配置：`sparePages: 3`，`place` 在新建工程阶段预建 `SPARE_1/2/3` 备用页
+- 结果：
+  - 第一次 layout 自动拆页触发：复用 `SPARE_1`，将 8 个模块拆成“主控与电源”(21 器件 / 4 模块) 与 `SPARE_1`(17 器件 / 4 模块) 两页，`schematic.json`/`pages.json` 立即落盘；
+  - 修正该测试案例的域顺序/关闭系统框图后重跑 layout：两页均在图内、重叠 0、压标题栏 0，**报告通过**；
+  - 说明：EDA 本地重开工程后 `createSchematicPage` 返回空的问题由预建备用页方案绕过；备用页共用名保留 `SPARE_1`（改名接口在重开工程上未生效）。
+- 证据：`cases/auto-split-verify2/out/schlayout-report.json`、`cases/auto-split-verify2/schematic.json`、`pages.json`
+
 ## 3. 尚未验证 / 受限项
 
 | 项 | 现状 |
 | --- | --- |
 | 槽区自动避让 / DRC 0（环境监测） | 自动布线器不避让槽区；`--slot-fix` 实测仍失败回退；已提供槽区探测、违例坐标/图层与人工指引 |
-| 自动拆页真实多页回归 | 已完成增量落盘与等待/超时优化并单测通过；真机回归在独立工程触发自动拆页时 `createSchematicPage` 返回空（`CREATE_FAIL`）：已实测 headless/可见窗口、新会话、`waitForReady`（ready）、打开文档、传入 uuid/name/对象、offline 与 half_offline 模式、重新 openProject 均返回空；仅在 `place` 新建工程阶段建页成功。错误提示已改为可操作说明；后续可在 `place` 阶段预建页或客户端手动建页后重试。临时工程已清理 |
+| 自动拆页真实多页回归 | 已通过备用图页方案解决（见 R4）：`place` 预建 `SPARE_n`，自动拆页复用备用页并增量落盘；直接 `createSchematicPage` 在本地重开工程仍返回空（已实测 headless/可见/ready/offline/half_offline/openProject 均失败），若备用页未预建则仍会明确报 `CREATE_FAIL` 并提示手动建页 |
 | 全链路 `run` 单命令真机回归 | 各阶段均已在真实工程逐步验证；`run` 的编排/auto-fix 由模拟阶段测试覆盖 |
 | MCP 外部宿主（Claude/Cursor）人工联调 | 已通过真实子进程 stdio 测试；尚未在第三方宿主 GUI 中演示 |
 | 热源/禁布规则真实移动案例 | 真实环境工程 separation 4/4 为 alreadyOk（未触发移动）；移动路径由单测/JS 逻辑覆盖 |
