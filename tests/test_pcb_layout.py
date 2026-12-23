@@ -134,7 +134,10 @@ def _edge_case(tmp_path: Path, eda: dict | None = None) -> Path:
 def test_auto_edge_connectors_and_side_config(tmp_path: Path) -> None:
     case = _edge_case(tmp_path, eda={
         "edgeRefs": [{"ref": "J2", "side": "bottom"}],
-        "layoutRules": {"connectorSides": {"J1": "left", "J2": "right", "BAD1": "nope"}},
+        "layoutRules": {
+            "autoEdgeConnectors": True,
+            "connectorSides": {"J1": "left", "J2": "right", "BAD1": "nope"},
+        },
     })
     refs = pcb_mod._edge_refs(case)
     by_ref: dict = {}
@@ -158,7 +161,10 @@ def test_auto_edge_connectors_and_side_config(tmp_path: Path) -> None:
 
     explicit_only = tmp_path / "edge-explicit"
     explicit_only.mkdir()
-    ex_case = _edge_case(explicit_only, eda={"edgeRefs": ["J1"]})
+    ex_case = _edge_case(explicit_only, eda={
+        "edgeRefs": ["J1"],
+        "layoutRules": {"autoEdgeConnectors": True},
+    })
     refs2 = pcb_mod._edge_refs(ex_case)
     j1_count = sum(1 for item in refs2 if (item if isinstance(item, str) else item["ref"]) == "J1")
     assert j1_count == 1 and len(refs2) == 6

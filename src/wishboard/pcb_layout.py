@@ -41,13 +41,14 @@ DEFAULT_RULES: dict = {
     "decapGapMil": 40,
     "decapClearMil": 30,
     "decapMaxOffsetMil": 240,
-    "autoEdgeConnectors": True,
+    "autoEdgeConnectors": False,
     "thermalMinDistanceMil": 400,
 }
 
 _PASSIVE_RE = re.compile(r"^[RCLD]\d")
 _CAP_RE = re.compile(r"^C\d")
 _CONNECTOR_RE = re.compile(r"^(?:J|P|CN)\d+$|^(?:CON|HDR|HEADER)\d*$", re.I)
+_IC_REF_RE = re.compile(r"^(?:U|IC|LCD)\d")
 _RULE_EXTRA_KEYS = ("connectorSides", "thermalSensitive", "heatSources", "separationRules")
 
 
@@ -90,7 +91,7 @@ def _coerce_rules(rules: dict) -> dict:
         }
     else:
         rules["decapTargets"] = {}
-    rules["autoEdgeConnectors"] = bool(rules.get("autoEdgeConnectors", True))
+    rules["autoEdgeConnectors"] = bool(rules.get("autoEdgeConnectors", False))
     try:
         rules["thermalMinDistanceMil"] = max(0, int(rules.get("thermalMinDistanceMil", 400)))
     except (TypeError, ValueError):
@@ -210,7 +211,8 @@ def compute_near_targets(case_dir: str | Path, ir: IR, rules: dict) -> dict[str,
         candidates: list[str] = []
         for net in power_nets:
             for ep in net.endpoints:
-                if ep.ref == ref or ep.ref not in refs or is_passive(ep.ref):
+                # 去耦目标只挂 IC/模块类器件，不能挂到连接器/开关/无源件上
+                if ep.ref == ref or ep.ref not in refs or not _IC_REF_RE.match(ep.ref):
                     continue
                 if ep.ref not in candidates:
                     candidates.append(ep.ref)
@@ -292,7 +294,7 @@ def compute_auto_edge_refs(case_dir: str | Path, ir: IR | None = None) -> list:
     """自动识别连接器并返回 edgeRefs 条目；显式 connectorSides 可指定朝向。"""
     case = Path(case_dir).resolve()
     rules = load_rules(case)
-    if not rules.get("autoEdgeConnectors", True):
+    if not rules.get("autoEdgeConnectors", False):
         return []
     if ir is None:
         ir_path = case / "ir.json"

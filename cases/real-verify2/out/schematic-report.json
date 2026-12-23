@@ -1,0 +1,27 @@
+{
+  "case": "real-verify2",
+  "verifyOnly": false,
+  "placed": 79,
+  "noConnect": 3,
+  "placeFailed": [],
+  "total": 82,
+  "matched": 82,
+  "missing": [],
+  "wrong": [],
+  "badNoConnect": [],
+  "extra": [],
+  "pass": true,
+  "rules": {
+    "netlist": {
+      "total": 82,
+      "matched": 82,
+      "ok": true
+    },
+    "noConnect": {
+      "configured": 3,
+      "placed": 3,
+      "bad": 0,
+      "ok": true
+    }
+  }
+}

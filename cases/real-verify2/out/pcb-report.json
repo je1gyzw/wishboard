@@ -1,0 +1,120 @@
+{
+  "case": "real-verify2",
+  "projectName": "wb-real-verify2",
+  "pcbName": "PCB1",
+  "pcbUuid": "319777608fe16e85",
+  "sessionId": "6e43dc67-b5d3-430b-a34f-4a5170b34b64",
+  "sourceSchematic": "Schematic1",
+  "grid": {
+    "used": false,
+    "cols": 1,
+    "rows": 27,
+    "cellW": 2182,
+    "cellH": 59
+  },
+  "edgePlacement": null,
+  "justified": {
+    "rows": 4,
+    "gapY": 184
+  },
+  "boardMm": [
+    60.0,
+    45.0
+  ],
+  "components": 27,
+  "utilizationPct": 14.6,
+  "tracks": 325,
+  "vias": 52,
+  "ratlines": 0,
+  "routeState": "completed",
+  "drc": 0,
+  "drcByType": {},
+  "files": {
+    "Gerber.zip": {
+      "saved": true,
+      "size": 49371
+    },
+    "BOM.csv": {
+      "saved": true,
+      "size": 2124
+    },
+    "PickAndPlace.csv": {
+      "saved": true,
+      "size": 8136
+    },
+    "Netlist.net": {
+      "saved": true,
+      "size": 43748
+    }
+  },
+  "gapMil": 80,
+  "slotFix": {
+    "skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"
+  },
+  "layoutPlan": {
+    "clusters": 5,
+    "nearTargets": 3,
+    "separationPairs": 0,
+    "clusterMaxParts": 14,
+    "experience": {
+      "used": false,
+      "applied": {},
+      "suggestion": {}
+    }
+  },
+  "layoutRules": {
+    "enabled": true,
+    "clusters": 5,
+    "near": {
+      "planned": 3,
+      "placed": 3,
+      "fallback": 0,
+      "items": [
+        {
+          "ref": "C4",
+          "target": "U3",
+          "ok": true,
+          "side": "top",
+          "gap": 40
+        },
+        {
+          "ref": "C5",
+          "target": "U3",
+          "ok": true,
+          "side": "bottom",
+          "gap": 40
+        },
+        {
+          "ref": "C6",
+          "target": "U3",
+          "ok": true,
+          "side": "bottom",
+          "gap": 160
+        }
+      ]
+    },
+    "separation": {
+      "planned": 0,
+      "alreadyOk": 0,
+      "moved": 0,
+      "fallback": 0,
+      "items": []
+    }
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "ok": true
+    },
+    {
+      "name": "route",
+      "ok": true
+    },
+    {
+      "name": "finish",
+      "ok": true
+    }
+  ],
+  "pass": true,
+  "experienceRecorded": true
+}

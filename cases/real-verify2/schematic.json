@@ -1,0 +1,108 @@
+{
+  "titleBlock": {
+    "company": "WishBoard 验证",
+    "drawn": "je1gyzw",
+    "reviewed": "自检",
+    "partNumber": "WB-REAL-VERIFY",
+    "version": "V1.0"
+  },
+  "modules": [
+    {
+      "name": "电源入口与接口",
+      "refs": [
+        "J1"
+      ],
+      "note": "Type-C 输入",
+      "page": "P1",
+      "function": "power_input",
+      "domain": "power",
+      "flow": 1
+    },
+    {
+      "name": "去耦与滤波电容",
+      "refs": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "note": "电源去耦与滤波",
+      "page": "P1",
+      "function": "power_filter",
+      "domain": "power",
+      "flow": 2
+    },
+    {
+      "name": "传感器与功能芯片",
+      "refs": [
+        "U1",
+        "U2",
+        "U3"
+      ],
+      "note": "充电与双 555 振荡",
+      "page": "P1",
+      "function": "mcu",
+      "domain": "analog",
+      "flow": 3
+    },
+    {
+      "name": "时钟与复位",
+      "refs": [
+        "SW1"
+      ],
+      "note": "电源开关",
+      "page": "P1",
+      "function": "clock",
+      "domain": "digital",
+      "flow": 4
+    },
+    {
+      "name": "接口与连接器",
+      "refs": [
+        "J2"
+      ],
+      "note": "电池接口",
+      "page": "P1",
+      "function": "connector",
+      "domain": "mixed",
+      "flow": 5
+    },
+    {
+      "name": "电阻与上拉",
+      "refs": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10",
+        "R11"
+      ],
+      "note": "分压限流与上拉",
+      "page": "P1",
+      "function": "passive",
+      "domain": "mixed",
+      "flow": 6
+    },
+    {
+      "name": "其它",
+      "refs": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "note": "LED 指示",
+      "page": "P1",
+      "function": "output",
+      "domain": "mixed",
+      "flow": 7
+    }
+  ]
+}

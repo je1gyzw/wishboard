@@ -1,0 +1,443 @@
+{
+  "case": "real-verify2",
+  "planner": "connections",
+  "pages": [
+    {
+      "page": "P1",
+      "refs": 27,
+      "planner": "connections",
+      "parallel": true,
+      "gap": 60.0,
+      "cols": 3,
+      "blocks": 7,
+      "moved": 27,
+      "failed": [],
+      "rects": 7,
+      "texts": 9,
+      "wiresPlanned": 0,
+      "wiresCreated": 0,
+      "wireFailed": [],
+      "wiredNets": [],
+      "wireNotWired": [],
+      "cleaned": {
+        "labels": 0,
+        "wires": 0,
+        "texts": 0,
+        "rects": 0
+      },
+      "bbox": {
+        "minX": 96.5,
+        "maxX": 1057.5,
+        "minY": 271,
+        "maxY": 734
+      },
+      "insideSheet": true,
+      "allInsideSheet": true,
+      "overlaps": 0,
+      "unchecked": 0,
+      "titleBlockHits": 0,
+      "titleBlockDetail": {},
+      "titleBlockSamples": [],
+      "pageInfo": {
+        "Size": "A4",
+        "W": 1170,
+        "H": 825
+      },
+      "near": {
+        "total": 0,
+        "passed": 0,
+        "failed": [],
+        "items": [],
+        "ok": true
+      },
+      "flow": {
+        "ok": true,
+        "flowOrder": [
+          "电源入口与接口",
+          "去耦与滤波电容",
+          "传感器与功能芯片",
+          "时钟与复位",
+          "接口与连接器",
+          "电阻与上拉",
+          "其它"
+        ],
+        "geometricOrder": [
+          "电源入口与接口",
+          "去耦与滤波电容",
+          "传感器与功能芯片",
+          "时钟与复位",
+          "接口与连接器",
+          "电阻与上拉",
+          "其它"
+        ]
+      },
+      "notes": {
+        "ok": true,
+        "configured": 0,
+        "placed": 0,
+        "unplaced": [],
+        "items": []
+      },
+      "wireCheck": {
+        "ok": true,
+        "planned": 0,
+        "created": 0,
+        "failed": []
+      },
+      "wiring": {
+        "ok": true,
+        "directWires": 0,
+        "powerGroundDirect": 0,
+        "violations": [],
+        "items": []
+      },
+      "rules": {
+        "componentsPresent": {
+          "expected": 27,
+          "moved": 27,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 7,
+          "captions": 7,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "电源入口与接口",
+            "去耦与滤波电容",
+            "传感器与功能芯片",
+            "时钟与复位",
+            "接口与连接器",
+            "电阻与上拉",
+            "其它"
+          ],
+          "geometricOrder": [
+            "电源入口与接口",
+            "去耦与滤波电容",
+            "传感器与功能芯片",
+            "时钟与复位",
+            "接口与连接器",
+            "电阻与上拉",
+            "其它"
+          ]
+        },
+        "near": {
+          "total": 0,
+          "passed": 0,
+          "failed": [],
+          "items": [],
+          "ok": true
+        },
+        "wireCheck": {
+          "ok": true,
+          "planned": 0,
+          "created": 0,
+          "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 0,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 0,
+          "placed": 0,
+          "unplaced": [],
+          "items": []
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "WishBoard 验证",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "WB-REAL-VERIFY",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "WishBoard 验证",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "WB-REAL-VERIFY",
+            "Version": "V1.0"
+          },
+          "page": "P1",
+          "changed": true
+        }
+      },
+      "pass": true,
+      "experienceSeeds": {},
+      "titleBlock": {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "WishBoard 验证",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "WB-REAL-VERIFY",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "WishBoard 验证",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "WB-REAL-VERIFY",
+          "Version": "V1.0"
+        },
+        "page": "P1",
+        "changed": true
+      }
+    }
+  ],
+  "titleBlock": {
+    "ok": true,
+    "config": {
+      "company": "WishBoard 验证",
+      "drawn": "je1gyzw",
+      "reviewed": "自检",
+      "partNumber": "WB-REAL-VERIFY",
+      "version": "V1.0"
+    },
+    "pages": [
+      {
+        "ok": true,
+        "missingConfig": [],
+        "mismatch": [],
+        "expected": {
+          "Company": "WishBoard 验证",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "WB-REAL-VERIFY",
+          "Version": "V1.0"
+        },
+        "readBack": {
+          "Company": "WishBoard 验证",
+          "Drawed": "je1gyzw",
+          "Reviewed": "自检",
+          "Part Number": "WB-REAL-VERIFY",
+          "Version": "V1.0"
+        },
+        "page": "P1",
+        "changed": true
+      }
+    ]
+  },
+  "blockDiagram": {
+    "enabled": false,
+    "ok": true,
+    "page": null,
+    "preferredPage": "P1",
+    "lines": []
+  },
+  "autoPagination": {
+    "triggered": false,
+    "splits": []
+  },
+  "rules": {
+    "pages": {
+      "P1": {
+        "componentsPresent": {
+          "expected": 27,
+          "moved": 27,
+          "ok": true
+        },
+        "noOverlap": {
+          "componentOverlaps": 0,
+          "unchecked": 0,
+          "ok": true
+        },
+        "moduleLabels": {
+          "modules": 7,
+          "captions": 7,
+          "ok": true
+        },
+        "titleBlockCollision": {
+          "hits": 0,
+          "detail": {},
+          "samples": [],
+          "ok": true
+        },
+        "flow": {
+          "ok": true,
+          "flowOrder": [
+            "电源入口与接口",
+            "去耦与滤波电容",
+            "传感器与功能芯片",
+            "时钟与复位",
+            "接口与连接器",
+            "电阻与上拉",
+            "其它"
+          ],
+          "geometricOrder": [
+            "电源入口与接口",
+            "去耦与滤波电容",
+            "传感器与功能芯片",
+            "时钟与复位",
+            "接口与连接器",
+            "电阻与上拉",
+            "其它"
+          ]
+        },
+        "near": {
+          "total": 0,
+          "passed": 0,
+          "failed": [],
+          "items": [],
+          "ok": true
+        },
+        "wireCheck": {
+          "ok": true,
+          "planned": 0,
+          "created": 0,
+          "failed": []
+        },
+        "wiring": {
+          "ok": true,
+          "directWires": 0,
+          "powerGroundDirect": 0,
+          "violations": [],
+          "items": []
+        },
+        "notes": {
+          "ok": true,
+          "configured": 0,
+          "placed": 0,
+          "unplaced": [],
+          "items": []
+        },
+        "titleBlock": {
+          "ok": true,
+          "missingConfig": [],
+          "mismatch": [],
+          "expected": {
+            "Company": "WishBoard 验证",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "WB-REAL-VERIFY",
+            "Version": "V1.0"
+          },
+          "readBack": {
+            "Company": "WishBoard 验证",
+            "Drawed": "je1gyzw",
+            "Reviewed": "自检",
+            "Part Number": "WB-REAL-VERIFY",
+            "Version": "V1.0"
+          },
+          "page": "P1",
+          "changed": true
+        }
+      }
+    },
+    "domains": {
+      "ok": true,
+      "order": [
+        {
+          "page": "P1",
+          "name": "电源入口与接口",
+          "domain": "power",
+          "flow": 1.0
+        },
+        {
+          "page": "P1",
+          "name": "去耦与滤波电容",
+          "domain": "power",
+          "flow": 2.0
+        },
+        {
+          "page": "P1",
+          "name": "传感器与功能芯片",
+          "domain": "analog",
+          "flow": 3.0
+        },
+        {
+          "page": "P1",
+          "name": "时钟与复位",
+          "domain": "digital",
+          "flow": 4.0
+        },
+        {
+          "page": "P1",
+          "name": "接口与连接器",
+          "domain": "mixed",
+          "flow": 5.0
+        },
+        {
+          "page": "P1",
+          "name": "电阻与上拉",
+          "domain": "mixed",
+          "flow": 6.0
+        },
+        {
+          "page": "P1",
+          "name": "其它",
+          "domain": "mixed",
+          "flow": 7.0
+        }
+      ],
+      "violations": [],
+      "domains": [
+        "analog",
+        "digital",
+        "mixed",
+        "power"
+      ]
+    },
+    "grounding": {
+      "ok": true,
+      "groundNets": [
+        "GND"
+      ],
+      "ties": [],
+      "groups": [
+        [
+          "GND"
+        ]
+      ],
+      "note": "single-ground"
+    },
+    "netNames": {
+      "ok": true,
+      "checked": 20,
+      "bad": []
+    },
+    "version": {
+      "ok": true,
+      "titleVersion": "V1.0",
+      "specVersion": "V1.0",
+      "revisions": [],
+      "latestRevision": null
+    },
+    "blockDiagram": {
+      "enabled": false,
+      "ok": true,
+      "page": null,
+      "preferredPage": "P1",
+      "lines": []
+    },
+    "autoPagination": {
+      "triggered": false,
+      "splits": []
+    },
+    "pass": true
+  },
+  "pass": true
+}

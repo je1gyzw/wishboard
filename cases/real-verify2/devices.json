@@ -1,0 +1,443 @@
+{
+  "summary": {
+    "parts": 8,
+    "components": 27,
+    "matched": 27,
+    "unmatched": [],
+    "warnings": [],
+    "pass": true
+  },
+  "devices": [
+    {
+      "ref": "J1",
+      "part": "TYPE-C16P",
+      "device": "TYPE-C-16PIN",
+      "footprint": "USB-TYPE-C-SMD_C9900062935",
+      "uuid": "9f13c156ab864763858f62761224479e",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "TYPE-C-16PIN",
+        "TYPEC-16P",
+        "TYPE-C16P"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "J2",
+      "part": "PH2.0-2P",
+      "device": "PH2.0-2P",
+      "footprint": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ",
+      "uuid": "75bc055d35c146329791a7986359a361",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "PH2.0-2P",
+        "PH2.0-2P",
+        "WF-PH2.0-2PA1"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "SW1",
+      "part": "SS12D00G2",
+      "device": "SS12D00G2",
+      "footprint": "SW-TH_SS12D00G2",
+      "uuid": "59ac4bc83ea0420f883f5b6ddd04e83c",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "SS12D00G2",
+        "SS12D00G2"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "U1",
+      "part": "TLC555QDRG4",
+      "device": "TLC555QDRG4",
+      "footprint": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+      "uuid": "d735d44743904633b4aa349f9c934899",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "TLC555QDRG4",
+        "TLC555QDRG4",
+        "CL1042VQASOIC8"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "U2",
+      "part": "TLC555QDRG4",
+      "device": "TLC555QDRG4",
+      "footprint": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+      "uuid": "d735d44743904633b4aa349f9c934899",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "TLC555QDRG4",
+        "TLC555QDRG4",
+        "CL1042VQASOIC8"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "U3",
+      "part": "TP4056",
+      "device": "TP4056",
+      "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
+      "uuid": "72b7171a34974d9b9a48555d7ee01359",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "TP4056",
+        "TP4056M-ESOP-8",
+        "TP4056-42-ESOP8"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R5",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R6",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R7",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R8",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R9",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R10",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "R11",
+      "part": "Res_0805",
+      "device": "Res_0805",
+      "footprint": "R0805",
+      "uuid": "b369dfa5dc6b4e19b2b71ef8a6565926",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "Res_0805",
+        "HOHM0805KA2GT40A",
+        "NTC10K/0805/F"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "DLC0.5P-C0805",
+        "DLC2P_C0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "DLC0.5P-C0805",
+        "DLC2P_C0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "DLC0.5P-C0805",
+        "DLC2P_C0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "DLC0.5P-C0805",
+        "DLC2P_C0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "DLC0.5P-C0805",
+        "DLC2P_C0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "DLC0.5P-C0805",
+        "DLC2P_C0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "C7",
+      "part": "CAP_0805",
+      "device": "CAP_0805",
+      "footprint": "C0805",
+      "uuid": "4e5e3da8856d4725ae885d3846066ee6",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "CAP_0805",
+        "DLC0.5P-C0805",
+        "DLC2P_C0805"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "D1",
+      "part": "KO-0805",
+      "device": "KO-0805",
+      "footprint": "LED0805-RD",
+      "uuid": "65fe43ca94f84ed2bdad0a1cacde5cf8",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "KO-0805",
+        "KO-0805_C9900066563",
+        "KO-0805_C9900066563"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "D2",
+      "part": "KO-0805",
+      "device": "KO-0805",
+      "footprint": "LED0805-RD",
+      "uuid": "65fe43ca94f84ed2bdad0a1cacde5cf8",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "KO-0805",
+        "KO-0805_C9900066563",
+        "KO-0805_C9900066563"
+      ],
+      "rejected": [],
+      "ok": true
+    },
+    {
+      "ref": "D3",
+      "part": "KO-0805",
+      "device": "KO-0805",
+      "footprint": "LED0805-RD",
+      "uuid": "65fe43ca94f84ed2bdad0a1cacde5cf8",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "confidence": 0.99,
+      "candidates": [
+        "KO-0805",
+        "KO-0805_C9900066563",
+        "KO-0805_C9900066563"
+      ],
+      "rejected": [],
+      "ok": true
+    }
+  ]
+}

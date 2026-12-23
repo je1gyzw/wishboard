@@ -1,0 +1,18 @@
+{
+  "case": "real-verify2",
+  "relocate": {
+    "relocated": true,
+    "movedFrom": "E:\\画PCB\\wb-real-verify2",
+    "projectDir": "E:\\项目二\\design\\wb-real-verify2",
+    "session": "6e43dc67-b5d3-430b-a34f-4a5170b34b64"
+  },
+  "session": "6e43dc67-b5d3-430b-a34f-4a5170b34b64",
+  "projectName": "wb-real-verify2",
+  "projectId": "4954c70ad37d671536ab9915c68e607221b625c17cd354c791fe751d687c2c0b",
+  "schematic": "Schematic1",
+  "page": "P1",
+  "placed": 27,
+  "failed": [],
+  "persist": "ready",
+  "pass": true
+}

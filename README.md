@@ -24,7 +24,7 @@
 | 原理图落连接 + 逐引脚核对 | `schematic` | 4 案例 82/82、136/136、94/94、208/208 |
 | 原理图排版（分模块/中文说明/模块框/直连导线/多页/重叠验收） | `layout` | esp12f-core4l 与 usb-hub-4l：重叠 0/0、重落标签后逐引脚仍全一致（79/79、149/149）；多页：hub-mp 两页 149/149、h743-fc-sch 四页 89 器件 12 模块 389/389（四页间距均 55、压标题栏 0） |
 | PCB 布局/布线/DRC/四份制造文件 | `pcb` | 4 案例 0 飞线 / DRC 0，Gerber+BOM+坐标+网表 |
-| PCB 智能布局规则（网表聚类功能区 + 去耦/显式 near 就近 + 连接器自动贴边 + 热源安全距离 + 网格兜底） | `pcb` | `tests/test_pcb_layout.py`：聚类/去耦目标/显式 near/连接器贴边/热源间距/配置开关/JS 注入通过；生成 JS 通过 `node --check`；尚未在真实 EDA 会话重跑案例 |
+| PCB 智能布局规则（网表聚类功能区 + 去耦/显式 near 就近 + 可选连接器自动贴边 + 热源安全距离 + 网格兜底） | `pcb` | 真实工程 `cases/real-verify2` / `design/wb-real-verify2`（60×45，27 器件）：规则开启 0 飞线 / 0 DRC / 325 走线 / 52 过孔（near 3/3/3 落位、clusters=5）；`--no-layout-rules` 对照 0 飞线 / 0 DRC / 314 走线 / 60 过孔；`verify` 10/10 |
 | 增量改版 v2（改值/换料号/增删器件/改网络 + 锁约束/引脚锁/修订链继承与回溯 + 影响报告） | `revise` | car-taillight REV-01（改值 + 收板）、REV-02（加 J2 排针并接到 VCC/GND）；改版后原理图 210/210、PCB 0 飞线 / DRC 0；临时案例验证 REV-01→REV-02 链继承、引脚锁拦截、unlock 释放、restore 回到任一版本/base（tests/test_revise.py） |
 | 开放平台透传 | `openapi` | 列接口、看字段、试调用（业务接口受审核限制，见下） |
 | MCP 服务端 | `mcp` | 14 个工具，stdio 方式，统一 structuredContent 信封 |
@@ -86,8 +86,9 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 `src/wishboard/pcb_layout.py` 在调用 EDA 前根据 `ir.json` 与案例配置计算布局计划，`PREPARE_JS` 拿着器件真实包围盒执行：
 
 - **网表聚类**：按信号网络（排除电源/地/悬空）的共享连接度聚成连续功能区，区内用原有连接器优先/面积降序排序，避免全板散排；`modules.json` 的 `useModules` 顺序仍可在区内生效。
-- **去耦/显式 near 就近**：`schematic.json` 的 `near` 规则、`eda.json` 的 `layoutRules.decapTargets`，以及自动识别的纯去耦电容（只接 power/ground 的 C*）会分配到目标器件所在簇，并在目标四周按 `decapGapMil` 起逐级找不重叠空位摆放；找不到空位自动回退原网格位置，不制造重叠。
-- **连接器自动贴边**：`autoEdgeConnectors`（默认 true）自动识别 `J*/P*/CN*/CON*/HDR*` 位号并加入 `edgeRefs`（显式 `edgeRefs` 优先，`USB-C1/LCD1` 等不匹配）；`connectorSides: {"J1":"left"}` 可指定朝向。
+- **去耦/显式 near 就近**：`schematic.json` 的 `near` 规则、`eda.json` 的 `layoutRules.decapTargets`，以及自动识别的纯去耦电容（只接 power/ground 的 C*）会分配到目标器件所在簇，并在目标四周按 `decapGapMil` 起逐级找不重叠空位摆放；找不到空位自动回退原网格位置，不制造重叠。自动去耦目标只选 `U*/IC*/LCD*` 等 IC/模块位号，不会把电容挂到连接器/开关上。
+- **连接器自动贴边（可选）**：`autoEdgeConnectors` 默认 **false**；显式设 true 后自动识别 `J*/P*/CN*/CON*/HDR*` 位号并加入 `edgeRefs`（显式 `edgeRefs` 优先，`USB-C1/LCD1` 等不匹配），`connectorSides: {"J1":"left"}` 可指定朝向。实测把带槽孔的 USB-C 自动贴边可能让自动布线穿槽导致 DRC 增加，因此默认关闭，按案例显式开启并复验。
+- **排序**：连接器（`J*/P*/CN*...`）始终排在最前（保持原有槽区安全位置），其余器件按功能区聚类连续摆放，避免聚类把连接器挤到布线不利的位置。
 - **热源/安全距离**：`thermalSensitive` × `heatSources` 生成 `thermalMinDistanceMil` 最小间距约束；`separationRules` 支持任意 `{"refs":[...],"from":[...],"minMil":N}`。JS 在摆放后若距离不足，会在热源四周寻找满足间距且不重叠的空位；无空位则回退原位置并计入 fallback。
 - **兜底与回退**：原有网格/分行排布、`edgeRefs` 贴边朝外逻辑保持不变；`layoutRules.enabled=false` 可整体关闭规则，`cluster=false` 只保留去耦就近。
 - 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数/间距约束数）与 `layoutRules`（JS 回传的 near planned/placed/fallback 与 separation planned/alreadyOk/moved/fallback 明细）。
@@ -118,7 +119,12 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - **布局经验闭环**：规则启用且案例带 `eda.json` 的 PCB 运行会把结果写到 `experience/pcb.json`（案例、位号集合、板框、`gapMil`、规则配置、簇数、`near` planned/placed/fallback、走线/过孔/飞线/DRC、pass）；失败记录也会保留但不作为推荐来源。`WB_NO_EXPERIENCE=1`、`--no-layout-rules` 或 `layout_rules=False` 不写记录。
 - **规则建议**：下次 `build_layout_plan` 对相似案例（位号 Jaccard ≥ 0.5）取最近通过记录，只补齐 `eda.json` 未显式配置的规则键；`gapMil` / `boardMm` 只作为 `layoutPlan.experience.hintedGapMil/hintedBoardMm` 提示，不自动覆盖。建议来源、实际应用键写入 `out/pcb-report.json` 的 `layoutPlan.experience`。
 - **查看与对照**：`wishboard experience --kind pcb`（或 MCP `wishboard_experience {kind:"pcb"}`）查看 PCB 经验；`wishboard pcb --no-layout-rules`（或 MCP `layoutRules:false`）本次强制关闭规则用于开关对照。
-- 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；当前只在单测与 JS 语法检查验证，未在真实 EDA 会话重跑既有案例的 DRC/飞线指标。
+- **真实工程验证（2026-12-23）**：在真实嘉立创EDA 4.1.126 上创建 `design/wb-real-verify2/wb-real-verify2.eprj3`（案例 `cases/real-verify2`，60×45mm，27 器件 / 82 端点）：
+  - `map` 27/27 → `place` 27/27 → `repair` 10 条引脚修正（Type-C 16P 符号引脚按名修正）→ `layout` 7 模块 / 重叠 0 / 图内 true → `schematic` 82/82（补连 79）→ `pcb` → `verify` 10/10；
+  - 规则开启：`clusters=5`、`near planned/placed/fallback=3/3/0`（C4→U3、C5→U3、C6→U3 全部落位）、0 飞线、DRC 0、325 走线 / 52 过孔；
+  - `--no-layout-rules` 对照：0 飞线、DRC 0、314 走线 / 60 过孔；
+  - 实测教训：最初“去耦挂连接器 + 连接器自动贴边默认开”在真机上产生 7 条 DRC（USB-C 槽区 Track/Via/Hole-Slot Region），据此修正自动去耦只挂 IC、自动贴边默认关闭、连接器优先排序后恢复 0 DRC。
+- 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；热源/禁布规则（`thermalSensitive`/`separationRules`）已单测覆盖但真实工程未配置验证。
 - 布局经验记录同时包含 `autoEdgeConnectors` / `thermalMinDistanceMil` 与 `separation` moved/fallback 统计。
 
 ### 统一编排（run）与验收（verify）

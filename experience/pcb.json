@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "kind": "pcb",
+      "case": "real-verify2",
+      "refs": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "D1",
+        "D2",
+        "D3",
+        "J1",
+        "J2",
+        "R1",
+        "R10",
+        "R11",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "SW1",
+        "U1",
+        "U2",
+        "U3"
+      ],
+      "boardMm": [
+        60.0,
+        45.0
+      ],
+      "gapMil": 80,
+      "rules": {
+        "enabled": true,
+        "cluster": true,
+        "decapNear": true,
+        "clusterMaxParts": 14,
+        "decapGapMil": 40,
+        "decapClearMil": 30,
+        "decapMaxOffsetMil": 240,
+        "autoEdgeConnectors": true,
+        "thermalMinDistanceMil": 400
+      },
+      "clusters": 5,
+      "nearTargets": 3,
+      "near": {
+        "planned": 3,
+        "placed": 3,
+        "fallback": 0
+      },
+      "separation": {
+        "planned": 0,
+        "moved": 0,
+        "fallback": 0
+      },
+      "components": 27,
+      "utilizationPct": 14.6,
+      "tracks": 342,
+      "vias": 54,
+      "ratlines": 0,
+      "drc": 7,
+      "pass": false,
+      "recordedAt": "2026-12-23T10:53:30+00:00"
+    },
+    {
+      "kind": "pcb",
+      "case": "real-verify2",
+      "refs": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "D1",
+        "D2",
+        "D3",
+        "J1",
+        "J2",
+        "R1",
+        "R10",
+        "R11",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "SW1",
+        "U1",
+        "U2",
+        "U3"
+      ],
+      "boardMm": [
+        60.0,
+        45.0
+      ],
+      "gapMil": 80,
+      "rules": {
+        "enabled": true,
+        "cluster": true,
+        "decapNear": true,
+        "clusterMaxParts": 14,
+        "decapGapMil": 40,
+        "decapClearMil": 30,
+        "decapMaxOffsetMil": 240,
+        "autoEdgeConnectors": false,
+        "thermalMinDistanceMil": 400
+      },
+      "clusters": 5,
+      "nearTargets": 3,
+      "near": {
+        "planned": 3,
+        "placed": 2,
+        "fallback": 1
+      },
+      "separation": {
+        "planned": 0,
+        "moved": 0,
+        "fallback": 0
+      },
+      "components": 27,
+      "utilizationPct": 14.6,
+      "tracks": 313,
+      "vias": 45,
+      "ratlines": 0,
+      "drc": 7,
+      "pass": false,
+      "recordedAt": "2026-12-23T10:56:48+00:00"
+    },
+    {
+      "kind": "pcb",
+      "case": "real-verify2",
+      "refs": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "D1",
+        "D2",
+        "D3",
+        "J1",
+        "J2",
+        "R1",
+        "R10",
+        "R11",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "SW1",
+        "U1",
+        "U2",
+        "U3"
+      ],
+      "boardMm": [
+        60.0,
+        45.0
+      ],
+      "gapMil": 80,
+      "rules": {
+        "enabled": true,
+        "cluster": true,
+        "decapNear": true,
+        "clusterMaxParts": 14,
+        "decapGapMil": 40,
+        "decapClearMil": 30,
+        "decapMaxOffsetMil": 240,
+        "autoEdgeConnectors": false,
+        "thermalMinDistanceMil": 400
+      },
+      "clusters": 5,
+      "nearTargets": 3,
+      "near": {
+        "planned": 3,
+        "placed": 3,
+        "fallback": 0
+      },
+      "separation": {
+        "planned": 0,
+        "moved": 0,
+        "fallback": 0
+      },
+      "components": 27,
+      "utilizationPct": 14.6,
+      "tracks": 325,
+      "vias": 52,
+      "ratlines": 0,
+      "drc": 0,
+      "pass": true,
+      "recordedAt": "2026-12-23T10:59:05+00:00"
+    }
+  ],
+  "kind": "pcb"
+}

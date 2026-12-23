@@ -1,0 +1,693 @@
+{
+  "project": "wb-real-verify2",
+  "board_mm": [
+    60.0,
+    45.0
+  ],
+  "components": [
+    {
+      "ref": "J1",
+      "part": "TYPE-C16P",
+      "footprint": "USB-C-SMD_C9900295942",
+      "lcsc": null,
+      "value": "Type-C 母座 16P（无槽孔）",
+      "note": null
+    },
+    {
+      "ref": "J2",
+      "part": "PH2.0-2P",
+      "footprint": "CONN-TH_2P-P2.00",
+      "lcsc": null,
+      "value": "锂电池接口",
+      "note": null
+    },
+    {
+      "ref": "SW1",
+      "part": "SS12D00G2",
+      "footprint": "SW-TH_SS12D00G2",
+      "lcsc": null,
+      "value": "电源拨动开关",
+      "note": null
+    },
+    {
+      "ref": "U1",
+      "part": "TLC555QDRG4",
+      "footprint": "SOIC-8",
+      "lcsc": null,
+      "value": "慢速振荡 555",
+      "note": null
+    },
+    {
+      "ref": "U2",
+      "part": "TLC555QDRG4",
+      "footprint": "SOIC-8",
+      "lcsc": null,
+      "value": "PWM 驱动 555",
+      "note": null
+    },
+    {
+      "ref": "U3",
+      "part": "TP4056",
+      "footprint": "ESOP-8",
+      "lcsc": null,
+      "value": "单节锂电线性充电",
+      "note": null
+    },
+    {
+      "ref": "R1",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100k",
+      "note": null
+    },
+    {
+      "ref": "R2",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "100k",
+      "note": null
+    },
+    {
+      "ref": "R3",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": null
+    },
+    {
+      "ref": "R4",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "10k",
+      "note": null
+    },
+    {
+      "ref": "R5",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": null
+    },
+    {
+      "ref": "R6",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "220R",
+      "note": null
+    },
+    {
+      "ref": "R7",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1.2k",
+      "note": null
+    },
+    {
+      "ref": "R8",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": null
+    },
+    {
+      "ref": "R9",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "5.1k",
+      "note": null
+    },
+    {
+      "ref": "R10",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": null
+    },
+    {
+      "ref": "R11",
+      "part": "Res_0805",
+      "footprint": "R0805",
+      "lcsc": null,
+      "value": "1k",
+      "note": null
+    },
+    {
+      "ref": "C1",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C2",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C3",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": null
+    },
+    {
+      "ref": "C4",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C5",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": null
+    },
+    {
+      "ref": "C6",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "10uF/16V",
+      "note": null
+    },
+    {
+      "ref": "C7",
+      "part": "CAP_0805",
+      "footprint": "C0805",
+      "lcsc": null,
+      "value": "100nF",
+      "note": null
+    },
+    {
+      "ref": "D1",
+      "part": "KO-0805",
+      "footprint": "LED0805-RD",
+      "lcsc": null,
+      "value": "呼吸灯",
+      "note": null
+    },
+    {
+      "ref": "D2",
+      "part": "KO-0805",
+      "footprint": "LED0805-RD",
+      "lcsc": null,
+      "value": "充电指示",
+      "note": null
+    },
+    {
+      "ref": "D3",
+      "part": "KO-0805",
+      "footprint": "LED0805-RD",
+      "lcsc": null,
+      "value": "充满指示",
+      "note": null
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "7"
+        },
+        {
+          "ref": "J1",
+          "pin": "2"
+        },
+        {
+          "ref": "J1",
+          "pin": "15"
+        },
+        {
+          "ref": "J1",
+          "pin": "10"
+        },
+        {
+          "ref": "U3",
+          "pin": "4"
+        },
+        {
+          "ref": "U3",
+          "pin": "8"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        },
+        {
+          "ref": "C5",
+          "pin": "1"
+        },
+        {
+          "ref": "R10",
+          "pin": "1"
+        },
+        {
+          "ref": "R11",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "GND",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "8"
+        },
+        {
+          "ref": "J1",
+          "pin": "1"
+        },
+        {
+          "ref": "J1",
+          "pin": "16"
+        },
+        {
+          "ref": "J1",
+          "pin": "9"
+        },
+        {
+          "ref": "J2",
+          "pin": "2"
+        },
+        {
+          "ref": "U3",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "3"
+        },
+        {
+          "ref": "U3",
+          "pin": "9"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        },
+        {
+          "ref": "C5",
+          "pin": "2"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "1"
+        },
+        {
+          "ref": "R7",
+          "pin": "2"
+        },
+        {
+          "ref": "R8",
+          "pin": "2"
+        },
+        {
+          "ref": "R9",
+          "pin": "2"
+        }
+      ],
+      "kind": "ground"
+    },
+    {
+      "name": "CC1",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "3"
+        },
+        {
+          "ref": "R8",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CC2",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "11"
+        },
+        {
+          "ref": "R9",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "BAT",
+      "endpoints": [
+        {
+          "ref": "J2",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "5"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        },
+        {
+          "ref": "SW1",
+          "pin": "2"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "VCC",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "4"
+        },
+        {
+          "ref": "U1",
+          "pin": "8"
+        },
+        {
+          "ref": "U2",
+          "pin": "4"
+        },
+        {
+          "ref": "U2",
+          "pin": "8"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        },
+        {
+          "ref": "R4",
+          "pin": "1"
+        }
+      ],
+      "kind": "power"
+    },
+    {
+      "name": "PROG",
+      "endpoints": [
+        {
+          "ref": "U3",
+          "pin": "2"
+        },
+        {
+          "ref": "R7",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CHGA",
+      "endpoints": [
+        {
+          "ref": "R10",
+          "pin": "2"
+        },
+        {
+          "ref": "D2",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CHRG",
+      "endpoints": [
+        {
+          "ref": "D2",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "7"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "STBA",
+      "endpoints": [
+        {
+          "ref": "R11",
+          "pin": "2"
+        },
+        {
+          "ref": "D3",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "STDBY",
+      "endpoints": [
+        {
+          "ref": "D3",
+          "pin": "1"
+        },
+        {
+          "ref": "U3",
+          "pin": "6"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DIS1",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "7"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "TH1",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "6"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "CT1",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "C7",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "OUT1",
+      "endpoints": [
+        {
+          "ref": "U1",
+          "pin": "3"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "RAMP",
+      "endpoints": [
+        {
+          "ref": "R3",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "U2",
+          "pin": "5"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "DIS2",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "7"
+        },
+        {
+          "ref": "R4",
+          "pin": "2"
+        },
+        {
+          "ref": "R5",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "TH2",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "2"
+        },
+        {
+          "ref": "U2",
+          "pin": "6"
+        },
+        {
+          "ref": "R5",
+          "pin": "2"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "OUT2",
+      "endpoints": [
+        {
+          "ref": "U2",
+          "pin": "3"
+        },
+        {
+          "ref": "R6",
+          "pin": "1"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "LEDA",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "2"
+        }
+      ],
+      "kind": "signal"
+    },
+    {
+      "name": "NC1",
+      "endpoints": [
+        {
+          "ref": "SW1",
+          "pin": "3"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC2",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "13"
+        }
+      ],
+      "kind": "noconnect"
+    },
+    {
+      "name": "NC3",
+      "endpoints": [
+        {
+          "ref": "J1",
+          "pin": "14"
+        }
+      ],
+      "kind": "noconnect"
+    }
+  ]
+}

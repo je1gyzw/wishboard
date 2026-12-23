@@ -157,7 +157,15 @@ var CLUSTER_ORDER = (LAYOUT && LAYOUT.clusterOrder) || [];
 var clusterIndex = {};
 for (var ci2 = 0; ci2 < CLUSTER_ORDER.length; ci2++) clusterIndex[CLUSTER_ORDER[ci2]] = ci2;
 const prio = ['J1', 'J2', 'U3', 'U1', 'U2', 'SW1'];
+const CONN_RE2 = /^(?:J|P|CN)[0-9]+$|^(?:CON|HDR|HEADER)[0-9]*$/i;
 comps.sort(function (a, b) {
+  var conA = CONN_RE2.test(a.ref), conB = CONN_RE2.test(b.ref);
+  if (conA && conB) {
+    var pca = prio.indexOf(a.ref), pcb2 = prio.indexOf(b.ref);
+    if (pca !== pcb2) return (pca < 0 ? 99 : pca) - (pcb2 < 0 ? 99 : pcb2);
+    return (b.w * b.h) - (a.w * a.h);
+  }
+  if (conA !== conB) return conA ? -1 : 1;
   var ca = clusterIndex[a.ref], cb = clusterIndex[b.ref];
   var hca = typeof ca === 'number', hcb = typeof cb === 'number';
   if (hca && hcb && ca !== cb) return ca - cb;
