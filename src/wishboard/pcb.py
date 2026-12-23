@@ -666,9 +666,9 @@ try {
   const allLayers = await eda.pcb_Layer.getAllLayers() || [];
   const nameToId = {};
   for (const l of allLayers) nameToId[l.name] = l.id;
+  // 只使用当前叠层里真实启用的铜层；取不到叠层就不做换层，避免把内层线画到 2 层板上
   copperLayers = ((stack && stack.layers) || []).filter(function (l) { return l.kind === 'copper'; }).map(function (l) { return nameToId[l.layerName]; }).filter(function (n) { return typeof n === 'number'; });
 } catch (e) {}
-if (!copperLayers.length) copperLayers = [1, 15, 16, 2];
 const hasViaAt = function (x, y, net) {
   for (const v of vias) { if (String(v.net || '') === String(net || '') && Math.hypot(+v.x - x, +v.y - y) <= 6) return true; }
   return false;
@@ -1184,7 +1184,7 @@ def run(
     # 改完若未同时减少穿槽且不新增违例会自动回退。跑之前先把工程目录备份到 .tmp。
     if slot_fix:
         slot_backup = _backup_project_for_slotfix(case)
-        slot_fixed = run_invoke(session, SLOTFIX_JS, timeout_ms=timeout_ms)
+        slot_fixed = run_invoke(session, SLOTFIX_JS, timeout_ms=timeout_ms) or {}
         if slot_backup:
             slot_fixed["backupDir"] = slot_backup
         if slot_fixed.get("revertUncertain"):

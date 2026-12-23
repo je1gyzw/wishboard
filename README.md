@@ -130,7 +130,7 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
   - `repair` 跨 3 页查询 38 器件通过（修复原只查第 1 页的 bug，0 未解析）→ `layout` 3 页全通过（主控与电源 15 器件、传感与显示 17、触摸彩屏 6，重叠 0、压标题栏 0）→ `schematic` 189/189（补连 141）；
   - `pcb`：2 层 200×140 时 13 飞线 / 24 DRC；改为 `layers=4`、240×180 后 **0 飞线 / 577 走线 / 61 过孔 / DRC 5**；`layoutRules`：clusters=5、near 19/19 落位（fallback 0）、heat separation 4/4 alreadyOk；
   - `verify`：**9/10**（仅 PCB 因 5 条 `Track-Slot Region` DRC 失败；其余 IR/映射/电气预检/工程/原理图/排版/制造文件全通过）；
-  - 槽区自动绕行验证（工程副本，不改仓库基线工程）：新版 `--slot-fix` 脚本在该工程 5 条 `Track-Slot Region` 基线上全部消除（CC1 换到空闲内层、VBUS_5V 换层、其余同层绕行），整板 DRC 5→0，耗时约 44s；仓库 `design/wb-env-verify` 仍保持 5 条基线未改写，`verify` 仍为 9/10。
+  - 槽区自动绕行验证（工程副本，不改仓库基线工程；证据 `docs/probes/SLOTFIX-VERIFY-COPY.json`）：新版 `--slot-fix` 脚本在该工程 5 条 `Track-Slot Region` 基线上全部消除（CC1 换到空闲内层、VBUS_5V 换层、其余同层绕行），整板 DRC 5→0，重开工程复查仍为 0；强制触发回退时 DRC 5→0→5、走线数恢复；仓库 `design/wb-env-verify` 仍保持 5 条基线未改写，`verify` 仍为 9/10。
 - 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；热源/禁布规则（`thermalSensitive`/`separationRules`）已单测覆盖但真实工程未配置验证。
 - **自动拆页可靠性**：每成功拆出一页就立即写 `schematic.json`/`pages.json`（避免项目已迁页但案例配置仍是旧页的半状态，失败后可重跑续做）；缩短 `AUTO_SPLIT_JS` 内的轮询等待降低 invoke 耗时；单次拆页 invoke 超时提升到 300s。
 - **备用图页（sparePages）**：实测本地重开工程后 `createSchematicPage` 可能返回空；`place` 新建工程阶段对单页工程按器件数保守预建 `SPARE_1..` 空页（也可用 `eda.json`/`schematic.json` 的 `sparePages` 指定数量），`AUTO_SPLIT_JS` 优先复用并改名备用页，同时排除本次已用页名并检查备用页器件数为 0，避免改名失败后把多组器件塞进同一页。真实回归 `cases/auto-split-verify2`：预建 3 个备用页 → 自动拆成“主控与电源”(21 器件) + `SPARE_1`(17 器件) 两页、配置落盘、两页排版均通过；副本实测空页检测返回 主控与电源 21 / `SPARE_1` 17 / `SPARE_2` 0 / `SPARE_3` 0。
