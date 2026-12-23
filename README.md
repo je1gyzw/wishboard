@@ -125,6 +125,7 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
   - `--no-layout-rules` 对照：0 飞线、DRC 0、314 走线 / 60 过孔；
   - 实测教训：最初“去耦挂连接器 + 连接器自动贴边默认开”在真机上产生 7 条 DRC（USB-C 槽区 Track/Via/Hole-Slot Region），据此修正自动去耦只挂 IC、自动贴边默认关闭、连接器优先排序后恢复 0 DRC。
 - 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；热源/禁布规则（`thermalSensitive`/`separationRules`）已单测覆盖但真实工程未配置验证。
+- **自动拆页可靠性**：每成功拆出一页就立即写 `schematic.json`/`pages.json`（避免项目已迁页但案例配置仍是旧页的半状态，失败后可重跑续做）；缩短 `AUTO_SPLIT_JS` 内的轮询等待降低 invoke 耗时；单次拆页 invoke 超时提升到 300s。真实 EDA 上完整自动拆页回归仍需后续补做。
 - 布局经验记录同时包含 `autoEdgeConnectors` / `thermalMinDistanceMil` 与 `separation` moved/fallback 统计。
 
 ### 统一编排（run）与验收（verify）

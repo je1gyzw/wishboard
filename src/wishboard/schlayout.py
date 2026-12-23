@@ -366,7 +366,7 @@ def plan_layout(modules, sizes, labels=None, meta=None):
                 blocks.append({"name": mod["name"], "note": mod.get("note", ""), "x": bx, "y": by, "w": bw, "h": bh, "pos": pos})
                 col_y[ci] = by + bh + BLOCK_GAP
             if ok: return {"gap": gap, "cols": cols, "blocks": blocks}
-    raise ValueError("A4 放不下这些模块（需要分页，分页尚未实现）")
+    raise ValueError("A4 放不下这些模块（需要分页：启用自动拆页、减少每页模块/器件，或关闭 WB_NO_AUTO_PAGINATE）")
 
 
 # ======================= 连接驱动排布（先摆模块→边摆边连线→框最后画） =======================
@@ -2007,7 +2007,7 @@ const TBDATA = __TB_DATA__;
 const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer("as" + Math.random(), ms, r); }); };
 const out = { ok: false, moved: [], failed: [], fields: {} };
 let pages = [];
-for (let i = 0; i < 40; i++) { pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (pages.length) break; await sleep(500); }
+for (let i = 0; i < 30; i++) { pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || []; if (pages.length) break; await sleep(300); }
 const schs = await eda.dmt_Schematic.getAllSchematicsInfo() || [];
 const info = await eda.dmt_Project.getCurrentProjectInfo();
 const schUuid = schs[0].uuid;
@@ -2018,27 +2018,27 @@ while (pages.some(function (p) { return p.name === name; })) { name = WANT + "-"
 const puid = await eda.dmt_Schematic.createSchematicPage(schUuid);
 if (!puid) { out.err = "CREATE_FAIL"; return out; }
 let pname = null;
-for (let i = 0; i < 30; i++) {
-  await sleep(500);
+for (let i = 0; i < 25; i++) {
+  await sleep(300);
   for (const p of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (p.uuid === puid) pname = p.name; }
   if (pname) break;
 }
 if (!pname) { out.uuid = puid; out.err = "NO_PAGE_NAME"; return out; }
 if (pname !== name) {
   try { await eda.dmt_Schematic.modifySchematicPageName(puid, name); } catch (e) {}
-  await sleep(1600);
+  await sleep(800);
 }
 let after = null;
 for (let i = 0; i < 10; i++) {
   for (const p of (await eda.dmt_Schematic.getAllSchematicPagesInfo() || [])) { if (p.uuid === puid) after = p.name; }
   if (after === name) break;
-  await sleep(500);
+  await sleep(300);
 }
 out.uuid = puid;
 out.name = after || pname;
 const identityFrom = { projectId: info.uuid, schematicName: schs[0].name, pageName: pFrom.name };
 const identityTo = { projectId: info.uuid, schematicName: schs[0].name, pageName: out.name };
-try { await eda.dmt_EditorControl.openDocument(puid); await eda.dmt_EditorControl.waitForDocumentReady(puid, 20000); await sleep(500); } catch (e) {}
+try { await eda.dmt_EditorControl.openDocument(puid); await eda.dmt_EditorControl.waitForDocumentReady(puid, 15000); await sleep(300); } catch (e) {}
 for (let i = 0; i < MOVES.length; i++) {
   const m = MOVES[i];
   try {
@@ -2046,18 +2046,18 @@ for (let i = 0; i < MOVES.length; i++) {
     if (!g.ok) { out.failed.push({ ref: m.ref, err: "GET " + (g.error && g.error.code) }); continue; }
     const rm = await eda.sch_SourcePrimitiveComponent.remove({ ...identityFrom, primitiveId: g.value.primitiveId });
     if (!(rm && rm.ok)) { out.failed.push({ ref: m.ref, err: "REMOVE" }); continue; }
-    await sleep(120);
+    await sleep(50);
     const props = m.value ? { Value: m.value } : {};
     const res = await eda.sch_SourcePrimitiveComponent.add({ ...identityTo, libraryUuid: m.libraryUuid || undefined, name: m.device, x: 220 + (i % 4) * 260, y: 680 - Math.floor(i / 4) * 170, designator: m.ref, properties: props });
     if (res && res.ok) out.moved.push(m.ref); else out.failed.push({ ref: m.ref, err: "ADD " + JSON.stringify((res && res.error) || res).slice(0, 80) });
   } catch (e) { out.failed.push({ ref: m.ref, err: String(e && e.message || e).slice(0, 80) }); }
-  await sleep(100);
+  await sleep(50);
 }
-await sleep(500);
+await sleep(300);
 if (TBDATA && Object.keys(TBDATA).length) {
   try { await eda.dmt_Schematic.modifySchematicPageTitleBlock(true, TBDATA); await sleep(700); } catch (e) { out.tbErr = String(e && e.message || e).slice(0, 80); }
 }
-try { await eda.sch_Document.save(); await sleep(500); } catch (e) {}
+try { await eda.sch_Document.save(); await sleep(300); } catch (e) {}
 try {
   const pi = await eda.dmt_Schematic.getSchematicPageInfo(puid);
   const tb = (pi && pi.titleBlockData) || {};
@@ -2855,6 +2855,22 @@ def _safe_page_name(name, fallback):
     return base or fallback
 
 
+def _persist_split_state(case, raw_sch: dict, ref_page: dict) -> None:
+    """自动拆页每成功一页立即落盘案例配置，避免项目已迁页但配置仍是旧页的半状态。"""
+    try:
+        (Path(case) / "schematic.json").write_text(
+            json.dumps(raw_sch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    except Exception:
+        pass
+    try:
+        (Path(case) / "pages.json").write_text(
+            json.dumps(ref_page, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    except Exception:
+        pass
+
+
 def _legend_texts(blocks, extra_occ=None):
     """在图纸空白处放一段说明：同名网标相连（可跨页），不同名各自独立。"""
     lines = [
@@ -3336,7 +3352,7 @@ def run(case_dir: str | Path, session: str) -> dict:
                       .replace("__NAME__", json.dumps(base, ensure_ascii=False))
                       .replace("__MOVES__", json.dumps(moves_payload, ensure_ascii=False))
                       .replace("__TB_DATA__", json.dumps(tb_data, ensure_ascii=False)))
-                res = run_invoke(session, js, timeout_ms=180_000) or {}
+                res = run_invoke(session, js, timeout_ms=300_000) or {}
                 if not res.get("ok"):
                     raise ValueError(f"自动拆页失败：{res.get('err') or res.get('failed')}")
                 new_pg = str(res.get("name") or "")
@@ -3359,17 +3375,10 @@ def run(case_dir: str | Path, session: str) -> dict:
                     else:
                         raw_sch["pages"].insert(base_pos + gi, entry)
                 auto_splits.append({"from": pg, "newPage": new_pg, "modules": [m["name"] for m in grp], "refs": grp_refs})
+                # 每成功拆出一页就立即落盘案例配置：即使后续页超时/失败，项目与案例配置仍保持一致，可重跑续做
+                _persist_split_state(case, raw_sch, ref_page)
             order[idx + 1:idx + 1] = new_names
             idx += 1
-        if auto_splits:
-            try:
-                (case / "schematic.json").write_text(json.dumps(raw_sch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            except Exception:
-                pass
-            try:
-                (case / "pages.json").write_text(json.dumps(ref_page, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            except Exception:
-                pass
     # P1 规则：信号域/接地/网标命名/版本管理
     domain_rep = check_domains(modules)
     grounding_rep = check_grounding(ir, raw_sch.get("groundTies") or [])
