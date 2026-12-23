@@ -1,0 +1,206 @@
+{
+  "note": "真实单命令 wishboard run --auto-fix 在 cases/real-verify2 的独立副本（.tmp/run-real2）上自动执行 group→repair→layout→schematic→pcb→verify；工程与案例副本隔离，未改写仓库基线",
+  "date": "2026-12-23",
+  "report": {
+    "case": "real-verify2",
+    "caseDir": "E:\\项目二\\.tmp\\run-real2\\case\\real-verify2",
+    "wish": "",
+    "dryRun": false,
+    "start": "group",
+    "end": "verify",
+    "session": "835fc06e-12f1-46f9-b6ea-24df0030f2d5",
+    "pass": true,
+    "failedStage": null,
+    "nextActions": [],
+    "autoFix": {
+      "enabled": true,
+      "applied": []
+    },
+    "stages": [
+      {
+        "name": "group",
+        "status": "passed",
+        "attempts": 1,
+        "durationMs": 1,
+        "summary": {
+          "modules": 10
+        },
+        "autoFixes": []
+      },
+      {
+        "name": "repair",
+        "status": "passed",
+        "attempts": 1,
+        "durationMs": 9165,
+        "summary": {
+          "refs": 27,
+          "changes": 0,
+          "unresolved": 0,
+          "stats": {
+            "components": 27,
+            "nets": 23,
+            "endpoints": 82,
+            "power_nets": 4
+          }
+        },
+        "autoFixes": []
+      },
+      {
+        "name": "layout",
+        "status": "passed",
+        "attempts": 1,
+        "durationMs": 10558,
+        "summary": {
+          "planner": "connections",
+          "pages": 1,
+          "pageFail": [],
+          "autoPagination": false,
+          "titleBlockOk": true
+        },
+        "autoFixes": []
+      },
+      {
+        "name": "schematic",
+        "status": "passed",
+        "attempts": 1,
+        "durationMs": 4308,
+        "summary": {
+          "total": 82,
+          "matched": 82,
+          "placed": 79,
+          "noConnect": 3,
+          "missing": 0,
+          "wrong": 0,
+          "badNoConnect": 0,
+          "extra": 0
+        },
+        "autoFixes": []
+      },
+      {
+        "name": "pcb",
+        "status": "passed",
+        "attempts": 1,
+        "durationMs": 56868,
+        "summary": {
+          "projectName": "wb-real-verify2",
+          "boardMm": [
+            60.0,
+            45.0
+          ],
+          "components": 27,
+          "tracks": 325,
+          "vias": 52,
+          "ratlines": 0,
+          "drc": 0,
+          "drcByType": {},
+          "routeState": "completed",
+          "filesOk": true,
+          "layoutRulesEnabled": true,
+          "nearPlaced": 3,
+          "nearFallback": 0,
+          "slotDrc": 0,
+          "slotViolations": 0,
+          "slotFixApplied": false
+        },
+        "autoFixes": []
+      },
+      {
+        "name": "verify",
+        "status": "passed",
+        "attempts": 1,
+        "durationMs": 53,
+        "summary": {
+          "passed": 10,
+          "total": 10,
+          "failed": []
+        },
+        "autoFixes": []
+      }
+    ],
+    "verify": {
+      "case": "real-verify2",
+      "pass": true,
+      "summary": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0
+      },
+      "checkedAt": "2026-12-23T15:13:07+00:00",
+      "checks": [
+        {
+          "id": "ir",
+          "title": "IR 结构自检",
+          "ok": true,
+          "detail": "器件 27 / 网络 23 / 端点 82，电源地网络 4 个",
+          "evidence": "ir.json"
+        },
+        {
+          "id": "mapping",
+          "title": "器件映射完整性",
+          "ok": true,
+          "detail": "已匹配 27 / 27",
+          "evidence": "devices.json"
+        },
+        {
+          "id": "i2cPullups",
+          "title": "I2C 上拉检查",
+          "ok": true,
+          "detail": "未检测到 I2C SDA/SCL 网络",
+          "evidence": "ir.json"
+        },
+        {
+          "id": "decoupling",
+          "title": "去耦电容覆盖",
+          "ok": true,
+          "detail": "检查 1 个有电源/地的 IC；所有电源轨均有对地去耦电容",
+          "evidence": "ir.json"
+        },
+        {
+          "id": "powerGround",
+          "title": "电源/地命名一致性",
+          "ok": true,
+          "detail": "电源/地网络 kind 与命名一致",
+          "evidence": "ir.json"
+        },
+        {
+          "id": "project",
+          "title": "设计工程文件",
+          "ok": true,
+          "detail": "工程 wb-real-verify2.eprj3；原理图源文件 1 个，PCB 源文件 1 个",
+          "evidence": "eda.json"
+        },
+        {
+          "id": "schematic",
+          "title": "原理图逐引脚一致",
+          "ok": true,
+          "detail": "一致 82/82；未连 0、名字不符 0、悬空脚误连 0",
+          "evidence": "out/schematic-report.json"
+        },
+        {
+          "id": "layout",
+          "title": "原理图排版与规则",
+          "ok": true,
+          "detail": "页数 1；失败页：无；重叠 0、压标题栏 0",
+          "evidence": "out/schlayout-report.json"
+        },
+        {
+          "id": "pcb",
+          "title": "PCB 布通与 DRC",
+          "ok": true,
+          "detail": "飞线 0、DRC 0、走线 325、过孔 52",
+          "evidence": "out/pcb-report.json"
+        },
+        {
+          "id": "artifacts",
+          "title": "制造文件完整性",
+          "ok": true,
+          "detail": "四份制造文件齐全且有效；Gerber 条目 15 个",
+          "evidence": "out/"
+        }
+      ],
+      "failed": [],
+      "nextActions": [],
+      "reportPath": "E:\\项目二\\.tmp\\run-real2\\case\\real-verify2\\out\\verify-report.json"
+    }
+  }
+}

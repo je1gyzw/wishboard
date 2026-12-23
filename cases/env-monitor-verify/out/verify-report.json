@@ -1,12 +1,12 @@
 {
   "case": "env-monitor-verify",
-  "pass": false,
+  "pass": true,
   "summary": {
     "total": 10,
-    "passed": 9,
-    "failed": 1
+    "passed": 10,
+    "failed": 0
   },
-  "checkedAt": "2026-12-23T13:00:33+00:00",
+  "checkedAt": "2026-12-23T15:11:32+00:00",
   "checks": [
     {
       "id": "ir",
@@ -67,8 +67,8 @@
     {
       "id": "pcb",
       "title": "PCB 布通与 DRC",
-      "ok": false,
-      "detail": "飞线 0、DRC 5、走线 577、过孔 61",
+      "ok": true,
+      "detail": "飞线 0、DRC 0、走线 577、过孔 61",
       "evidence": "out/pcb-report.json"
     },
     {
@@ -79,10 +79,6 @@
       "evidence": "out/"
     }
   ],
-  "failed": [
-    "pcb"
-  ],
-  "nextActions": [
-    "运行 wishboard pcb <case> --session <id>，修复 DRC/飞线（可调整板框或 eda.json 的 gapMil）"
-  ]
+  "failed": [],
+  "nextActions": []
 }

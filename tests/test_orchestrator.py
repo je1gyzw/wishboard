@@ -288,3 +288,57 @@ def test_auto_fix_pcb_falls_back_to_legacy_layout_once(tmp_path: Path, monkeypat
     assert report2["stages"][0]["attempts"] == 2
     assert len(report2["autoFix"]["applied"]) == 1
     assert report2["nextActions"]
+
+
+def test_auto_fix_pcb_enables_slot_fix_on_slot_drc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = make_ready_case(tmp_path)
+    calls: list = []
+
+    def fake_pcb(c, s, board_mm=None, layout_rules=None, slot_fix=False):
+        calls.append((layout_rules, slot_fix))
+        if not slot_fix:
+            return {
+                "pass": False,
+                "layoutRules": {"enabled": True, "near": {"planned": 2, "placed": 2, "fallback": 0}},
+                "ratlines": 0, "drc": 5, "drcByType": {"Track-Slot Region": 5},
+                "slotViolations": [],  # 兼容旧报告只有 drcByType、没有明细的情况
+                "tracks": 577, "vias": 61,
+                "files": {"Gerber.zip": {"saved": True}}, "boardMm": [240.0, 180.0], "components": 38,
+            }
+        return {
+            "pass": True,
+            "layoutRules": {"enabled": True, "near": {"planned": 2, "placed": 2, "fallback": 0}},
+            "ratlines": 0, "drc": 0, "drcByType": {}, "slotViolations": [],
+            "slotFix": {"kept": True, "applied": [{"net": "CC1"}], "remaining": 0, "drcTotal": 0},
+            "tracks": 585, "vias": 61,
+            "files": {"Gerber.zip": {"saved": True}}, "boardMm": [240.0, 180.0], "components": 38,
+        }
+
+    monkeypatch.setattr(O, "run_pcb", fake_pcb)
+    report = O.run_pipeline(case, session="sess", start="pcb", end="pcb", auto_fix=True)
+    assert report["pass"] is True
+    assert calls == [(None, False), (None, True)]
+    stage = report["stages"][0]
+    assert stage["attempts"] == 2
+    assert stage["summary"]["slotDrc"] == 0 and stage["summary"]["slotFixApplied"] is True
+    assert stage["autoFixes"][0]["kind"] == "enable-slot-fix"
+    assert report["autoFix"]["applied"][0]["kind"] == "enable-slot-fix"
+
+    # 槽区绕行后仍失败时，不再重复启用，随后才回退传统布局规则
+    calls.clear()
+
+    def slot_always_fail(c, s, board_mm=None, layout_rules=None, slot_fix=False):
+        calls.append((layout_rules, slot_fix))
+        return {
+            "pass": False, "layoutRules": {"enabled": layout_rules is not False, "near": {}},
+            "ratlines": 0, "drc": 5, "drcByType": {"Track-Slot Region": 5},
+            "slotViolations": [], "slotFix": {"kept": False, "remaining": 5, "drcTotal": 5},
+            "tracks": 577, "vias": 61, "files": {"Gerber.zip": {"saved": True}},
+            "boardMm": [240.0, 180.0], "components": 38,
+        }
+
+    monkeypatch.setattr(O, "run_pcb", slot_always_fail)
+    report2 = O.run_pipeline(case, session="sess", start="pcb", end="pcb", auto_fix=True)
+    assert report2["pass"] is False and report2["failedStage"] == "pcb"
+    assert calls == [(None, False), (None, True), (False, True)]
+    assert [f["kind"] for f in report2["autoFix"]["applied"]] == ["enable-slot-fix", "disable-layout-rules"]

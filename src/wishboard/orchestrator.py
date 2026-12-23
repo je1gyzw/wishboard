@@ -264,12 +264,19 @@ def _execute_stage(name: str, case: Path, state: dict[str, Any]) -> tuple[bool, 
         pcb_kwargs: dict[str, Any] = {"board_mm": state.get("board_mm")}
         if state.get("pcb_layout_rules") is not None:
             pcb_kwargs["layout_rules"] = state.get("pcb_layout_rules")
+        if state.get("pcb_slot_fix"):
+            pcb_kwargs["slot_fix"] = True
         report = run_pcb(case, session, **pcb_kwargs)
         files = report.get("files") or {}
         files_ok = bool(files) and all(isinstance(info, dict) and info.get("saved") for info in files.values())
         ok = bool(report.get("pass"))
         layout_info = report.get("layoutRules") if isinstance(report.get("layoutRules"), dict) else {}
         near_info = layout_info.get("near") if isinstance(layout_info.get("near"), dict) else {}
+        drc_by_type = report.get("drcByType") if isinstance(report.get("drcByType"), dict) else {}
+        slot_violations = report.get("slotViolations") if isinstance(report.get("slotViolations"), list) else []
+        slot_drc = sum(int(v or 0) for k, v in drc_by_type.items() if "slot" in str(k).lower())
+        if not slot_drc:
+            slot_drc = len(slot_violations)
         summary = {
             "projectName": report.get("projectName"),
             "boardMm": report.get("boardMm"),
@@ -284,6 +291,9 @@ def _execute_stage(name: str, case: Path, state: dict[str, Any]) -> tuple[bool, 
             "layoutRulesEnabled": bool(layout_info.get("enabled")),
             "nearPlaced": near_info.get("placed"),
             "nearFallback": near_info.get("fallback"),
+            "slotDrc": slot_drc,
+            "slotViolations": len(slot_violations),
+            "slotFixApplied": bool(state.get("pcb_slot_fix")),
         }
         error = "" if ok else f"飞线 {summary['ratlines']}、DRC {summary['drc']}"
         return ok, summary, error, [] if ok else list(STAGE_ACTIONS["pcb"])
@@ -316,6 +326,17 @@ def _choose_auto_fix(
             "kind": "rerun-schematic",
             "detail": "原理图逐引脚/排版补连后仍未通过，重跑一次 schematic（幂等补连）",
         }
+    if name == "pcb" and "enable-slot-fix" not in used:
+        slot_drc = summary.get("slotDrc")
+        if not slot_drc:
+            drc_by_type = summary.get("drcByType") if isinstance(summary.get("drcByType"), dict) else {}
+            slot_drc = sum(int(v or 0) for k, v in drc_by_type.items() if "slot" in str(k).lower())
+            slot_drc = slot_drc or int(summary.get("slotViolations") or 0)
+        if slot_drc and not summary.get("slotFixApplied"):
+            return {
+                "kind": "enable-slot-fix",
+                "detail": "PCB 存在槽区 DRC，启用槽区自动绕行（slot_fix=True，先备份工程目录）重试一次",
+            }
     if name == "pcb" and summary.get("layoutRulesEnabled") and "disable-layout-rules" not in used:
         return {
             "kind": "disable-layout-rules",
@@ -342,7 +363,8 @@ def run_pipeline(
 
     auto_fix=False（默认）时阶段失败即停；auto_fix=True 时启用有界修复：
     - schematic 失败后重跑一次（幂等补连）；
-    - PCB 在智能布局规则启用时失败，回退 layout_rules=False 重试一次。
+    - PCB 因槽区 DRC 失败时启用 slot_fix=True 重试一次（先备份工程目录）；
+    - PCB 在智能布局规则启用时仍失败，回退 layout_rules=False 重试一次。
     每次修复写入 stages[*].autoFixes 与顶层 autoFix.applied。
     """
     case = Path(case_dir).resolve()
@@ -418,6 +440,8 @@ def run_pipeline(
                 used_fixes.add(str(fix["kind"]))
                 if fix["kind"] == "disable-layout-rules":
                     state["pcb_layout_rules"] = False
+                elif fix["kind"] == "enable-slot-fix":
+                    state["pcb_slot_fix"] = True
                 applied = {**fix, "attempt": attempts}
                 stage_fixes.append(applied)
                 all_fixes.append({"stage": name, **applied})

@@ -91,7 +91,7 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - **连接器自动贴边（可选）**：`autoEdgeConnectors` 默认 **false**；显式设 true 后自动识别 `J*/P*/CN*/CON*/HDR*` 位号并加入 `edgeRefs`（显式 `edgeRefs` 优先，`USB-C1/LCD1` 等不匹配），`connectorSides: {"J1":"left"}` 可指定朝向。实测把带槽孔的 USB-C 自动贴边可能让自动布线穿槽导致 DRC 增加，因此默认关闭，按案例显式开启并复验。
 - **排序**：连接器（`J*/P*/CN*...`）始终排在最前（保持原有槽区安全位置），其余器件按功能区聚类连续摆放，避免聚类把连接器挤到布线不利的位置。
 - **热源/安全距离**：`thermalSensitive` × `heatSources` 生成 `thermalMinDistanceMil` 最小间距约束；`separationRules` 支持任意 `{"refs":[...],"from":[...],"minMil":N}`。JS 在摆放后若距离不足，会在热源四周寻找满足间距且不重叠的空位；无空位则回退原位置并计入 fallback。
-- **槽区探测、违例报告与自动绕行**：PCB prepare 从 `hole='SLOT'` 焊盘记录 `slotRegions`；finish 收集 DRC 详情里的槽区违例写入 `slotViolations`（对象/规则/坐标/图层/对象 id）；`verify` 的 PCB 检查会标注其中槽区条数，并在 `nextActions` 给出具体坐标/层与绕槽/换层/留禁布带的人工修正步骤。`--slot-fix`（实验，默认关闭）读取 DRC 的 Track/Slot Region id，按铜层区分 SMD 焊盘并把通孔/槽孔/过孔/同层走线当障碍生成绕槽候选；同层受阻且两端有同网过孔时允许换到空闲铜层绕槽；改后若未同时减少穿槽且不新增违例会自动回退，运行前把工程目录备份到 `.tmp/slotfix-backup-*`。
+- **槽区探测、违例报告与自动绕行**：PCB prepare 从 `hole='SLOT'` 焊盘记录 `slotRegions`；finish 收集 DRC 详情里的槽区违例写入 `slotViolations`（对象/规则/坐标/图层/对象 id）；`verify` 的 PCB 检查会标注其中槽区条数，并在 `nextActions` 给出具体坐标/层与绕槽/换层/留禁布带的人工修正步骤。`--slot-fix`（实验，默认关闭）读取 DRC 的 Track/Slot Region id，按铜层区分 SMD 焊盘并把通孔/槽孔/过孔/同层走线当障碍生成绕槽候选；同层受阻且两端有同网过孔时允许换到空闲铜层绕槽；改后若未同时减少穿槽且不新增违例会自动回退，运行前把工程目录备份到 `.tmp/slotfix-backup-*`。`wishboard run --auto-fix` 在 PCB 因槽区 DRC 失败时会自动启用一次 `slot_fix=True` 重试（`drcByType` 或 `slotViolations` 均可识别）。
 - **兜底与回退**：原有网格/分行排布、`edgeRefs` 贴边朝外逻辑保持不变；`layoutRules.enabled=false` 可整体关闭规则，`cluster=false` 只保留去耦就近。
 - 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数/间距约束数）与 `layoutRules`（JS 回传的 near planned/placed/fallback 与 separation planned/alreadyOk/moved/fallback 明细）。
 - 案例配置示例（所有键可省略）：
@@ -128,9 +128,9 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
   - 实测教训：最初“去耦挂连接器 + 连接器自动贴边默认开”在真机上产生 7 条 DRC（USB-C 槽区 Track/Via/Hole-Slot Region），据此修正自动去耦只挂 IC、自动贴边默认关闭、连接器优先排序后恢复 0 DRC。
 - **真实环境监测工程验证（2026-12-23）**：真实工程 `design/wb-env-verify/wb-env-verify.eprj3` / 案例 `cases/env-monitor-verify`（38 器件 / 73 网络 / 189 端点，240×180 mm，4 层）：
   - `repair` 跨 3 页查询 38 器件通过（修复原只查第 1 页的 bug，0 未解析）→ `layout` 3 页全通过（主控与电源 15 器件、传感与显示 17、触摸彩屏 6，重叠 0、压标题栏 0）→ `schematic` 189/189（补连 141）；
-  - `pcb`：2 层 200×140 时 13 飞线 / 24 DRC；改为 `layers=4`、240×180 后 **0 飞线 / 577 走线 / 61 过孔 / DRC 5**；`layoutRules`：clusters=5、near 19/19 落位（fallback 0）、heat separation 4/4 alreadyOk；
-  - `verify`：**9/10**（仅 PCB 因 5 条 `Track-Slot Region` DRC 失败；其余 IR/映射/电气预检/工程/原理图/排版/制造文件全通过）；
-  - 槽区自动绕行验证（工程副本，不改仓库基线工程；证据 `docs/probes/SLOTFIX-VERIFY-COPY.json`）：新版 `--slot-fix` 脚本在该工程 5 条 `Track-Slot Region` 基线上全部消除（CC1 换到空闲内层、VBUS_5V 换层、其余同层绕行），整板 DRC 5→0，重开工程复查仍为 0；强制触发回退时 DRC 5→0→5、走线数恢复；仓库 `design/wb-env-verify` 仍保持 5 条基线未改写，`verify` 仍为 9/10。
+  - `pcb` 初始基线：2 层 200×140 时 13 飞线 / 24 DRC；改为 `layers=4`、240×180 后 **0 飞线 / 577 走线 / 61 过孔 / DRC 5**（5 条 `Track-Slot Region`）；`layoutRules`：clusters=5、near 19/19 落位（fallback 0）、heat separation 4/4 alreadyOk；
+  - 槽区自动绕行：在工程副本端到端运行完整 `wishboard pcb --slot-fix`，5 条槽区违例全部消除（CC1 换到空闲内层、VBUS_5V 换层、其余同层绕行），整板 **0 飞线 / 0 DRC**、四份制造文件齐全；已把修复后的工程与制造文件/报告同步回基线并重跑 `verify`，基线 `verify` **10/10**；
+  - 补充验证（证据 `docs/probes/SLOTFIX-VERIFY-COPY.json`）：重开工程复查 DRC 0；强制触发回退时 DRC 5→0→5、走线数恢复；`run --auto-fix` 的槽区自动重试由 `tests/test_orchestrator.py::test_auto_fix_pcb_enables_slot_fix_on_slot_drc` 覆盖。
 - 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；热源/禁布规则（`thermalSensitive`/`separationRules`）已单测覆盖但真实工程未配置验证。
 - **自动拆页可靠性**：每成功拆出一页就立即写 `schematic.json`/`pages.json`（避免项目已迁页但案例配置仍是旧页的半状态，失败后可重跑续做）；缩短 `AUTO_SPLIT_JS` 内的轮询等待降低 invoke 耗时；单次拆页 invoke 超时提升到 300s。
 - **备用图页（sparePages）**：实测本地重开工程后 `createSchematicPage` 可能返回空；`place` 新建工程阶段对单页工程按器件数保守预建 `SPARE_1..` 空页（也可用 `eda.json`/`schematic.json` 的 `sparePages` 指定数量），`AUTO_SPLIT_JS` 优先复用并改名备用页，同时排除本次已用页名并检查备用页器件数为 0，避免改名失败后把多组器件塞进同一页。真实回归 `cases/auto-split-verify2`：预建 3 个备用页 → 自动拆成“主控与电源”(21 器件) + `SPARE_1`(17 器件) 两页、配置落盘、两页排版均通过；副本实测空页检测返回 主控与电源 21 / `SPARE_1` 17 / `SPARE_2` 0 / `SPARE_3` 0。
