@@ -51,7 +51,7 @@
 | 项 | 现状 |
 | --- | --- |
 | 槽区自动避让 / DRC 0（环境监测） | 自动布线器不避让槽区；`--slot-fix` 实测仍失败回退；已提供槽区探测、违例坐标/图层与人工指引 |
-| 自动拆页真实多页回归 | 已完成增量落盘与等待/超时优化并单测通过；真机回归在 `cases/auto-split-verify` 触发自动拆页时 `createSchematicPage` 返回空（`CREATE_FAIL`，headless/可见/新会话/等待树就绪后均复现），需进一步确认 EDA 建页条件（可能需在 place 建工程阶段预建页或客户端交互建页）；临时工程已清理 |
+| 自动拆页真实多页回归 | 已完成增量落盘与等待/超时优化并单测通过；真机回归在独立工程触发自动拆页时 `createSchematicPage` 返回空（`CREATE_FAIL`）：已实测 headless/可见窗口、新会话、`waitForReady`（ready）、打开文档、传入 uuid/name/对象、offline 与 half_offline 模式、重新 openProject 均返回空；仅在 `place` 新建工程阶段建页成功。错误提示已改为可操作说明；后续可在 `place` 阶段预建页或客户端手动建页后重试。临时工程已清理 |
 | 全链路 `run` 单命令真机回归 | 各阶段均已在真实工程逐步验证；`run` 的编排/auto-fix 由模拟阶段测试覆盖 |
 | MCP 外部宿主（Claude/Cursor）人工联调 | 已通过真实子进程 stdio 测试；尚未在第三方宿主 GUI 中演示 |
 | 热源/禁布规则真实移动案例 | 真实环境工程 separation 4/4 为 alreadyOk（未触发移动）；移动路径由单测/JS 逻辑覆盖 |
