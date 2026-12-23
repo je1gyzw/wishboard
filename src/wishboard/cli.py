@@ -385,14 +385,74 @@ def _project_dir_from_case(case: Path) -> Path | None:
 @app.command()
 def revise(
     case: str = typer.Argument(..., help="案例目录，读 ir.json 做受控改版"),
-    revision: str = typer.Argument(..., help="修订文件，相对案例目录，例如 revisions/REV-01.json"),
-    write: bool = typer.Option(False, "--write", help="把改版结果写回 ir.json（先备份到 revisions/）"),
+    revision: str = typer.Argument("", help="修订文件，相对案例目录，例如 revisions/REV-01.json；配合 --history/--restore 时可省略"),
+    write: bool = typer.Option(False, "--write", help="把改版结果写回 ir.json（备份并记录修订链 / 恢复版本时写回）"),
     sync: bool = typer.Option(False, "--sync", help="把改参数/换料号写回已打开的 EDA 工程"),
     session: str = typer.Option("", "--session", "-s", help="EDA 会话 id；--sync 时必需"),
+    history: bool = typer.Option(False, "--history", help="列出修订链历史（只读）"),
+    restore: str = typer.Option("", "--restore", help="恢复到修订链版本：REV-id 或 base（加 --write 才写回 ir.json）"),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
-    """增量改版：应用修订 → 检查锁定约束 → 算影响 → （可选）写回 IR 与 EDA。"""
+    """增量改版 v2：应用修订 → 继承锁/检查引脚锁 → 算影响 → 写回并记录修订链；支持 --history / --restore。"""
     case_path = Path(case)
+    if history and restore:
+        console.print("[red]--history 与 --restore 不能同时使用[/red]")
+        raise typer.Exit(code=2)
+    if (history or restore) and revision:
+        console.print("[red]--history / --restore 不接受 revision 文件参数[/red]")
+        raise typer.Exit(code=2)
+    if history or restore:
+        if sync:
+            console.print("[red]--sync 只能配合修订文件使用[/red]")
+            raise typer.Exit(code=2)
+        try:
+            if history:
+                report = revise_mod.chain_history(case_path)
+            else:
+                report = revise_mod.restore_revision(case_path, restore, write=write)
+        except revise_mod.RevisionError as exc:
+            console.print(f"[red]{exc}[/red]")
+            raise typer.Exit(code=1)
+        if as_json:
+            console.print_json(json.dumps(report, ensure_ascii=False))
+        elif history:
+            table = Table(title=f"修订链 · {report['case']}")
+            table.add_column("序号")
+            table.add_column("修订")
+            table.add_column("基于")
+            table.add_column("统计")
+            table.add_column("锁(refs/nets/pins/board)")
+            table.add_column("快照")
+            for entry in report.get("entries") or []:
+                locked = entry.get("locked") or {}
+                snap_ok = "OK" if entry.get("afterExists") else "缺失"
+                table.add_row(
+                    str(entry.get("seq")), str(entry.get("id")), str(entry.get("base")),
+                    json.dumps(entry.get("stats") or {}, ensure_ascii=False),
+                    f"{len(locked.get('refs') or [])}/{len(locked.get('nets') or [])}/{len(locked.get('pins') or [])}/{bool(locked.get('board_mm'))}",
+                    snap_ok,
+                )
+            console.print(table)
+            if not report.get("exists"):
+                console.print("[dim]尚无修订链记录（chain.json 不存在）[/dim]")
+            console.print(f"当前版本：{report.get('current') or 'base'}")
+            console.print(f"当前生效锁：{json.dumps(report.get('locked') or {}, ensure_ascii=False)}")
+        else:
+            table = Table(title=f"恢复版本 · {report['case']}")
+            table.add_column("项")
+            table.add_column("值")
+            table.add_row("目标版本", str(report["target"]))
+            table.add_row("恢复前当前版本", str(report["currentBefore"]))
+            table.add_row("快照", str(report["snapshot"]))
+            table.add_row("统计", json.dumps(report["stats"], ensure_ascii=False))
+            table.add_row("生效锁", json.dumps(report["locked"], ensure_ascii=False))
+            table.add_row("写回 ir.json", "是" if report["written"] else "否（预览，加 --write 才写回）")
+            console.print(table)
+        return
+
+    if not revision:
+        console.print("[red]缺少 revision 文件参数；查看修订链用 --history，恢复版本用 --restore <REV-id|base>[/red]")
+        raise typer.Exit(code=2)
     rev_path = Path(revision)
     if not rev_path.is_absolute():
         rev_path = case_path / revision
@@ -420,6 +480,8 @@ def revise(
         table.add_row("板框", (f"{report['board']['from']} → {report['board']['to']}" if report["board"] else "不变"))
         table.add_row("网络变化", str(len(report["netsChanged"])))
         table.add_row("锁冲突", str(len(report["lockedViolations"])))
+        chain = report.get("chain") or {}
+        table.add_row("有效锁", json.dumps(report.get("lockedEffective") or {}, ensure_ascii=False))
         console.print(table)
         for item in report["valuesChanged"][:8]:
             console.print(f"  · {item['ref']}：{item['from']} → {item['to']}")
@@ -433,8 +495,12 @@ def revise(
             done = report["edaSync"].get("done") or []
             failed = report["edaSync"].get("failed") or []
             console.print(f"[dim]已写回 EDA：{len(done)} 项，失败 {len(failed)} 项（落盘 {report['edaSync'].get('persist')}）[/dim]")
+        if chain.get("drift"):
+            console.print(f"[yellow]⚠ {chain.get('driftNote')}[/yellow]")
+        if chain.get("applied"):
+            console.print(f"[dim]已记录修订链：seq {chain.get('seq')}（共 {chain.get('entries')} 条，当前 {report['revision']}）[/dim]")
         if report.get("written"):
-            console.print("[green]已写回 ir.json（旧版本备份在 revisions/）[/green]")
+            console.print("[green]已写回 ir.json（旧版本备份与修订链在 revisions/）[/green]")
         else:
             console.print("[dim]未写盘（加 --write 才落盘）[/dim]")
     if not report["pass"]:

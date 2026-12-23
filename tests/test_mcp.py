@@ -237,6 +237,39 @@ def test_map_tool_envelope_and_unmatched_failures(monkeypatch: pytest.MonkeyPatc
     assert (case / "devices.json").exists()
 
 
+def test_revise_tool_history_and_restore(monkeypatch: pytest.MonkeyPatch) -> None:
+    from wishboard import revise as revise_mod
+
+    monkeypatch.setattr(revise_mod, "chain_history", lambda c: {
+        "case": c.name, "exists": True, "chainFile": str(c / "revisions" / "chain.json"),
+        "current": "REV-01", "locked": {"refs": ["D1"], "nets": [], "pins": ["R1.2"], "board_mm": False},
+        "entries": [{"seq": 1, "id": "REV-01", "base": "base"}], "pass": True,
+    })
+    hist = call_tool("wishboard_revise", {"case": "cases/mini", "history": True})
+    assert hist["isError"] is False
+    env = hist["structuredContent"]
+    assert env["ok"] is True and env["stage"] == "revise"
+    assert env["report"]["current"] == "REV-01"
+    assert env["artifacts"]
+
+    monkeypatch.setattr(revise_mod, "restore_revision", lambda c, target, write=False: {
+        "case": c.name, "action": "restore", "target": target, "currentBefore": "REV-02",
+        "snapshot": "revisions/REV-01-ir-after.json", "stats": {}, "locked": {},
+        "written": write, "pass": True, "currentAfter": target if write else "REV-02",
+        "chainFile": str(c / "revisions" / "chain.json"),
+    })
+    preview = call_tool("wishboard_revise", {"case": "cases/mini", "restore": "REV-01"})
+    assert preview["isError"] is False
+    env2 = preview["structuredContent"]
+    assert env2["report"]["written"] is False
+    assert env2["nextActions"]
+
+    applied = call_tool("wishboard_revise", {"case": "cases/mini", "restore": "REV-01", "write": True})
+    env3 = applied["structuredContent"]
+    assert env3["report"]["written"] is True
+    assert env3["nextActions"] == []
+
+
 def test_experience_tool_envelope(monkeypatch: pytest.MonkeyPatch) -> None:
     from wishboard import experience
 

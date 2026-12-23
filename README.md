@@ -24,15 +24,14 @@
 | 原理图落连接 + 逐引脚核对 | `schematic` | 4 案例 82/82、136/136、94/94、208/208 |
 | 原理图排版（分模块/中文说明/模块框/直连导线/多页/重叠验收） | `layout` | esp12f-core4l 与 usb-hub-4l：重叠 0/0、重落标签后逐引脚仍全一致（79/79、149/149）；多页：hub-mp 两页 149/149、h743-fc-sch 四页 89 器件 12 模块 389/389（四页间距均 55、压标题栏 0） |
 | PCB 布局/布线/DRC/四份制造文件 | `pcb` | 4 案例 0 飞线 / DRC 0，Gerber+BOM+坐标+网表 |
-| 增量改版（改值/换料号/增删器件/改网络 + 锁约束 + 影响报告） | `revise` | car-taillight REV-01（改值 + 收板）、REV-02（加 J2 排针并接到 VCC/GND）；改版后原理图 210/210、PCB 0 飞线 / DRC 0 |
+| 增量改版 v2（改值/换料号/增删器件/改网络 + 锁约束/引脚锁/修订链继承与回溯 + 影响报告） | `revise` | car-taillight REV-01（改值 + 收板）、REV-02（加 J2 排针并接到 VCC/GND）；改版后原理图 210/210、PCB 0 飞线 / DRC 0；临时案例验证 REV-01→REV-02 链继承、引脚锁拦截、unlock 释放、restore 回到任一版本/base（tests/test_revise.py） |
 | 开放平台透传 | `openapi` | 列接口、看字段、试调用（业务接口受审核限制，见下） |
-| MCP 服务端 | `mcp` | 4 个工具，stdio 方式 |
+| MCP 服务端 | `mcp` | 14 个工具，stdio 方式，统一 structuredContent 信封 |
 
 **尚未实现 / 受限**，列在这里而不是写进功能描述：
 
 | 项 | 实际情况 |
 | --- | --- |
-| 增量改版的**修订链与引脚级锁定** | 单次改版已支持改参数/换料号/增删器件/改网络；REV-01→REV-02 累积成链、按引脚锁定还没做（见 `docs/plans/DEV-PLAN-V2.md`） |
 | **4 层 / 6 层板** | 层数**可以设**（启用铜层 2→4），内层**能放铜**，Gerber 内层有铜时会出 `G1`（空内层被跳过）。实测见 [docs/probes/LAYER-PROBE-G4-1.md](docs/probes/LAYER-PROBE-G4-1.md)。**还没做**：6 层、阻抗控制、内层覆铜 |
 | 接口贴边朝外 | `eda.json` 的 `edgeRefs` 可让接口类器件贴到指定板边（`{"ref":"USB-C1","side":"top"}`），不写 `side` 时按"本体超出焊盘最多的一侧"自动判——**对称封装判不准**，需要显式指定。实测：esp12f-core4l 的 Type-C 可放到上边缘且 DRC 仍是 0 |
 | 槽区（Slot Region）避让 | **只能靠布线前留空**：放大布局间距与板框后 usb-hub-4l 的穿槽从 2→1→0（gap 70/120/160，板 100×48/110×55/120×60）。事后改线（`--slot-fix`）实测只会更糟（2→3/37/248），已默认关闭。详见 `cases/usb-hub-4l/NOTES.md` |
@@ -103,6 +102,23 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - 阶段异常时可用 `--retries 1..3` 重试；`plan` 与 `place` 不自动重试（`place` 会新建工程，避免重复工程）。
 - `verify` 只读已落盘报告与产物，不调用 EDA；通过口径：7 项检查全通过（IR/映射/工程/原理图/排版/PCB/制造文件），
   结果写 `out/verify-report.json`，退出码 0/1。
+
+### 增量改版 v2（修订链 + 引脚锁）
+
+```powershell
+# 应用修订并写回 ir.json：备份 before/after 快照并追加到 revisions/chain.json
+.\\.venv\\Scripts\\wishboard.exe revise cases/<案例> revisions/REV-01.json --write
+
+# 查看修订链 / 恢复到指定版本（不加 --write 只预览）
+.\\.venv\\Scripts\\wishboard.exe revise cases/<案例> --history
+.\\.venv\\Scripts\\wishboard.exe revise cases/<案例> --restore REV-01 --write
+.\\.venv\\Scripts\\wishboard.exe revise cases/<案例> --restore base --write
+```
+
+- 修订文件支持 `locked.pins`（`"REF.PIN"` 列表，例如 `["U1.14"]`）：锁定该引脚所属网络，不允许被 trim/extend/drop/新网络占用或删除其所在器件；但同器件的参数值/料号改版不受影响。格式错误或引脚在原 IR 不存在会被拒绝。
+- 修订链继承：写回后的有效锁（`locked.refs/nets/pins/board_mm`）存入 `revisions/chain.json` 并自动继承到后续修订；`unlock` 可显式释放继承锁（当前修订新写的锁仍生效）。
+- 链完整性：`chain.json` 记录每个版本的 before/after 快照、SHA-256、统计、生效锁与是否偏离上一版快照（`drift` 提示手工改过 `ir.json`）；重复修订号写回会被拒绝。
+- `--restore <REV-id|base>` 将 `ir.json` 恢复到该修订的 after 快照或最初 before 快照，并同步当前生效锁；MCP `wishboard_revise` 同样支持 `history` / `restore` 参数。
 
 ### 原理图流水线
 

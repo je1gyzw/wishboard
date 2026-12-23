@@ -19,8 +19,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 from pydantic import BaseModel, Field, field_validator
@@ -50,10 +52,15 @@ class NetOps(BaseModel):
 
 
 class Locked(BaseModel):
-    """不许动的部分。空列表表示不锁。"""
+    """不许动的部分。空列表表示不锁。
+
+    refs/nets 是原有器件与整网锁；pins 是引脚级锁，格式 "REF.PIN"（例如 "U1.14"），
+    只保护该引脚的归属网络不被增删改，不影响同器件的参数值修改。
+    """
 
     refs: list[str] = Field(default_factory=list)
     nets: list[str] = Field(default_factory=list)
+    pins: list[str] = Field(default_factory=list)
     board_mm: bool = False
 
 
@@ -75,6 +82,7 @@ class Revision(BaseModel):
     nets: NetOps = Field(default_factory=NetOps)
     board_mm: tuple[float, float] | None = None
     locked: Locked = Field(default_factory=Locked)
+    unlock: Locked = Field(default_factory=Locked)
 
     @field_validator("id")
     @classmethod
@@ -139,6 +147,53 @@ def load_revision(path: str | Path) -> Revision:
     return Revision.model_validate(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
+def _dedupe(items) -> list:
+    out = []
+    for item in items:
+        if item not in out:
+            out.append(item)
+    return out
+
+
+def merge_locked(inherited: Locked, current: Locked | None = None, unlock: Locked | None = None) -> Locked:
+    """计算修订链上的有效锁：继承锁先按 unlock 释放，再并入本次修订新增的锁。
+
+    unlock 只释放继承来的约束；当前修订自己写的 locked 仍然生效。
+    """
+    current = current or Locked()
+    unlock = unlock or Locked()
+    unlocked_refs = set(unlock.refs)
+    unlocked_nets = set(unlock.nets)
+    unlocked_pins = set(unlock.pins)
+    refs = [r for r in inherited.refs if r not in unlocked_refs]
+    nets = [n for n in inherited.nets if n not in unlocked_nets]
+    pins = [p for p in inherited.pins if p not in unlocked_pins]
+    board = bool(inherited.board_mm and not unlock.board_mm)
+    return Locked(
+        refs=_dedupe(refs + list(current.refs)),
+        nets=_dedupe(nets + list(current.nets)),
+        pins=_dedupe(pins + list(current.pins)),
+        board_mm=bool(board or current.board_mm),
+    )
+
+
+def parse_pin_locks(items: list[str]) -> list[tuple[str, str]]:
+    """解析 locked.pins：每项必须是 REF.PIN，格式不对直接拒绝。"""
+    out: list[tuple[str, str]] = []
+    for raw in items:
+        text = str(raw).strip()
+        if "." not in text:
+            raise RevisionError(f"locked.pins 格式应为 REF.PIN，收到 {raw!r}")
+        ref_text, pin_text = text.split(".", 1)
+        ref_text, pin_text = ref_text.strip(), pin_text.strip()
+        if not ref_text or not pin_text:
+            raise RevisionError(f"locked.pins 格式应为 REF.PIN，收到 {raw!r}")
+        key = (ref_text, pin_text)
+        if key not in out:
+            out.append(key)
+    return out
+
+
 def _endpoints(ir: IR) -> dict[str, set[tuple[str, str]]]:
     return {net.name: {(e.ref, e.pin) for e in net.endpoints} for net in ir.nets}
 
@@ -152,6 +207,12 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
     nets_before = _endpoints(ir)
     locked_refs = set(rev.locked.refs)
     locked_nets = set(rev.locked.nets)
+    locked_pins = parse_pin_locks(rev.locked.pins)
+    endpoints_before_all = {(e.ref, e.pin) for net in ir.nets for e in net.endpoints}
+    for pin_ref, pin_num in locked_pins:
+        if (pin_ref, pin_num) not in endpoints_before_all:
+            raise RevisionError(f"locked.pins 里的 {pin_ref}.{pin_num} 在原 IR 里不存在")
+    locked_pin_refs = {pin_ref for pin_ref, _pin_num in locked_pins}
 
     # 1) 改参数
     for ref, value in rev.values.items():
@@ -184,6 +245,10 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
         if ref in locked_refs:
             impact.locked_violations.append(f"{ref} 在 locked.refs 里，不允许删除")
             continue
+        if ref in locked_pin_refs:
+            pin_list = "、".join(f"{r}.{p}" for r, p in locked_pins if r == ref)
+            impact.locked_violations.append(f"{ref} 上有锁定引脚（{pin_list}），不允许删除")
+            continue
         dropped = components.pop(ref)
         impact.removed.append(
             {"ref": ref, "part": dropped["part"], "value": dropped.get("value") or ""}
@@ -213,6 +278,11 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
         for item in items:
             if (item.ref, item.pin) not in have:
                 raise RevisionError(f"减端点失败：{name} 里没有 {item.ref}.{item.pin}")
+        locked_hits = [(item.ref, item.pin) for item in items if (item.ref, item.pin) in locked_pins]
+        if locked_hits:
+            for pin_ref, pin_num in locked_hits:
+                impact.locked_violations.append(f"引脚 {pin_ref}.{pin_num} 被锁定，不允许从网络 {name} 减端点")
+            continue
         cut = {(item.ref, item.pin) for item in items}
         net["endpoints"] = [e for e in net["endpoints"] if (e["ref"], e["pin"]) not in cut]
 
@@ -224,16 +294,31 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
             impact.locked_violations.append(f"网络 {name} 被锁定，不允许加端点")
             continue
         have = {(e["ref"], e["pin"]) for e in net["endpoints"]}
+        locked_hits = []
         for item in items:
             if (item.ref, item.pin) in have:
                 continue
             if item.ref not in components:
                 raise RevisionError(f"加端点失败：{name} 引用了不存在的器件 {item.ref}")
+            if (item.ref, item.pin) in locked_pins:
+                locked_hits.append((item.ref, item.pin))
+        if locked_hits:
+            for pin_ref, pin_num in locked_hits:
+                impact.locked_violations.append(f"引脚 {pin_ref}.{pin_num} 被锁定，不允许加入网络 {name}")
+            continue
+        for item in items:
+            if (item.ref, item.pin) in have:
+                continue
             net["endpoints"].append({"ref": item.ref, "pin": item.pin})
 
     for new_net in rev.nets.add:
         if new_net.name in nets_by_name:
             raise RevisionError(f"加网络失败：网络名 {new_net.name} 已存在")
+        locked_hits = [(e.ref, e.pin) for e in new_net.endpoints if (e.ref, e.pin) in locked_pins]
+        if locked_hits:
+            for pin_ref, pin_num in locked_hits:
+                impact.locked_violations.append(f"引脚 {pin_ref}.{pin_num} 被锁定，不允许加入新网络 {new_net.name}")
+            continue
         created = {
             "name": new_net.name,
             "kind": new_net.kind,
@@ -248,6 +333,14 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
             raise RevisionError(f"删网络失败：IR 里没有网络 {name}")
         if name in locked_nets:
             impact.locked_violations.append(f"网络 {name} 被锁定，不允许整条删除")
+            continue
+        locked_hits = [
+            (e["ref"], e["pin"]) for e in nets_by_name[name]["endpoints"]
+            if (e["ref"], e["pin"]) in locked_pins
+        ]
+        if locked_hits:
+            for pin_ref, pin_num in locked_hits:
+                impact.locked_violations.append(f"引脚 {pin_ref}.{pin_num} 在网络 {name} 里被锁定，不允许整条删除该网络")
             continue
         data["nets"].remove(nets_by_name.pop(name))
 
@@ -265,13 +358,22 @@ def apply_revision(ir: IR, rev: Revision) -> tuple[IR, Impact]:
 
     new_ir = IR.model_validate(data)
 
-    # 7) 锁网络：端点集合变了就拒绝
+    # 7) 锁网络与引脚：端点集合/引脚归属变了就拒绝
     nets_after = _endpoints(new_ir)
     for name in locked_nets:
         if name not in nets_before:
             raise RevisionError(f"locked.nets 里的 {name} 在原 IR 里不存在")
         if nets_before[name] != nets_after.get(name, set()):
             impact.locked_violations.append(f"网络 {name} 的端点集合被改动，但它被锁定")
+    pin_net_before = {(e.ref, e.pin): net.name for net in ir.nets for e in net.endpoints}
+    pin_net_after = {(e.ref, e.pin): net.name for net in new_ir.nets for e in net.endpoints}
+    for pin_ref, pin_num in locked_pins:
+        before_net = pin_net_before.get((pin_ref, pin_num))
+        after_net = pin_net_after.get((pin_ref, pin_num))
+        if before_net != after_net:
+            impact.locked_violations.append(
+                f"引脚 {pin_ref}.{pin_num} 被锁定，连接从 {before_net or '未连接'} 变为 {after_net or '未连接'}"
+            )
     for name in sorted(set(nets_before) | set(nets_after)):
         before, after = nets_before.get(name, set()), nets_after.get(name, set())
         if before != after:
@@ -499,6 +601,172 @@ def sync_to_eda(
     return run_invoke(session, code, timeout_ms=timeout_ms) or {}
 
 
+CHAIN_VERSION = 1
+
+
+def chain_path(case_dir: str | Path) -> Path:
+    return Path(case_dir) / "revisions" / "chain.json"
+
+
+def _sha256_ir(ir: IR) -> str:
+    return hashlib.sha256(ir.model_dump_json().encode("utf-8")).hexdigest()
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _empty_locked() -> dict:
+    return Locked().model_dump()
+
+
+def load_chain(case_dir: str | Path) -> dict:
+    """读取修订链清单；没有 chain.json 时返回以 base 为当前版本的空链。"""
+    case = Path(case_dir)
+    path = chain_path(case)
+    if not path.exists():
+        return {
+            "version": CHAIN_VERSION,
+            "current": "base",
+            "entries": [],
+            "locked": _empty_locked(),
+            "currentSha256": "",
+            "baseSha256": "",
+            "restores": [],
+        }
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RevisionError(f"修订链文件损坏（{path.name}）：{exc}") from exc
+    if not isinstance(data, dict):
+        raise RevisionError(f"修订链文件损坏（{path.name}）：顶层不是对象")
+    data.setdefault("version", CHAIN_VERSION)
+    data.setdefault("current", "base")
+    entries = data.setdefault("entries", [])
+    if not isinstance(entries, list):
+        raise RevisionError(f"修订链文件损坏（{path.name}）：entries 不是数组")
+    try:
+        data["locked"] = Locked.model_validate(data.get("locked") or {}).model_dump()
+    except Exception as exc:  # noqa: BLE001
+        raise RevisionError(f"修订链锁配置损坏：{exc}") from exc
+    data.setdefault("currentSha256", "")
+    data.setdefault("baseSha256", "")
+    data.setdefault("restores", [])
+    return data
+
+
+def save_chain(case_dir: str | Path, chain: dict) -> Path:
+    path = chain_path(case_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    chain["version"] = CHAIN_VERSION
+    path.write_text(json.dumps(chain, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def _locked_for_current(chain: dict) -> Locked:
+    current = str(chain.get("current") or "base")
+    if current == "base":
+        return Locked()
+    for entry in reversed(chain.get("entries") or []):
+        if str(entry.get("id")) == current:
+            try:
+                return Locked.model_validate(entry.get("locked") or {})
+            except Exception:  # noqa: BLE001
+                break
+    try:
+        return Locked.model_validate(chain.get("locked") or {})
+    except Exception:  # noqa: BLE001
+        return Locked()
+
+
+def _snapshot_path(case: Path, raw: str) -> Path:
+    path = Path(str(raw))
+    return path if path.is_absolute() else case / path
+
+
+def chain_history(case_dir: str | Path) -> dict:
+    """返回修订链历史（只读），并标注每个版本的快照是否存在。"""
+    case = Path(case_dir).resolve()
+    path = chain_path(case)
+    chain = load_chain(case)
+    entries = []
+    for entry in chain.get("entries") or []:
+        item = dict(entry)
+        for key, flag in (("beforeSnapshot", "beforeExists"), ("afterSnapshot", "afterExists")):
+            raw = str(entry.get(key) or "")
+            item[flag] = bool(raw) and _snapshot_path(case, raw).exists()
+        entries.append(item)
+    return {
+        "case": case.name,
+        "exists": path.exists(),
+        "chainFile": str(path),
+        "current": chain.get("current") or "base",
+        "locked": chain.get("locked") or _empty_locked(),
+        "entries": entries,
+        "restores": chain.get("restores") or [],
+        "pass": True,
+    }
+
+
+def restore_revision(case_dir: str | Path, target: str, *, write: bool = False) -> dict:
+    """恢复到修订链中的某个版本：target 为修订号（恢复到该版 after 快照）或 base（恢复到最初 before 快照）。"""
+    case = Path(case_dir).resolve()
+    chain = load_chain(case)
+    entries = chain.get("entries") or []
+    if not entries:
+        raise RevisionError("还没有修订链记录，无法恢复；先用 revise --write 应用至少一次修订")
+    target = str(target).strip()
+    if target == "base":
+        snapshot = str(entries[0].get("beforeSnapshot") or "")
+        locked = Locked()
+    else:
+        entry = next((item for item in entries if str(item.get("id")) == target), None)
+        if entry is None:
+            raise RevisionError(f"修订链里没有版本 {target}")
+        snapshot = str(entry.get("afterSnapshot") or "")
+        locked = Locked.model_validate(entry.get("locked") or {})
+    if not snapshot:
+        raise RevisionError(f"版本 {target} 没有可用的快照路径")
+    snap_path = _snapshot_path(case, snapshot)
+    if not snap_path.exists():
+        raise RevisionError(f"版本 {target} 的快照不存在：{snapshot}")
+    restored = IR.load(snap_path)
+    restored.assert_valid()
+    current_before = chain.get("current") or "base"
+    restored_sha = _sha256_ir(restored)
+    report = {
+        "case": case.name,
+        "action": "restore",
+        "target": target,
+        "currentBefore": current_before,
+        "snapshot": snapshot,
+        "stats": restored.stats(),
+        "locked": locked.model_dump(),
+        "written": False,
+        "pass": True,
+    }
+    if write:
+        ir_path = case / "ir.json"
+        ir_path.write_text(restored.model_dump_json(indent=2), encoding="utf-8")
+        chain["current"] = target
+        chain["locked"] = locked.model_dump()
+        chain["currentSha256"] = restored_sha
+        chain["updatedAt"] = _now_iso()
+        restores = chain.setdefault("restores", [])
+        if isinstance(restores, list):
+            restores.append({
+                "at": chain["updatedAt"], "from": current_before,
+                "to": target, "snapshot": snapshot,
+            })
+        save_chain(case, chain)
+        report["written"] = True
+        report["currentAfter"] = target
+    else:
+        report["currentAfter"] = current_before
+    report["chainFile"] = str(chain_path(case))
+    return report
+
+
 def run(
     case_dir: str | Path,
     revision_path: str | Path,
@@ -506,27 +774,92 @@ def run(
     write: bool = False,
     session: str | None = None,
 ) -> dict:
-    """读取修订、算影响、（可选）写回 IR 与 EDA、落影响报告。"""
+    """读取修订、算影响、继承修订链锁、（可选）写回 IR/EDA 并记录修订链。"""
     case = Path(case_dir).resolve()
     ir_path = case / "ir.json"
     ir = IR.load(ir_path)
     rev = load_revision(revision_path)
-    new_ir, impact = apply_revision(ir, rev)
+    chain = load_chain(case)
+    entries = chain.get("entries") or []
+    chain_existed = chain_path(case).exists()
+
+    if write and any(str(entry.get("id")) == rev.id for entry in entries):
+        raise RevisionError(f"修订号 {rev.id} 已在修订链中，请使用新的修订号")
+
+    inherited = _locked_for_current(chain)
+    effective = merge_locked(inherited, rev.locked, rev.unlock)
+    current_sha = _sha256_ir(ir)
+    expected_sha = str(chain.get("currentSha256") or "")
+    drift = bool(expected_sha and current_sha != expected_sha)
+
+    effective_rev = rev.model_copy(update={"locked": effective})
+    new_ir, impact = apply_revision(ir, effective_rev)
 
     sync = None
     if impact.ok and session:
         sync = sync_to_eda(rev, session, case=case, stale=stale_pins(ir, new_ir))
 
+    chain_info = {
+        "file": str(chain_path(case)),
+        "existed": chain_existed,
+        "currentBefore": chain.get("current") or "base",
+        "inheritedLocked": inherited.model_dump(),
+        "effectiveLocked": effective.model_dump(),
+        "unlocked": rev.unlock.model_dump(),
+        "drift": drift,
+        "driftNote": "当前 ir.json 与修订链上一版本快照不一致（可能被手工编辑过）" if drift else "",
+        "nextSeq": len(entries) + 1,
+        "applied": False,
+        "entries": len(entries),
+    }
+
     if impact.ok and write:
         backup_dir = case / "revisions"
         backup_dir.mkdir(parents=True, exist_ok=True)
-        (backup_dir / f"{rev.id}-ir-before.json").write_text(
-            ir.model_dump_json(indent=2), encoding="utf-8"
-        )
+        before_name = f"{rev.id}-ir-before.json"
+        after_name = f"{rev.id}-ir-after.json"
+        (backup_dir / before_name).write_text(ir.model_dump_json(indent=2), encoding="utf-8")
+        (backup_dir / after_name).write_text(new_ir.model_dump_json(indent=2), encoding="utf-8")
         ir_path.write_text(new_ir.model_dump_json(indent=2), encoding="utf-8")
+        rev_path = Path(revision_path)
+        try:
+            revision_ref = str(rev_path.resolve().relative_to(case))
+        except Exception:  # noqa: BLE001
+            revision_ref = str(rev_path)
+        seq = len(entries) + 1
+        entry = {
+            "seq": seq,
+            "id": rev.id,
+            "reason": rev.reason,
+            "appliedAt": _now_iso(),
+            "base": chain.get("current") or "base",
+            "revision": revision_ref,
+            "beforeSnapshot": f"revisions/{before_name}",
+            "afterSnapshot": f"revisions/{after_name}",
+            "beforeSha256": current_sha,
+            "afterSha256": _sha256_ir(new_ir),
+            "locked": effective.model_dump(),
+            "stats": new_ir.stats(),
+            "needsReverify": impact.needs_reverify,
+            "drift": drift,
+        }
+        entries.append(entry)
+        chain["entries"] = entries
+        chain["current"] = rev.id
+        chain["locked"] = effective.model_dump()
+        chain["currentSha256"] = entry["afterSha256"]
+        if not chain.get("baseSha256"):
+            chain["baseSha256"] = current_sha
+        chain["updatedAt"] = entry["appliedAt"]
+        save_chain(case, chain)
+        chain_info.update({"applied": True, "seq": seq, "entry": entry, "entries": len(entries)})
 
     report = impact.as_dict()
     report["written"] = bool(write and impact.ok)
+    report["lockedInherited"] = inherited.model_dump()
+    report["lockedEffective"] = effective.model_dump()
+    report["unlocked"] = rev.unlock.model_dump()
+    report["chain"] = chain_info
     if sync is not None:
         report["edaSync"] = sync
     (case / "out").mkdir(parents=True, exist_ok=True)

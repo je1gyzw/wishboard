@@ -165,16 +165,18 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "wishboard_revise",
-        "description": "增量改版：应用修订文件、检查锁定约束、计算影响，可选写回 IR/EDA。",
+        "description": "增量改版 v2：应用修订文件并继承修订链锁（含引脚级锁定），检查约束、计算影响、可选写回 IR/EDA；支持 history 查看修订链、restore 恢复版本。",
         "inputSchema": _schema(
             {
                 "case": {"type": "string", "description": "案例目录"},
-                "revision": {"type": "string", "description": "修订文件，相对案例目录，例如 revisions/REV-01.json"},
-                "write": {"type": "boolean", "description": "写回 ir.json（先备份到 revisions/）"},
+                "revision": {"type": "string", "description": "修订文件，相对案例目录，例如 revisions/REV-01.json；history/restore 时可省略"},
+                "write": {"type": "boolean", "description": "写回 ir.json（备份并记录修订链 / restore 时写回）"},
                 "sync": {"type": "boolean", "description": "把改参数/换料号写回已打开的 EDA 工程"},
                 "session": {"type": "string", "description": "EDA 会话 id；sync 时必需"},
+                "history": {"type": "boolean", "description": "只读列出修订链历史"},
+                "restore": {"type": "string", "description": "恢复到修订链版本：REV-id 或 base（加 write 才写回 ir.json）"},
             },
-            ["case", "revision"],
+            ["case"],
         ),
     },
     {
@@ -507,14 +509,34 @@ def _run_revise(args: dict[str, Any]) -> dict[str, Any]:
     from . import revise as revise_mod
 
     case = Path(_case_str(args))
-    revision = Path(args["revision"])
+    write = bool(args.get("write", False))
+    if args.get("history"):
+        if args.get("restore"):
+            raise ValueError("history 与 restore 不能同时使用")
+        report = revise_mod.chain_history(case)
+        artifacts = [report["chainFile"]] if report.get("exists") and report.get("chainFile") else []
+        env = _envelope("wishboard_revise", "revise", bool(report.get("pass", True)),
+                        report=report, artifacts=artifacts)
+        return _tool_result(env)
+    if args.get("restore"):
+        if args.get("sync"):
+            raise ValueError("restore 不支持 sync")
+        report = revise_mod.restore_revision(case, str(args["restore"]), write=write)
+        next_actions = [] if report.get("written") else ["当前为恢复预览；确认后加 write=true 写回 ir.json"]
+        artifacts = [report["chainFile"]] if report.get("chainFile") else []
+        env = _envelope("wishboard_revise", "revise", bool(report.get("pass", True)),
+                        report=report, artifacts=artifacts, next_actions=next_actions)
+        return _tool_result(env)
+    if not args.get("revision"):
+        raise ValueError("需要 revision，或使用 history 查看修订链 / restore 恢复版本")
+    revision = Path(str(args["revision"]))
     if not revision.is_absolute():
         revision = case / revision
     sync = bool(args.get("sync", False))
     session = args.get("session") or None
     if sync and not session:
         raise ValueError("sync 需要 session：要写回哪个已打开的工程必须说清楚")
-    report = revise_mod.run(case, revision, write=bool(args.get("write", False)), session=session if sync else None)
+    report = revise_mod.run(case, revision, write=write, session=session if sync else None)
     ok = bool(report.get("pass"))
     failures = list(report.get("lockedViolations") or [])
     if not ok and not failures:
