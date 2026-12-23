@@ -107,6 +107,9 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 }
 ```
 
+- **布局经验闭环**：规则启用且案例带 `eda.json` 的 PCB 运行会把结果写到 `experience/pcb.json`（案例、位号集合、板框、`gapMil`、规则配置、簇数、`near` planned/placed/fallback、走线/过孔/飞线/DRC、pass）；失败记录也会保留但不作为推荐来源。`WB_NO_EXPERIENCE=1`、`--no-layout-rules` 或 `layout_rules=False` 不写记录。
+- **规则建议**：下次 `build_layout_plan` 对相似案例（位号 Jaccard ≥ 0.5）取最近通过记录，只补齐 `eda.json` 未显式配置的规则键；`gapMil` / `boardMm` 只作为 `layoutPlan.experience.hintedGapMil/hintedBoardMm` 提示，不自动覆盖。建议来源、实际应用键写入 `out/pcb-report.json` 的 `layoutPlan.experience`。
+- **查看与对照**：`wishboard experience --kind pcb`（或 MCP `wishboard_experience {kind:"pcb"}`）查看 PCB 经验；`wishboard pcb --no-layout-rules`（或 MCP `layoutRules:false`）本次强制关闭规则用于开关对照。
 - 已知边界：近邻摆放只做目标四周矩形空位搜索（不回退全板重排）；当前只在单测与 JS 语法检查验证，未在真实 EDA 会话重跑既有案例的 DRC/飞线指标。
 
 ### 统一编排（run）与验收（verify）

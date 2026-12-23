@@ -26,9 +26,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
+from . import experience as exp_mod
 from .ir import IR
 
 DEFAULT_RULES: dict = {
@@ -50,27 +52,20 @@ def is_passive(ref: str) -> bool:
     return bool(_PASSIVE_RE.match(ref))
 
 
-def load_rules(case_dir: str | Path) -> dict:
-    case = Path(case_dir)
-    rules = dict(DEFAULT_RULES)
-    explicit_targets: dict[str, str] = {}
+def _explicit_rule_block(case: Path) -> dict:
     config_path = case / "eda.json"
-    if config_path.exists():
-        try:
-            raw = json.loads(config_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            raw = {}
-        block = raw.get("layoutRules") if isinstance(raw, dict) else None
-        if isinstance(block, dict):
-            for key in DEFAULT_RULES:
-                if key in block and block[key] is not None:
-                    rules[key] = block[key]
-            targets = block.get("decapTargets") or block.get("nearTargets")
-            if isinstance(targets, dict):
-                explicit_targets = {
-                    str(ref): str(target) for ref, target in targets.items()
-                    if str(ref).strip() and str(target).strip()
-                }
+    if not config_path.exists():
+        return {}
+    try:
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    block = raw.get("layoutRules") if isinstance(raw, dict) else None
+    return block if isinstance(block, dict) else {}
+
+
+def _coerce_rules(rules: dict) -> dict:
+    rules = dict(rules)
     rules["enabled"] = bool(rules.get("enabled", True))
     rules["cluster"] = bool(rules.get("cluster", True))
     rules["decapNear"] = bool(rules.get("decapNear", True))
@@ -83,8 +78,28 @@ def load_rules(case_dir: str | Path) -> dict:
             rules[key] = max(0, int(rules.get(key, default)))
         except (TypeError, ValueError):
             rules[key] = default
-    rules["decapTargets"] = explicit_targets
+    targets = rules.get("decapTargets")
+    if isinstance(targets, dict):
+        rules["decapTargets"] = {
+            str(ref): str(target) for ref, target in targets.items()
+            if str(ref).strip() and str(target).strip()
+        }
+    else:
+        rules["decapTargets"] = {}
     return rules
+
+
+def load_rules(case_dir: str | Path) -> dict:
+    case = Path(case_dir)
+    rules = dict(DEFAULT_RULES)
+    block = _explicit_rule_block(case)
+    for key in DEFAULT_RULES:
+        if key in block and block[key] is not None:
+            rules[key] = block[key]
+    targets = block.get("decapTargets") or block.get("nearTargets")
+    if isinstance(targets, dict):
+        rules["decapTargets"] = targets
+    return _coerce_rules(rules)
 
 
 def _signal_adjacency(ir: IR) -> dict[str, dict[str, int]]:
@@ -232,17 +247,32 @@ def compute_clusters(ir: IR, rules: dict, near_targets: dict[str, str]) -> list[
     return [cluster for cluster in clusters if cluster]
 
 
-def build_layout_plan(case_dir: str | Path) -> dict:
-    """读取案例生成布局计划；缺 ir.json 或规则禁用时返回 enabled=false 的安全空计划。"""
+def build_layout_plan(
+    case_dir: str | Path,
+    *,
+    enabled_override: bool | None = None,
+    use_experience: bool = True,
+) -> dict:
+    """读取案例生成布局计划；缺 ir.json 或规则禁用时返回 enabled=false 的安全空计划。
+
+    经验闭环：WB_NO_EXPERIENCE!=1 时从 experience/pcb.json 找相似案例的通过记录，
+    只填补 eda.json 未显式配置的规则键；gapMil/boardMm 仅作为提示写进 experience 元数据。
+    """
     case = Path(case_dir).resolve()
     rules = load_rules(case)
+    if enabled_override is False:
+        rules["enabled"] = False
+    elif enabled_override is True:
+        rules["enabled"] = True
+    experience_info: dict = {"used": False, "applied": {}, "suggestion": {}}
     empty = {
         "enabled": False,
         "config": rules,
         "clusters": [],
         "clusterOrder": [],
         "nearTargets": {},
-        "summary": {"clusters": 0, "nearTargets": 0},
+        "experience": experience_info,
+        "summary": {"clusters": 0, "nearTargets": 0, "experience": experience_info},
     }
     ir_path = case / "ir.json"
     if not rules.get("enabled", True) or not ir_path.exists():
@@ -252,6 +282,30 @@ def build_layout_plan(case_dir: str | Path) -> dict:
     except Exception:  # noqa: BLE001 - IR 损坏交给后续阶段报错，这里只返回空计划
         return empty
 
+    explicit = _explicit_rule_block(case)
+    if use_experience and os.environ.get("WB_NO_EXPERIENCE") != "1":
+        try:
+            suggestion = exp_mod.suggest_pcb_rules([comp.ref for comp in ir.components])
+        except Exception:  # noqa: BLE001 - 经验文件损坏不应阻断布局
+            suggestion = {}
+        if suggestion:
+            applied: dict = {}
+            sugg_rules = suggestion.get("rules") or {}
+            for key in ("cluster", "decapNear", "clusterMaxParts", "decapGapMil", "decapClearMil", "decapMaxOffsetMil"):
+                if key in sugg_rules and key not in explicit:
+                    rules[key] = sugg_rules[key]
+                    applied[key] = sugg_rules[key]
+            rules = _coerce_rules(rules)
+            experience_info = {
+                "used": bool(applied),
+                "sourceCase": suggestion.get("sourceCase"),
+                "similarity": suggestion.get("similarity"),
+                "applied": applied,
+                "suggestion": suggestion,
+                "hintedGapMil": suggestion.get("gapMil"),
+                "hintedBoardMm": suggestion.get("boardMm"),
+            }
+
     near_targets = compute_near_targets(case, ir, rules)
     clusters = compute_clusters(ir, rules, near_targets) if rules.get("cluster", True) else []
     cluster_entries = [
@@ -259,16 +313,19 @@ def build_layout_plan(case_dir: str | Path) -> dict:
         for idx, cluster in enumerate(clusters)
     ]
     cluster_order = [ref for cluster in clusters for ref in cluster]
+    summary = {
+        "clusters": len(cluster_entries),
+        "nearTargets": len(near_targets),
+        "clusterMaxParts": rules.get("clusterMaxParts"),
+        "experience": experience_info,
+    }
     plan = {
         "enabled": True,
         "config": rules,
         "clusters": cluster_entries,
         "clusterOrder": cluster_order,
         "nearTargets": near_targets,
-        "summary": {
-            "clusters": len(cluster_entries),
-            "nearTargets": len(near_targets),
-            "clusterMaxParts": rules.get("clusterMaxParts"),
-        },
+        "experience": experience_info,
+        "summary": summary,
     }
     return plan

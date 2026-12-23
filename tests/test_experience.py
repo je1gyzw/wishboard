@@ -41,3 +41,36 @@ def test_corrupt_store_and_limit(tmp_path: Path):
     assert len(recs) == 3 and recs[0]["page"] == "P2"
     data = json.loads(store.read_text(encoding="utf-8"))
     assert data["version"] == 1
+
+
+def test_record_and_suggest_pcb_rules(tmp_path: Path, monkeypatch) -> None:
+    store = tmp_path / "pcb.json"
+    refs = ["U1", "C1", "U2"]
+    plan = {
+        "enabled": True,
+        "config": {
+            "cluster": True, "decapNear": True, "clusterMaxParts": 6,
+            "decapGapMil": 55, "decapClearMil": 30, "decapMaxOffsetMil": 200,
+        },
+        "summary": {"clusters": 2, "nearTargets": 1},
+    }
+    report = {
+        "boardMm": [60.0, 40.0], "gapMil": 80,
+        "layoutRules": {"near": {"planned": 1, "placed": 1, "fallback": 0}},
+        "components": 3, "utilizationPct": 12.5, "tracks": 20, "vias": 4,
+        "ratlines": 0, "drc": 0, "pass": True,
+    }
+    rec = exp.record_pcb_layout("case", refs, plan, report, path=store)
+    assert store.exists()
+    assert rec["kind"] == "pcb" and rec["rules"]["decapGapMil"] == 55
+    sug = exp.suggest_pcb_rules(refs, path=store)
+    assert sug["sourceCase"] == "case" and sug["gapMil"] == 80
+    assert sug["rules"]["clusterMaxParts"] == 6 and sug["rules"]["decapGapMil"] == 55
+    # 失败记录不作为推荐来源
+    exp.record_pcb_layout("bad", refs, plan, {**report, "pass": False}, path=store)
+    assert exp.suggest_pcb_rules(refs, path=store)["sourceCase"] == "case"
+    assert exp.suggest_pcb_rules(["X9"], path=store) == {}
+    assert exp.list_records(limit=5, path=store)[0]["case"] == "bad"
+
+    monkeypatch.setenv("WB_PCB_EXPERIENCE_PATH", str(store))
+    assert exp.default_pcb_path() == store

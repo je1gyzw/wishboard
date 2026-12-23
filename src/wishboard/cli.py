@@ -67,6 +67,7 @@ def pcb(
     board: str = typer.Option("", "--board", help="板框尺寸 mm，例如 40x30；不填则取 ir.json 的 board_mm"),
     out: str = typer.Option("", "--out", help="制造文件导出目录；缺省为 <案例>/out"),
     slot_fix: bool = typer.Option(False, "--slot-fix", help="实验：布线后尝试绕开槽区（会改写走线，默认关闭）"),
+    no_layout_rules: bool = typer.Option(False, "--no-layout-rules", help="本次禁用 PCB 智能布局规则（用于开关对照实验）"),
     as_json: bool = typer.Option(False, "--json", help="只打印 JSON，便于脚本调用"),
 ) -> None:
     """PCB 流水线：导入变更 → 布局 → 布线 → DRC → 导出四份制造文件。"""
@@ -80,7 +81,10 @@ def pcb(
             raise typer.Exit(code=2)
 
     try:
-        report = run_pcb(case, session or None, board_mm=size, out_dir=out or None, slot_fix=slot_fix)
+        report = run_pcb(
+            case, session or None, board_mm=size, out_dir=out or None, slot_fix=slot_fix,
+            layout_rules=False if no_layout_rules else None,
+        )
     except Exception as exc:  # noqa: BLE001 - 直接把 CLI 的错误原样给人看
         console.print(f"[red]失败：{exc}[/red]")
         raise typer.Exit(code=1)
@@ -682,21 +686,44 @@ def stop_service_cmd() -> None:
 def experience_cmd(
     search: str = typer.Option("", "--search", help="逗号分隔位号，按相似度检索"),
     limit: int = typer.Option(10, "--limit", help="显示记录条数"),
+    kind: str = typer.Option("layout", "--kind", help="layout（原理图排版）或 pcb（PCB 布局）"),
 ) -> None:
-    """查看/检索排版经验记忆（默认 experience/layout.json）。"""
+    """查看/检索经验记忆：layout 用 experience/layout.json，pcb 用 experience/pcb.json。"""
+    kind_norm = kind.strip().lower()
+    if kind_norm not in ("layout", "pcb"):
+        console.print(f"[red]--kind 只能是 layout 或 pcb，收到 {kind!r}[/red]")
+        raise typer.Exit(code=2)
+    store = exp_mod.default_pcb_path() if kind_norm == "pcb" else None
     if search:
         refs = [s.strip() for s in search.replace("，", ",").split(",") if s.strip()]
-        recs = exp_mod.find_similar(refs, top=limit)
+        recs = exp_mod.find_similar(refs, top=limit, path=store)
     else:
-        recs = exp_mod.list_records(limit=limit)
-    table = Table(title="排版经验记忆")
-    for col in ("时间", "案例", "页", "相似度", "gap/cols", "near", "通过"):
-        table.add_column(col)
-    for r in recs:
-        near = r.get("near") or {}
-        table.add_row(str(r.get("recordedAt", ""))[:19], str(r.get("case", "")), str(r.get("page", "")),
-                      str(r.get("similarity", "")), f"{r.get('gap')}/{r.get('cols')}",
-                      f"{near.get('passed', '-')}/{near.get('total', '-')}", "是" if r.get("pass") else "否")
+        recs = exp_mod.list_records(limit=limit, path=store)
+    if kind_norm == "pcb":
+        table = Table(title="PCB 布局经验记忆")
+        for col in ("时间", "案例", "相似度", "板框", "gap", "簇数", "near(计划/落位)", "飞线/DRC", "通过"):
+            table.add_column(col)
+        for r in recs:
+            near = r.get("near") or {}
+            board = r.get("boardMm") or []
+            board_text = f"{board[0]}x{board[1]}" if isinstance(board, list) and len(board) == 2 else "-"
+            table.add_row(
+                str(r.get("recordedAt", ""))[:19], str(r.get("case", "")),
+                str(r.get("similarity", "")), board_text, str(r.get("gapMil", "-")),
+                str(r.get("clusters", "-")),
+                f"{near.get('planned', '-')}/{near.get('placed', '-')}",
+                f"{r.get('ratlines', '-')}/{r.get('drc', '-')}",
+                "是" if r.get("pass") else "否",
+            )
+    else:
+        table = Table(title="排版经验记忆")
+        for col in ("时间", "案例", "页", "相似度", "gap/cols", "near", "通过"):
+            table.add_column(col)
+        for r in recs:
+            near = r.get("near") or {}
+            table.add_row(str(r.get("recordedAt", ""))[:19], str(r.get("case", "")), str(r.get("page", "")),
+                          str(r.get("similarity", "")), f"{r.get('gap')}/{r.get('cols')}",
+                          f"{near.get('passed', '-')}/{near.get('total', '-')}", "是" if r.get("pass") else "否")
     console.print(table)
 
 

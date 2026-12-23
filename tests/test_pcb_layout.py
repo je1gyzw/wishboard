@@ -150,3 +150,129 @@ def test_pcb_run_reports_layout_rules(tmp_path: Path, monkeypatch: pytest.Monkey
     assert '"nearTargets"' in calls[0]
     written = json.loads((case / "out" / "pcb-report.json").read_text(encoding="utf-8"))
     assert written["layoutRules"]["enabled"] is True
+
+
+def test_experience_suggestions_fill_only_missing_rules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from wishboard import experience as exp_mod
+
+    store = tmp_path / "pcb.json"
+    monkeypatch.setenv("WB_PCB_EXPERIENCE_PATH", str(store))
+    case = _write_case(tmp_path)
+    refs = [c["ref"] for c in json.loads((case / "ir.json").read_text(encoding="utf-8"))["components"]]
+    exp_mod.record_pcb_layout(
+        "prev", refs,
+        {
+            "enabled": True,
+            "config": {"cluster": True, "decapNear": True, "clusterMaxParts": 4,
+                       "decapGapMil": 55, "decapClearMil": 30, "decapMaxOffsetMil": 200},
+            "summary": {"clusters": 2, "nearTargets": 1},
+        },
+        {"pass": True, "boardMm": [60.0, 40.0], "gapMil": 80, "layoutRules": {"near": {}}},
+        path=store,
+    )
+    plan = L.build_layout_plan(case)
+    assert plan["config"]["clusterMaxParts"] == 4
+    assert plan["config"]["decapGapMil"] == 55
+    assert plan["experience"]["used"] is True
+    assert plan["experience"]["sourceCase"] == "prev"
+    assert plan["experience"]["applied"]["clusterMaxParts"] == 4
+    assert plan["experience"]["applied"]["decapGapMil"] == 55
+
+    sub = tmp_path / "second"
+    sub.mkdir()
+    explicit_case = _write_case(sub, eda={"layoutRules": {"clusterMaxParts": 9}})
+    plan2 = L.build_layout_plan(explicit_case)
+    assert plan2["config"]["clusterMaxParts"] == 9      # eda.json 显式配置优先
+    assert plan2["config"]["decapGapMil"] == 55         # 未显式配置的键可接受经验建议
+    assert "clusterMaxParts" not in plan2["experience"]["applied"]
+
+    monkeypatch.setenv("WB_NO_EXPERIENCE", "1")
+    plan3 = L.build_layout_plan(explicit_case)
+    assert plan3["experience"]["used"] is False
+    assert plan3["config"]["decapGapMil"] == 40
+
+
+def test_enabled_override_switches_plan_on_and_off(tmp_path: Path) -> None:
+    case = _write_case(tmp_path, eda={"layoutRules": {"enabled": False}})
+    assert L.build_layout_plan(case)["enabled"] is False
+    forced_on = L.build_layout_plan(case, enabled_override=True)
+    assert forced_on["enabled"] is True and forced_on["nearTargets"]
+    off = tmp_path / "off"
+    off.mkdir()
+    case2 = _write_case(off)
+    forced_off = L.build_layout_plan(case2, enabled_override=False)
+    assert forced_off["enabled"] is False and forced_off["clusters"] == []
+
+
+def test_pcb_run_records_experience_and_respects_disable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from wishboard import experience as exp_mod
+
+    store = tmp_path / "pcb-exp.json"
+    monkeypatch.setenv("WB_PCB_EXPERIENCE_PATH", str(store))
+    case = _write_case(tmp_path, eda={"layoutRules": {"enabled": True}})
+    calls: list[str] = []
+
+    def fake_invoke(session: str, code: str, *, timeout_ms: int = 0) -> dict:
+        calls.append(code)
+        if "importChanges" in code:
+            return {
+                "components": 8, "projectId": "p", "pcbUuid": "u", "utilizationPct": 11.5,
+                "layoutRules": {"enabled": True, "clusters": 2,
+                                "near": {"planned": 2, "placed": 2, "fallback": 0, "items": []}},
+            }
+        if "startAutoRouting" in code:
+            return {"state": "completed", "tracks": 40, "vias": 6, "ratlines": 0}
+        return {"drc": 0, "drcByType": {}, "files": {"Gerber.zip": {"saved": True}}}
+
+    monkeypatch.setattr(pcb_mod, "run_invoke", fake_invoke)
+    report = pcb_mod.run(case, "session-x", out_dir=tmp_path / "out")
+    assert report["pass"] is True
+    assert report["experienceRecorded"] is True
+    records = exp_mod.list_records(limit=10, path=store)
+    assert len(records) == 1
+    assert records[0]["case"] == case.name and records[0]["pass"] is True
+    assert records[0]["drc"] == 0 and records[0]["tracks"] == 40
+    assert records[0]["gapMil"] == pcb_mod.GAP_MIL
+    assert records[0]["rules"]["decapNear"] is True
+
+    # --no-layout-rules 对照：不注入规则、不写经验
+    calls.clear()
+    report2 = pcb_mod.run(case, "session-x", out_dir=tmp_path / "out2", layout_rules=False)
+    assert report2["experienceRecorded"] is False
+    assert '"enabled": false' in calls[0]
+    assert len(exp_mod.list_records(limit=10, path=store)) == 1
+
+
+def test_cli_pcb_no_layout_rules_and_experience_pcb(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from typer.testing import CliRunner
+
+    from wishboard import cli as cli_mod
+    from wishboard import experience as exp_mod
+
+    captured: dict = {}
+
+    def fake_run(*args, **kwargs):
+        captured.update({"args": args, **kwargs})
+        return {
+            "case": "x", "boardMm": [40.0, 30.0], "components": 1, "tracks": 1,
+            "vias": 0, "ratlines": 0, "drc": 0, "routeState": "done", "files": {}, "pass": True,
+        }
+
+    monkeypatch.setattr(cli_mod, "run_pcb", fake_run)
+    runner = CliRunner()
+    res = runner.invoke(cli_mod.app, ["pcb", "cases/x", "--no-layout-rules", "--session", "s"])
+    assert res.exit_code == 0, res.output
+    assert captured["layout_rules"] is False
+
+    store = tmp_path / "pcb-cli.json"
+    monkeypatch.setenv("WB_PCB_EXPERIENCE_PATH", str(store))
+    exp_mod.record_pcb_layout(
+        "shown-case", ["U1"], {"enabled": True, "config": {}, "summary": {}},
+        {"pass": True, "boardMm": [50.0, 40.0], "gapMil": 80,
+         "layoutRules": {"near": {"planned": 1, "placed": 1, "fallback": 0}},
+         "ratlines": 0, "drc": 0},
+        path=store,
+    )
+    res2 = runner.invoke(cli_mod.app, ["experience", "--kind", "pcb"])
+    assert res2.exit_code == 0, res2.output
+    assert "PCB 布局经验记忆" in res2.output and "1/1" in res2.output

@@ -284,6 +284,43 @@ def test_experience_tool_envelope(monkeypatch: pytest.MonkeyPatch) -> None:
     assert env["artifacts"]
 
 
+
+
+
+def test_pcb_tool_passes_layout_rules_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    from wishboard import pcb as pcb_mod
+
+    captured: dict = {}
+
+    def fake_run(*args, **kwargs):
+        captured.update(kwargs)
+        return {"pass": True, "boardMm": [40.0, 30.0], "ratlines": 0, "drc": 0, "files": {}}
+
+    monkeypatch.setattr(pcb_mod, "run", fake_run)
+    result = call_tool("wishboard_pcb", {"case": "cases/mini", "layoutRules": False})
+    assert result["isError"] is False
+    assert captured.get("layout_rules") is False
+
+
+def test_experience_tool_pcb_kind(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pathlib import Path
+
+    from wishboard import experience
+
+    seen: dict = {}
+    store = Path("x") / "pcb.json"
+    monkeypatch.setattr(experience, "default_pcb_path", lambda: store)
+    monkeypatch.setattr(experience, "list_records", lambda limit=20, path=None: (
+        seen.update({"limit": limit, "path": path}) or [{"case": "pcb-case", "pass": True}]
+    ))
+    result = call_tool("wishboard_experience", {"kind": "pcb", "limit": 2})
+    assert result["isError"] is False
+    env = result["structuredContent"]
+    assert env["ok"] is True and env["report"]["kind"] == "pcb"
+    assert seen == {"limit": 2, "path": store}
+    assert env["artifacts"] and "pcb.json" in env["artifacts"][0]
+
+
 def test_bad_json_and_unknown_method() -> None:
     out = run_lines(["{not json", json.dumps({"jsonrpc": "2.0", "id": 6, "method": "wat"})])
     assert out[0]["error"]["code"] == -32700

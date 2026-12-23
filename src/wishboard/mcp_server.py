@@ -56,6 +56,7 @@ TOOLS: list[dict[str, Any]] = [
                 "session": {"type": "string", "description": "EDA 会话 id；不填自动发现"},
                 "board": {"type": "string", "description": "板框 mm，例如 40x30；缺省取 ir.json"},
                 "out": {"type": "string", "description": "制造文件导出目录；缺省 <案例>/out"},
+                "layoutRules": {"type": "boolean", "description": "是否启用 PCB 智能布局规则；不填跟随 eda.json layoutRules.enabled"},
             },
             ["case"],
         ),
@@ -181,11 +182,12 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "wishboard_experience",
-        "description": "检索排版经验记忆（默认 experience/layout.json）。",
+        "description": "检索经验记忆：layout（原理图排版，experience/layout.json）或 pcb（PCB 布局，experience/pcb.json）。",
         "inputSchema": _schema(
             {
                 "search": {"type": "string", "description": "逗号分隔位号，按相似度检索"},
                 "limit": {"type": "integer", "description": "返回记录条数", "minimum": 1},
+                "kind": {"type": "string", "enum": ["layout", "pcb"], "description": "经验类型，缺省 layout"},
             },
             [],
         ),
@@ -328,7 +330,10 @@ def _run_pcb(args: dict[str, Any]) -> dict[str, Any]:
     case = _case_str(args)
     size = _parse_board(args.get("board"))
     out = args.get("out") or str(Path(case) / "out")
-    report = run(case, args.get("session"), board_mm=size, out_dir=args.get("out") or None)
+    report = run(
+        case, args.get("session"), board_mm=size, out_dir=args.get("out") or None,
+        layout_rules=args.get("layoutRules"),
+    )
     ok = bool(report.get("pass"))
     files = report.get("files") or {}
     env = _envelope(
@@ -552,15 +557,22 @@ def _run_revise(args: dict[str, Any]) -> dict[str, Any]:
 def _run_experience(args: dict[str, Any]) -> dict[str, Any]:
     from . import experience as exp_mod
 
+    kind = str(args.get("kind") or "layout").strip().lower()
+    if kind not in ("layout", "pcb"):
+        raise ValueError("kind 只能是 layout 或 pcb")
+    store = exp_mod.default_pcb_path() if kind == "pcb" else None
     search = str(args.get("search") or "").strip()
     limit = int(args.get("limit") or 10)
     if search:
         refs = [s.strip() for s in search.replace("，", ",").split(",") if s.strip()]
-        records = exp_mod.find_similar(refs, top=limit)
+        records = exp_mod.find_similar(refs, top=limit, path=store)
     else:
-        records = exp_mod.list_records(limit=limit)
-    env = _envelope("wishboard_experience", "experience", True, report={"search": search, "records": records},
-                    artifacts=[str(exp_mod.default_path())])
+        records = exp_mod.list_records(limit=limit, path=store)
+    env = _envelope(
+        "wishboard_experience", "experience", True,
+        report={"kind": kind, "search": search, "records": records},
+        artifacts=[str(store or exp_mod.default_path())],
+    )
     return _tool_result(env)
 
 

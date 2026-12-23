@@ -21,6 +21,13 @@ def default_path() -> Path:
     return Path(__file__).resolve().parents[2] / "experience" / "layout.json"
 
 
+def default_pcb_path() -> Path:
+    override = os.environ.get("WB_PCB_EXPERIENCE_PATH")
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parents[2] / "experience" / "pcb.json"
+
+
 def load(path: str | Path | None = None) -> dict:
     p = Path(path) if path is not None else default_path()
     if not p.exists():
@@ -113,6 +120,94 @@ def suggest_caps(modules: list[dict], *, min_similarity: float = 0.5,
             except (TypeError, ValueError):
                 continue
     return out
+
+
+def record_pcb_layout(
+    case_name: str,
+    refs: list[str] | set[str],
+    layout_plan: dict,
+    pcb_report: dict,
+    *,
+    path: str | Path | None = None,
+) -> dict:
+    """记录一次 PCB 布局结果（规则参数 + 回传的 near 统计 + 走线/DRC 指标）。"""
+    plan = layout_plan or {}
+    report = pcb_report or {}
+    rules = plan.get("config") or {}
+    layout_rules = report.get("layoutRules") or {}
+    near = layout_rules.get("near") if isinstance(layout_rules.get("near"), dict) else {}
+    rec = {
+        "kind": "pcb",
+        "case": case_name,
+        "refs": sorted({str(r) for r in (refs or [])}),
+        "boardMm": report.get("boardMm"),
+        "gapMil": report.get("gapMil"),
+        "rules": {
+            "enabled": bool(plan.get("enabled")),
+            "cluster": bool(rules.get("cluster", True)),
+            "decapNear": bool(rules.get("decapNear", True)),
+            "clusterMaxParts": rules.get("clusterMaxParts"),
+            "decapGapMil": rules.get("decapGapMil"),
+            "decapClearMil": rules.get("decapClearMil"),
+            "decapMaxOffsetMil": rules.get("decapMaxOffsetMil"),
+        },
+        "clusters": (plan.get("summary") or {}).get("clusters"),
+        "nearTargets": (plan.get("summary") or {}).get("nearTargets"),
+        "near": {
+            "planned": near.get("planned"),
+            "placed": near.get("placed"),
+            "fallback": near.get("fallback"),
+        },
+        "components": report.get("components"),
+        "utilizationPct": report.get("utilizationPct"),
+        "tracks": report.get("tracks"),
+        "vias": report.get("vias"),
+        "ratlines": report.get("ratlines"),
+        "drc": report.get("drc"),
+        "pass": bool(report.get("pass")),
+        "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    store = Path(path) if path is not None else default_pcb_path()
+    data = load(store)
+    data.setdefault("kind", "pcb")
+    data["records"].append(rec)
+    save(data, store)
+    return rec
+
+
+def suggest_pcb_rules(
+    refs: list[str] | set[str],
+    *,
+    top: int = 5,
+    min_similarity: float = 0.5,
+    path: str | Path | None = None,
+) -> dict:
+    """按相似案例的通过记录推荐布局规则参数；无相似记录返回空 dict。"""
+    target = {str(r) for r in (refs or [])}
+    if not target:
+        return {}
+    store = Path(path) if path is not None else default_pcb_path()
+    hits = find_similar(target, top=top, only_pass=True, path=store)
+    if not hits or float(hits[0].get("similarity", 0)) < min_similarity:
+        return {}
+    best = hits[0]
+    rules = best.get("rules") if isinstance(best.get("rules"), dict) else {}
+    picked_rules = {
+        key: rules[key]
+        for key in ("cluster", "decapNear", "clusterMaxParts", "decapGapMil", "decapClearMil", "decapMaxOffsetMil")
+        if rules.get(key) is not None
+    }
+    return {
+        "sourceCase": best.get("case"),
+        "similarity": best.get("similarity"),
+        "gapMil": best.get("gapMil"),
+        "boardMm": best.get("boardMm"),
+        "rules": picked_rules,
+        "stats": {
+            key: best.get(key)
+            for key in ("tracks", "vias", "ratlines", "drc", "utilizationPct")
+        },
+    }
 
 
 def list_records(*, limit: int = 20, path: str | Path | None = None) -> list[dict]:

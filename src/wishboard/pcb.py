@@ -7,9 +7,11 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import experience as exp_mod
 from .eda import run_invoke
 from .ir import IR
 from .pcb_layout import build_layout_plan
@@ -858,8 +860,13 @@ def run(
     out_dir: str | Path | None = None,
     timeout_ms: int = 900_000,
     slot_fix: bool = False,
+    layout_rules: bool | None = None,
 ) -> dict:
-    """跑完整条 PCB 链路，返回汇总（也写进 case_dir/out/pcb-report.json）。"""
+    """跑完整条 PCB 链路，返回汇总（也写进 case_dir/out/pcb-report.json）。
+
+    layout_rules=None 跟随 eda.json 的 layoutRules.enabled；False 本次强制关闭（对照实验）；
+    True 本次强制启用。
+    """
     case = Path(case_dir).resolve()
     size = board_mm or board_from_ir(case)
     target = Path(out_dir) if out_dir else case / "out"
@@ -868,10 +875,11 @@ def run(
     _assert_project_matches(case, session)
 
     stages: list[StageResult] = []
-    layout_plan = build_layout_plan(case)
+    gap_mil = _case_gap(case)
+    layout_plan = build_layout_plan(case, enabled_override=layout_rules)
 
     prepared = _prepare_with_retry(
-        session, size, timeout_ms, _case_gap(case), _module_order(case), _via_pads(case), _edge_refs(case),
+        session, size, timeout_ms, gap_mil, _module_order(case), _via_pads(case), _edge_refs(case),
         layout_plan,
     )
     stages.append(StageResult("prepare", True, prepared))
@@ -932,12 +940,25 @@ def run(
         "drc": finished.get("drc"),
         "drcByType": finished.get("drcByType"),
         "files": finished.get("files"),
+        "gapMil": gap_mil,
         "slotFix": slot_fixed,
         "layoutPlan": layout_plan.get("summary"),
         "layoutRules": prepared.get("layoutRules"),
         "stages": [{"name": s.name, "ok": s.ok} for s in stages],
     }
     report["pass"] = report["ratlines"] == 0 and report["drc"] == 0
+    report["experienceRecorded"] = False
+    if (
+        os.environ.get("WB_NO_EXPERIENCE") != "1"
+        and layout_plan.get("enabled")
+        and (case / "eda.json").exists()
+    ):
+        try:
+            refs = [comp.ref for comp in IR.load(case / "ir.json").components] if (case / "ir.json").exists() else []
+            exp_mod.record_pcb_layout(case.name, refs, layout_plan, report)
+            report["experienceRecorded"] = True
+        except Exception:  # noqa: BLE001 - 经验落盘失败不影响 PCB 结果
+            report["experienceRecorded"] = False
     (case / "out").mkdir(parents=True, exist_ok=True)
     (case / "out" / "pcb-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
