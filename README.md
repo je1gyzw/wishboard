@@ -24,6 +24,7 @@
 | 原理图落连接 + 逐引脚核对 | `schematic` | 4 案例 82/82、136/136、94/94、208/208 |
 | 原理图排版（分模块/中文说明/模块框/直连导线/多页/重叠验收） | `layout` | esp12f-core4l 与 usb-hub-4l：重叠 0/0、重落标签后逐引脚仍全一致（79/79、149/149）；多页：hub-mp 两页 149/149、h743-fc-sch 四页 89 器件 12 模块 389/389（四页间距均 55、压标题栏 0） |
 | PCB 布局/布线/DRC/四份制造文件 | `pcb` | 4 案例 0 飞线 / DRC 0，Gerber+BOM+坐标+网表 |
+| PCB 智能布局规则（网表聚类功能区 + 去耦/显式 near 就近 + 网格兜底） | `pcb` | `tests/test_pcb_layout.py`：聚类/去耦目标/显式 near/配置开关/JS 注入通过；生成 JS 通过 `node --check`；尚未在真实 EDA 会话重跑案例 |
 | 增量改版 v2（改值/换料号/增删器件/改网络 + 锁约束/引脚锁/修订链继承与回溯 + 影响报告） | `revise` | car-taillight REV-01（改值 + 收板）、REV-02（加 J2 排针并接到 VCC/GND）；改版后原理图 210/210、PCB 0 飞线 / DRC 0；临时案例验证 REV-01→REV-02 链继承、引脚锁拦截、unlock 释放、restore 回到任一版本/base（tests/test_revise.py） |
 | 开放平台透传 | `openapi` | 列接口、看字段、试调用（业务接口受审核限制，见下） |
 | MCP 服务端 | `mcp` | 14 个工具，stdio 方式，统一 structuredContent 信封 |
@@ -79,6 +80,34 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - 电源/地网络自动加宽到 12 mil；
 - 实测：练习板 27 器件 / 383 走线 / 84 过孔 / 0 飞线 / DRC 0（走线为流水线计数；EDA 保存时会合并共线短段，回读数可能更少，见下文 llm-555 的 375 → 298）。
 - **导出要用 CLI 打开的窗口**：用户自己在客户端开的窗口里 `saveFileToFileSystem` 返回 `false`（实测纯文本也写不进去），四份文件会显示 FAIL。用 `lceda-pro open --path <工程>.eprj3` 打开的窗口才能正常落盘。
+
+#### PCB 智能布局规则（`layoutRules`）
+
+`src/wishboard/pcb_layout.py` 在调用 EDA 前根据 `ir.json` 与案例配置计算布局计划，`PREPARE_JS` 拿着器件真实包围盒执行：
+
+- **网表聚类**：按信号网络（排除电源/地/悬空）的共享连接度聚成连续功能区，区内用原有连接器优先/面积降序排序，避免全板散排；`modules.json` 的 `useModules` 顺序仍可在区内生效。
+- **去耦/显式 near 就近**：`schematic.json` 的 `near` 规则、`eda.json` 的 `layoutRules.decapTargets`，以及自动识别的纯去耦电容（只接 power/ground 的 C*）会分配到目标器件所在簇，并在目标四周按 `decapGapMil` 起逐级找不重叠空位摆放；找不到空位自动回退原网格位置，不制造重叠。
+- **兜底与回退**：原有网格/分行排布、`edgeRefs` 贴边朝外逻辑保持不变；`layoutRules.enabled=false` 可整体关闭规则，`cluster=false` 只保留去耦就近。
+- 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数）与 `layoutRules`（JS 回传的 near planned/placed/fallback 明细）。
+- 案例配置示例（所有键可省略）：
+
+```json
+{
+  "gapMil": 80,
+  "layoutRules": {
+    "enabled": true,
+    "cluster": true,
+    "decapNear": true,
+    "clusterMaxParts": 14,
+    "decapGapMil": 40,
+    "decapClearMil": 30,
+    "decapMaxOffsetMil": 240,
+    "decapTargets": {"C5": "U2"}
+  }
+}
+```
+
+- 已知边界：近邻摆放只做目标四周矩形空位搜索（不回退全板重排）；当前只在单测与 JS 语法检查验证，未在真实 EDA 会话重跑既有案例的 DRC/飞线指标。
 
 ### 统一编排（run）与验收（verify）
 

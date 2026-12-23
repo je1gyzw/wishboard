@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .eda import run_invoke
 from .ir import IR
+from .pcb_layout import build_layout_plan
 from .session import resolve as resolve_session
 
 MM_TO_MIL = 39.3701
@@ -29,6 +30,7 @@ class StageResult:
 
 PREPARE_JS = """
 const out = {};
+const LAYOUT = __LAYOUT_PLAN__;
 var info = null;
 for (var wi = 0; wi < 25; wi++) {
   info = await eda.dmt_Project.getCurrentProjectInfo();
@@ -145,12 +147,19 @@ var usedArea = 0;
 for (var ua = 0; ua < comps.length; ua++) usedArea += comps[ua].w * comps[ua].h;
 out.utilization = Math.round(usedArea / (W * H) * 1000) / 10;
 
-// 5) 排序：按模块（可选）→ 连接器优先 → 面积降序
+// 5) 排序：智能布局聚类优先 → 模块顺序（可选）→ 连接器优先 → 面积降序
 var ORDER = __ORDER__;
 var orderIndex = {};
 for (var oi2 = 0; oi2 < ORDER.length; oi2++) orderIndex[ORDER[oi2]] = oi2;
+var CLUSTER_ORDER = (LAYOUT && LAYOUT.clusterOrder) || [];
+var clusterIndex = {};
+for (var ci2 = 0; ci2 < CLUSTER_ORDER.length; ci2++) clusterIndex[CLUSTER_ORDER[ci2]] = ci2;
 const prio = ['J1', 'J2', 'U3', 'U1', 'U2', 'SW1'];
 comps.sort(function (a, b) {
+  var ca = clusterIndex[a.ref], cb = clusterIndex[b.ref];
+  var hca = typeof ca === 'number', hcb = typeof cb === 'number';
+  if (hca && hcb && ca !== cb) return ca - cb;
+  if (hca !== hcb) return hca ? -1 : 1;
   var oa = orderIndex[a.ref], ob = orderIndex[b.ref];
   var hasA = typeof oa === 'number', hasB = typeof ob === 'number';
   if (hasA && hasB && oa !== ob) return oa - ob;
@@ -181,14 +190,14 @@ while ((cellW < maxW || cellH < maxH) && cols > 1) {
 var gridFits = (cellW >= maxW && cellH >= maxH);
 out.grid = { used: gridFits, cols: cols, rows: rows, cellW: Math.round(cellW), cellH: Math.round(cellH) };
 var gridBottom;
+const centers = {};
 if (gridFits) {
   for (var gi = 0; gi < comps.length; gi++) {
     var gc = comps[gi];
     var gcol = gi % cols, grow = Math.floor(gi / cols);
-    await eda.pcb_PrimitiveComponent.modify(gc.id, {
-      x: __MARGIN__ + cellW * (gcol + 0.5) - gc.ox,
-      y: __MARGIN__ + cellH * (grow + 0.5) - gc.oy,
-    });
+    var gtx = __MARGIN__ + cellW * (gcol + 0.5), gty = __MARGIN__ + cellH * (grow + 0.5);
+    await eda.pcb_PrimitiveComponent.modify(gc.id, { x: gtx - gc.ox, y: gty - gc.oy });
+    centers[gc.ref] = { x: gtx, y: gty };
   }
   gridBottom = __MARGIN__ + cellH * rows;
 } else {
@@ -221,7 +230,9 @@ if (gridFits) {
     var xCursor = __MARGIN__ + gapX;
     for (var wk = 0; wk < rd.items.length; wk++) {
       var it2 = rd.items[wk];
-      await eda.pcb_PrimitiveComponent.modify(it2.id, { x: xCursor + it2.w / 2 - it2.ox, y: yCursor + rd.height / 2 - it2.oy });
+      var rcx = xCursor + it2.w / 2, rcy = yCursor + rd.height / 2;
+      await eda.pcb_PrimitiveComponent.modify(it2.id, { x: rcx - it2.ox, y: rcy - it2.oy });
+      centers[it2.ref] = { x: rcx, y: rcy };
       xCursor += it2.w + gapX;
     }
     yCursor += rd.height + gapY;
@@ -265,9 +276,85 @@ if (EDGE_REFS.length) {
     if (side === 'right') { ncx = W - INSET - cw / 2; ncy = cl(cy0, INSET + ch / 2, H - INSET - ch / 2); }
     const c = await eda.pcb_PrimitiveComponent.get(it.id);
     await eda.pcb_PrimitiveComponent.modify(it.id, { x: c.x + (ncx - cx0), y: c.y + (ncy - cy0) });
+    centers[ref] = { x: ncx, y: ncy };
     out.edge.push({ ref: ref, side: side, auto: auto, forced: forced || null, margins: margins, moved: [Math.round(ncx - cx0), Math.round(ncy - cy0)] });
   }
 }
+
+// 8) 智能规则：去耦电容/显式 near 目标在目标器件四周找空位就近摆放，找不到则回退原网格位置
+const NEAR_TARGETS = (LAYOUT && LAYOUT.nearTargets) || {};
+out.near = { planned: 0, placed: 0, fallback: 0, items: [] };
+if (Object.keys(NEAR_TARGETS).length) {
+  var LCFG = (LAYOUT && LAYOUT.config) || {};
+  var gapBase = Math.max(10, Number(LCFG.decapGapMil || 40));
+  var clearBase = Math.max(10, Number(LCFG.decapClearMil || 30));
+  var maxOffset = Math.max(gapBase, Number(LCFG.decapMaxOffsetMil || 240));
+  var rectOf = function (ref) {
+    var cc = null;
+    for (var ri2 = 0; ri2 < comps.length; ri2++) { if (comps[ri2].ref === ref) { cc = comps[ri2]; break; } }
+    var ctr = centers[ref];
+    if (!cc || !ctr) return null;
+    return { ref: ref, id: cc.id, ox: cc.ox, oy: cc.oy, w: cc.w, h: cc.h,
+      x0: ctr.x - cc.w / 2, y0: ctr.y - cc.h / 2, x1: ctr.x + cc.w / 2, y1: ctr.y + cc.h / 2 };
+  };
+  var hitBox = function (a, b, clear) {
+    return !(a.x1 + clear <= b.x0 || b.x1 + clear <= a.x0 || a.y1 + clear <= b.y0 || b.y1 + clear <= a.y0);
+  };
+  var nearKeys = Object.keys(NEAR_TARGETS);
+  out.near.planned = nearKeys.length;
+  for (var ni = 0; ni < nearKeys.length; ni++) {
+    var dref = nearKeys[ni], tref = String(NEAR_TARGETS[dref] || '');
+    var drect = rectOf(dref), trect = rectOf(tref);
+    if (!drect || !trect) {
+      out.near.fallback++;
+      out.near.items.push({ ref: dref, target: tref, ok: false, reason: 'NO_COMP' });
+      continue;
+    }
+    var others = [];
+    for (var oi4 = 0; oi4 < comps.length; oi4++) {
+      if (comps[oi4].ref === dref || comps[oi4].ref === tref) continue;
+      var rr = rectOf(comps[oi4].ref);
+      if (rr) others.push(rr);
+    }
+    var sides = ['right', 'left', 'top', 'bottom'];
+    var gaps = [gapBase];
+    for (var go = gapBase + 40; go <= maxOffset; go += 40) gaps.push(go);
+    var best = null;
+    for (var gi3 = 0; gi3 < gaps.length && !best; gi3++) {
+      var gpx = gaps[gi3];
+      for (var si = 0; si < sides.length && !best; si++) {
+        var side = sides[si];
+        var tcx = (trect.x0 + trect.x1) / 2, tcy = (trect.y0 + trect.y1) / 2;
+        var ncx = tcx, ncy = tcy;
+        if (side === 'right') { ncx = trect.x1 + gpx + drect.w / 2; }
+        else if (side === 'left') { ncx = trect.x0 - gpx - drect.w / 2; }
+        else if (side === 'top') { ncy = trect.y1 + gpx + drect.h / 2; }
+        else { ncy = trect.y0 - gpx - drect.h / 2; }
+        var cand = { x0: ncx - drect.w / 2, y0: ncy - drect.h / 2, x1: ncx + drect.w / 2, y1: ncy + drect.h / 2 };
+        if (cand.x0 < __MARGIN__ || cand.y0 < __MARGIN__ || cand.x1 > W - __MARGIN__ || cand.y1 > H - __MARGIN__) continue;
+        var hit = false;
+        for (var oi5 = 0; oi5 < others.length; oi5++) {
+          if (hitBox(cand, others[oi5], clearBase)) { hit = true; break; }
+        }
+        if (!hit) best = { x: ncx, y: ncy, side: side, gap: gpx };
+      }
+    }
+    if (best) {
+      await eda.pcb_PrimitiveComponent.modify(drect.id, { x: best.x - drect.ox, y: best.y - drect.oy });
+      centers[dref] = { x: best.x, y: best.y };
+      out.near.placed++;
+      out.near.items.push({ ref: dref, target: tref, ok: true, side: best.side, gap: best.gap });
+    } else {
+      out.near.fallback++;
+      out.near.items.push({ ref: dref, target: tref, ok: false, reason: 'NO_SPACE' });
+    }
+  }
+}
+out.layoutRules = {
+  enabled: !!(LAYOUT && LAYOUT.enabled),
+  clusters: (LAYOUT && LAYOUT.clusters) ? LAYOUT.clusters.length : 0,
+  near: out.near,
+};
 
 await eda.pcb_Document.save();
 out.projectId = projectId;
@@ -620,6 +707,7 @@ def _prepare_with_retry(
     order: list[str] | None = None,
     via_pads: list[str] | None = None,
     edge_refs: list[str] | None = None,
+    layout_plan: dict | None = None,
 ) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
@@ -627,7 +715,7 @@ def _prepare_with_retry(
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -721,6 +809,7 @@ def _prepare_js(
     order: list[str] | None = None,
     via_pads: list[str] | None = None,
     edge_refs: list[str] | None = None,
+    layout_plan: dict | None = None,
 ) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
@@ -733,6 +822,7 @@ def _prepare_js(
         .replace("__ORDER__", json.dumps(order or [], ensure_ascii=False))
         .replace("__VIA_PADS__", json.dumps(via_pads or [], ensure_ascii=False))
         .replace("__EDGE_REFS__", json.dumps(edge_refs or [], ensure_ascii=False))
+        .replace("__LAYOUT_PLAN__", json.dumps(layout_plan or {}, ensure_ascii=False))
     )
 
 
@@ -778,9 +868,11 @@ def run(
     _assert_project_matches(case, session)
 
     stages: list[StageResult] = []
+    layout_plan = build_layout_plan(case)
 
     prepared = _prepare_with_retry(
-        session, size, timeout_ms, _case_gap(case), _module_order(case), _via_pads(case), _edge_refs(case)
+        session, size, timeout_ms, _case_gap(case), _module_order(case), _via_pads(case), _edge_refs(case),
+        layout_plan,
     )
     stages.append(StageResult("prepare", True, prepared))
 
@@ -841,6 +933,8 @@ def run(
         "drcByType": finished.get("drcByType"),
         "files": finished.get("files"),
         "slotFix": slot_fixed,
+        "layoutPlan": layout_plan.get("summary"),
+        "layoutRules": prepared.get("layoutRules"),
         "stages": [{"name": s.name, "ok": s.ok} for s in stages],
     }
     report["pass"] = report["ratlines"] == 0 and report["drc"] == 0

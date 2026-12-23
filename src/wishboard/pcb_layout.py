@@ -1,0 +1,274 @@
+"""PCB 智能布局规则：从网表和案例配置计算功能区聚类、去耦/就近目标。
+
+规则与 EDA 执行解耦：
+- 本模块只做确定性计算（纯 Python，可单测），产出 layout plan；
+- pcb.PREPARE_JS 拿着 plan 里每个器件的真实包围盒执行摆放：
+  1. 按网表聚类结果让同一功能块连续摆放；
+  2. 去耦电容/显式 near 目标在目标器件四周找不重叠的空位就近摆放，找不到就回退原网格位置；
+  3. 原有网格/分行排布、edgeRefs 贴边逻辑保留为兜底。
+
+配置位于案例 eda.json 的 layoutRules（都可不写，使用默认值）：
+{
+  "layoutRules": {
+    "enabled": true,
+    "cluster": true,
+    "decapNear": true,
+    "clusterMaxParts": 14,
+    "decapGapMil": 40,
+    "decapClearMil": 30,
+    "decapMaxOffsetMil": 240,
+    "decapTargets": {"C5": "U2"}
+  }
+}
+另外会读取 schematic.json 的 near 规则（{\"C5\": {\"target\": \"U2\"}}）作为显式就近目标。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from .ir import IR
+
+DEFAULT_RULES: dict = {
+    "enabled": True,
+    "cluster": True,
+    "decapNear": True,
+    "clusterMaxParts": 14,
+    "decapGapMil": 40,
+    "decapClearMil": 30,
+    "decapMaxOffsetMil": 240,
+}
+
+_PASSIVE_RE = re.compile(r"^[RCLD]\d")
+_CAP_RE = re.compile(r"^C\d")
+
+
+def is_passive(ref: str) -> bool:
+    """R1/C5/L2/D3 这类两脚无源件；LCD1/LED1/DS1 不算（首字母后不是数字）。"""
+    return bool(_PASSIVE_RE.match(ref))
+
+
+def load_rules(case_dir: str | Path) -> dict:
+    case = Path(case_dir)
+    rules = dict(DEFAULT_RULES)
+    explicit_targets: dict[str, str] = {}
+    config_path = case / "eda.json"
+    if config_path.exists():
+        try:
+            raw = json.loads(config_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            raw = {}
+        block = raw.get("layoutRules") if isinstance(raw, dict) else None
+        if isinstance(block, dict):
+            for key in DEFAULT_RULES:
+                if key in block and block[key] is not None:
+                    rules[key] = block[key]
+            targets = block.get("decapTargets") or block.get("nearTargets")
+            if isinstance(targets, dict):
+                explicit_targets = {
+                    str(ref): str(target) for ref, target in targets.items()
+                    if str(ref).strip() and str(target).strip()
+                }
+    rules["enabled"] = bool(rules.get("enabled", True))
+    rules["cluster"] = bool(rules.get("cluster", True))
+    rules["decapNear"] = bool(rules.get("decapNear", True))
+    try:
+        rules["clusterMaxParts"] = max(2, int(rules.get("clusterMaxParts", 14)))
+    except (TypeError, ValueError):
+        rules["clusterMaxParts"] = 14
+    for key, default in (("decapGapMil", 40), ("decapClearMil", 30), ("decapMaxOffsetMil", 240)):
+        try:
+            rules[key] = max(0, int(rules.get(key, default)))
+        except (TypeError, ValueError):
+            rules[key] = default
+    rules["decapTargets"] = explicit_targets
+    return rules
+
+
+def _signal_adjacency(ir: IR) -> dict[str, dict[str, int]]:
+    """信号网络（排除电源/地/悬空）上两两器件的共享网络计数。"""
+    refs = {comp.ref for comp in ir.components}
+    adj: dict[str, dict[str, int]] = {ref: {} for ref in refs}
+    for net in ir.nets:
+        if net.kind != "signal":
+            continue
+        members = sorted({ep.ref for ep in net.endpoints if ep.ref in refs})
+        for i in range(len(members)):
+            for j in range(i + 1, len(members)):
+                a, b = members[i], members[j]
+                adj[a][b] = adj[a].get(b, 0) + 1
+                adj[b][a] = adj[b].get(a, 0) + 1
+    return adj
+
+
+def _nets_by_ref(ir: IR) -> dict[str, list]:
+    by_ref: dict[str, list] = {comp.ref: [] for comp in ir.components}
+    for net in ir.nets:
+        for ep in net.endpoints:
+            if ep.ref in by_ref and net not in by_ref[ep.ref]:
+                by_ref[ep.ref].append(net)
+    return by_ref
+
+
+def compute_near_targets(case_dir: str | Path, ir: IR, rules: dict) -> dict[str, str]:
+    """显式配置/schematic near/自动去耦电容 → 目标器件位号。"""
+    case = Path(case_dir)
+    refs = {comp.ref for comp in ir.components}
+    targets: dict[str, str] = {}
+    for ref, target in (rules.get("decapTargets") or {}).items():
+        if ref in refs and target in refs and ref != target:
+            targets[ref] = target
+
+    sch_path = case / "schematic.json"
+    if sch_path.exists():
+        try:
+            sch = json.loads(sch_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            sch = {}
+        near = sch.get("near") if isinstance(sch, dict) else None
+        if isinstance(near, dict):
+            for ref, rule in near.items():
+                if not isinstance(rule, dict):
+                    continue
+                target = str(rule.get("target") or "").strip()
+                if ref in refs and target in refs and target != ref and ref not in targets:
+                    targets[ref] = target
+
+    if not rules.get("decapNear", True):
+        return targets
+
+    by_ref = _nets_by_ref(ir)
+    assigned: dict[str, int] = {}
+    for target in targets.values():
+        assigned[target] = assigned.get(target, 0) + 1
+
+    for ref in sorted(refs):
+        if ref in targets or not _CAP_RE.match(ref):
+            continue
+        nets = by_ref.get(ref) or []
+        if not nets:
+            continue
+        kinds = {net.kind for net in nets}
+        if not kinds <= {"power", "ground"}:
+            continue
+        power_nets = [net for net in nets if net.kind == "power"]
+        if not power_nets:
+            continue
+        candidates: list[str] = []
+        for net in power_nets:
+            for ep in net.endpoints:
+                if ep.ref == ref or ep.ref not in refs or is_passive(ep.ref):
+                    continue
+                if ep.ref not in candidates:
+                    candidates.append(ep.ref)
+        if not candidates:
+            continue
+        target = min(candidates, key=lambda r: (assigned.get(r, 0), r))
+        targets[ref] = target
+        assigned[target] = assigned.get(target, 0) + 1
+    return targets
+
+
+def compute_clusters(ir: IR, rules: dict, near_targets: dict[str, str]) -> list[list[str]]:
+    """按信号网耦合把器件聚成连续功能区；无信号连接的孤立件退回独立/末尾簇。"""
+    refs = [comp.ref for comp in ir.components]
+    if not refs:
+        return []
+    adj = _signal_adjacency(ir)
+    passives = {ref for ref in refs if is_passive(ref)}
+    anchors = [ref for ref in refs if ref not in passives]
+    max_parts = int(rules.get("clusterMaxParts") or 14)
+    unassigned = set(refs)
+
+    def strength(ref: str, members: list[str]) -> int:
+        return sum(adj.get(ref, {}).get(member, 0) for member in members)
+
+    clusters: list[list[str]] = []
+    anchor_order = sorted(anchors, key=lambda r: (-sum(adj.get(r, {}).values()), r))
+    for seed in anchor_order:
+        if seed not in unassigned:
+            continue
+        cluster = [seed]
+        unassigned.remove(seed)
+        while len(cluster) < max_parts and unassigned:
+            cands = [ref for ref in unassigned if strength(ref, cluster) > 0]
+            if not cands:
+                break
+            cands.sort(key=lambda ref: (-strength(ref, cluster), 0 if ref in passives else 1, ref))
+            pick = cands[0]
+            cluster.append(pick)
+            unassigned.remove(pick)
+        clusters.append(cluster)
+
+    # 没有 anchor 的情况（全是 R/C 等）：按信号耦合从最大连接件继续分簇
+    rest = sorted(unassigned, key=lambda r: (-sum(adj.get(r, {}).values()), r))
+    for ref in rest:
+        if ref not in unassigned:
+            continue
+        best_index, best_score = -1, 0
+        for idx, cluster in enumerate(clusters):
+            score = strength(ref, cluster)
+            if score > best_score:
+                best_index, best_score = idx, score
+        if best_index >= 0 and len(clusters[best_index]) < max_parts + 4:
+            clusters[best_index].append(ref)
+            unassigned.remove(ref)
+        else:
+            clusters.append([ref])
+            unassigned.remove(ref)
+
+    # 把去耦/就近目标挪到目标所在功能区，保证同块摆放
+    cluster_of = {ref: idx for idx, cluster in enumerate(clusters) for ref in cluster}
+    for ref, target in near_targets.items():
+        if ref not in cluster_of or target not in cluster_of:
+            continue
+        src, dst = cluster_of[ref], cluster_of[target]
+        if src != dst:
+            clusters[src].remove(ref)
+            clusters[dst].append(ref)
+            cluster_of[ref] = dst
+    return [cluster for cluster in clusters if cluster]
+
+
+def build_layout_plan(case_dir: str | Path) -> dict:
+    """读取案例生成布局计划；缺 ir.json 或规则禁用时返回 enabled=false 的安全空计划。"""
+    case = Path(case_dir).resolve()
+    rules = load_rules(case)
+    empty = {
+        "enabled": False,
+        "config": rules,
+        "clusters": [],
+        "clusterOrder": [],
+        "nearTargets": {},
+        "summary": {"clusters": 0, "nearTargets": 0},
+    }
+    ir_path = case / "ir.json"
+    if not rules.get("enabled", True) or not ir_path.exists():
+        return empty
+    try:
+        ir = IR.load(ir_path)
+    except Exception:  # noqa: BLE001 - IR 损坏交给后续阶段报错，这里只返回空计划
+        return empty
+
+    near_targets = compute_near_targets(case, ir, rules)
+    clusters = compute_clusters(ir, rules, near_targets) if rules.get("cluster", True) else []
+    cluster_entries = [
+        {"name": f"K{idx + 1}", "refs": cluster, "anchor": cluster[0]}
+        for idx, cluster in enumerate(clusters)
+    ]
+    cluster_order = [ref for cluster in clusters for ref in cluster]
+    plan = {
+        "enabled": True,
+        "config": rules,
+        "clusters": cluster_entries,
+        "clusterOrder": cluster_order,
+        "nearTargets": near_targets,
+        "summary": {
+            "clusters": len(cluster_entries),
+            "nearTargets": len(near_targets),
+            "clusterMaxParts": rules.get("clusterMaxParts"),
+        },
+    }
+    return plan
