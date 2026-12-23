@@ -2,11 +2,11 @@
   "case": "env-monitor",
   "pass": true,
   "summary": {
-    "total": 7,
-    "passed": 7,
+    "total": 10,
+    "passed": 10,
     "failed": 0
   },
-  "checkedAt": "2026-12-23T08:28:56+00:00",
+  "checkedAt": "2026-12-23T10:04:56+00:00",
   "checks": [
     {
       "id": "ir",
@@ -21,6 +21,27 @@
       "ok": true,
       "detail": "已匹配 38 / 38",
       "evidence": "devices.json"
+    },
+    {
+      "id": "i2cPullups",
+      "title": "I2C 上拉检查",
+      "ok": true,
+      "detail": "I2C 网络 2 条：I2C1_SDA、I2C1_SCL，均有上拉到电源",
+      "evidence": "ir.json"
+    },
+    {
+      "id": "decoupling",
+      "title": "去耦电容覆盖",
+      "ok": true,
+      "detail": "检查 8 个有电源/地的 IC；所有电源轨均有对地去耦电容",
+      "evidence": "ir.json"
+    },
+    {
+      "id": "powerGround",
+      "title": "电源/地命名一致性",
+      "ok": true,
+      "detail": "电源/地网络 kind 与命名一致",
+      "evidence": "ir.json"
     },
     {
       "id": "project",

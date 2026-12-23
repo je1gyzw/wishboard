@@ -72,7 +72,7 @@ def test_verify_complete_case_passes(tmp_path: Path) -> None:
     report = verify_case(case)
     assert report["pass"] is True
     assert report["failed"] == []
-    assert report["summary"] == {"total": 7, "passed": 7, "failed": 0}
+    assert report["summary"] == {"total": 10, "passed": 10, "failed": 0}
     written = json.loads((case / "out" / "verify-report.json").read_text(encoding="utf-8"))
     assert written["pass"] is True
     assert all(item["ok"] for item in written["checks"])
@@ -122,6 +122,61 @@ def test_verify_env_monitor_passes() -> None:
     report = verify_case(ROOT / "cases" / "env-monitor", write=False)
     assert report["pass"] is True, report["failed"]
     assert report["summary"]["failed"] == 0
+    assert report["summary"]["total"] == 10
+
+
+def _elec_checks(report: dict) -> dict[str, dict]:
+    return {item["id"]: item for item in report["checks"]}
+
+
+def test_verify_electrical_prechecks_detect_issues(tmp_path: Path) -> None:
+    bad = tmp_path / "bad-elec"
+    bad.mkdir()
+    ir_model = IR(
+        project="bad-elec", board_mm=(40.0, 30.0),
+        components=[
+            Component(ref="U1", part="MCU", footprint="LQFP-16"),
+            Component(ref="R1", part="RES", footprint="R0805"),
+            Component(ref="R2", part="RES", footprint="R0805"),
+        ],
+        nets=[
+            Net(name="VCC", kind="power", endpoints=[Endpoint(ref="U1", pin="1"), Endpoint(ref="R1", pin="1")]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref="U1", pin="2"), Endpoint(ref="R2", pin="1")]),
+            Net(name="I2C_SDA", endpoints=[Endpoint(ref="U1", pin="3"), Endpoint(ref="U1", pin="4")]),
+            Net(name="AGND", kind="power", endpoints=[Endpoint(ref="R1", pin="2"), Endpoint(ref="R2", pin="2")]),
+        ],
+    )
+    ir_model.assert_valid()
+    ir_model.save(bad / "ir.json")
+    report_bad = verify_case(bad, write=False)
+    c_bad = _elec_checks(report_bad)
+    assert c_bad["i2cPullups"]["ok"] is False and "I2C_SDA" in c_bad["i2cPullups"]["detail"]
+    assert c_bad["decoupling"]["ok"] is False and "U1" in c_bad["decoupling"]["detail"]
+    assert c_bad["powerGround"]["ok"] is False and "AGND" in c_bad["powerGround"]["detail"]
+
+    good = tmp_path / "good-elec"
+    good.mkdir()
+    good_ir = IR(
+        project="good-elec", board_mm=(40.0, 30.0),
+        components=[
+            Component(ref="U1", part="MCU", footprint="LQFP-16"),
+            Component(ref="R1", part="RES", footprint="R0805"),
+            Component(ref="C1", part="CAP", footprint="C0805"),
+        ],
+        nets=[
+            Net(name="VCC", kind="power", endpoints=[
+                Endpoint(ref="U1", pin="1"), Endpoint(ref="R1", pin="2"), Endpoint(ref="C1", pin="1"),
+            ]),
+            Net(name="GND", kind="ground", endpoints=[Endpoint(ref="U1", pin="2"), Endpoint(ref="C1", pin="2")]),
+            Net(name="SDA", endpoints=[Endpoint(ref="U1", pin="3"), Endpoint(ref="R1", pin="1")]),
+        ],
+    )
+    good_ir.assert_valid()
+    good_ir.save(good / "ir.json")
+    c_good = _elec_checks(verify_case(good, write=False))
+    assert c_good["i2cPullups"]["ok"] is True
+    assert c_good["decoupling"]["ok"] is True
+    assert c_good["powerGround"]["ok"] is True
 
 
 def test_run_pipeline_verify_stage_uses_unified_verify(tmp_path: Path) -> None:

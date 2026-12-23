@@ -125,7 +125,7 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 .\\.venv\\Scripts\\wishboard.exe run --case cases/env-monitor --from schematic --to pcb --session <id>
 .\\.venv\\Scripts\\wishboard.exe run "测试板" --case cases/demo --dry-run
 
-# 统一验收：IR 结构、映射完整性、工程文件、逐引脚网表、排版规则、PCB DRC、制造文件
+# 统一验收：IR 结构、映射、电气预检（I2C 上拉/去耦/电源地）、工程文件、逐引脚网表、排版规则、PCB DRC、制造文件
 .\\.venv\\Scripts\\wishboard.exe verify cases/env-monitor
 ```
 
@@ -133,8 +133,9 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
   （每阶段状态/耗时/摘要/错误/nextActions，verify 报告内嵌）。
 - 阶段异常时可用 `--retries 1..3` 重试；`plan` 与 `place` 不自动重试（`place` 会新建工程，避免重复工程）。
 - `--auto-fix`（默认关闭）启用有界自愈：`schematic` 失败后幂等重跑一次；`pcb` 在智能布局规则启用时失败，自动回退 `layout_rules=False`（传统布局）重试一次；每个策略最多用一次，每次尝试写入 `run-report.json` 的 `stages[*].autoFixes` 与顶层 `autoFix.applied`，仍不通过则安全停止。MCP `wishboard_run` 对应参数 `autoFix`。
-- `verify` 只读已落盘报告与产物，不调用 EDA；通过口径：7 项检查全通过（IR/映射/工程/原理图/排版/PCB/制造文件），
+- `verify` 只读已落盘报告与产物，不调用 EDA；通过口径：10 项检查全通过（IR 结构 / 器件映射 / I2C 上拉 / 去耦覆盖 / 电源地命名 / 工程文件 / 原理图逐引脚 / 排版规则 / PCB DRC / 制造文件），
   结果写 `out/verify-report.json`，退出码 0/1。
+  - 电气预检为确定性规则：IR 自检已覆盖单端信号、同一引脚多网络、悬空器件；I2C 网络（名称含独立 SDA/SCL 词元）要求有电阻上拉到 power 网络；`U*/IC*/LCD*` 器件使用的每路 power 网络要求至少有一颗 `C*` 电容跨接到 ground；power/ground 网络 kind 与命名不得矛盾。
 
 ### 增量改版 v2（修订链 + 引脚锁）
 

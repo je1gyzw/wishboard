@@ -626,7 +626,7 @@ def verify(
     case: str = typer.Argument(..., help="案例目录，例如 cases/env-monitor"),
     as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
 ) -> None:
-    """统一验证：IR/器件映射/工程文件/原理图逐引脚/排版规则/PCB/制造文件。"""
+    """统一验证：IR/映射/电气预检(I2C上拉/去耦/电源地)/工程文件/原理图逐引脚/排版/PCB/制造文件。"""
     try:
         report = verify_mod.verify_case(case)
     except FileNotFoundError as exc:

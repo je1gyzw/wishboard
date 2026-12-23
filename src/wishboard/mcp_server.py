@@ -93,7 +93,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "wishboard_verify",
-        "description": "统一验收：IR / 器件映射 / 设计工程 / 逐引脚网表 / 排版规则 / PCB DRC / 制造文件。",
+        "description": "统一验收：IR / 器件映射 / 电气预检（I2C 上拉、去耦覆盖、电源地命名）/ 设计工程 / 逐引脚网表 / 排版规则 / PCB DRC / 制造文件。",
         "inputSchema": _schema(
             {"case": {"type": "string", "description": "案例目录，例如 cases/env-monitor"}},
             ["case"],

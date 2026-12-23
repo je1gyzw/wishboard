@@ -8,6 +8,7 @@ schematic / pcb 阶段各自执行并把结果写进报告，verify 负责核对
 from __future__ import annotations
 
 import json
+import re
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,12 +20,21 @@ from .schematic import load_expected
 NEXT_ACTIONS = {
     "ir": "先修正 ir.json 的结构问题（重新 plan 或手动修复后再跑 verify）",
     "mapping": "运行 wishboard map <case> 并处理 devices.json 的 unmatched 项",
+    "i2cPullups": "为 I2C 的 SDA/SCL 各加 4.7k 上拉到电源（可用 wishboard revise 增补器件/网络）",
+    "decoupling": "为缺少去耦的 IC 电源轨补 100nF 对地电容（可用 wishboard revise 增补）",
+    "powerGround": "修正网络 kind 或网络命名，避免电源/地混淆",
     "project": "确认 cases/<case>/eda.json 的 eprj3 指向存在的工程，且工程目录含 .esch2 与 .epcb2",
     "schematic": "运行 wishboard schematic <case> --session <id> 补连并逐引脚复核",
     "layout": "运行 wishboard layout <case> --session <id>，查看 out/schlayout-report.json 中失败项",
     "pcb": "运行 wishboard pcb <case> --session <id>，修复 DRC/飞线（可调整板框或 eda.json 的 gapMil）",
     "artifacts": "重新运行 wishboard pcb <case> 导出 Gerber/BOM/坐标/网表并确认文件非空",
 }
+
+_I2C_NET_RE = re.compile(r"(?:^|_)(SDA|SCL)(?:$|_)", re.I)
+_IC_REF_RE = re.compile(r"^(U|IC|LCD)\d")
+_CAP_REF_RE = re.compile(r"^C\d")
+_GND_NAME_RE = re.compile(r"(?:^|_)(GND|AGND|DGND|PGND|VSS)(?:_|$)", re.I)
+_PWR_NAME_RE = re.compile(r"(?:^|_)(VCC|VDD|VBUS|VIN|VPP|3V3|5V)(?:_|$)", re.I)
 
 
 def _load_json(path: Path) -> tuple[Any | None, str | None]:
@@ -98,6 +108,86 @@ def _check_mapping(case: Path, ir: IR) -> dict:
     elif not declared_ok:
         detail += "；devices.json 的 summary.pass 为 false"
     return _check("mapping", "器件映射完整性", ok, detail, "devices.json")
+
+
+def _nets_by_ref(ir: IR) -> dict[str, list[tuple[str, str, str]]]:
+    by_ref: dict[str, list[tuple[str, str, str]]] = {comp.ref: [] for comp in ir.components}
+    for net in ir.nets:
+        for ep in net.endpoints:
+            if ep.ref in by_ref:
+                by_ref[ep.ref].append((net.name, net.kind, ep.pin))
+    return by_ref
+
+
+def _check_i2c_pullups(ir: IR) -> dict:
+    nets = [net for net in ir.nets if net.kind != "noconnect" and _I2C_NET_RE.search(net.name)]
+    if not nets:
+        return _check("i2cPullups", "I2C 上拉检查", True, "未检测到 I2C SDA/SCL 网络", "ir.json")
+    by_ref = _nets_by_ref(ir)
+    missing: list[str] = []
+    for net in nets:
+        ok = False
+        for ep in net.endpoints:
+            if not ep.ref.upper().startswith("R"):
+                continue
+            for other_name, other_kind, _pin in by_ref.get(ep.ref, []):
+                if other_name != net.name and other_kind == "power":
+                    ok = True
+                    break
+            if ok:
+                break
+        if not ok:
+            missing.append(net.name)
+    detail = f"I2C 网络 {len(nets)} 条：{'、'.join(net.name for net in nets)}"
+    if missing:
+        detail += f"；缺少上拉到电源：{'、'.join(missing)}"
+    else:
+        detail += "，均有上拉到电源"
+    return _check("i2cPullups", "I2C 上拉检查", not missing, detail, "ir.json")
+
+
+def _check_decoupling(ir: IR) -> dict:
+    by_ref = _nets_by_ref(ir)
+    caps_pg: set[str] = set()
+    for comp in ir.components:
+        if not _CAP_REF_RE.match(comp.ref):
+            continue
+        nets = by_ref.get(comp.ref, [])
+        if any(kind == "power" for _name, kind, _pin in nets) and any(kind == "ground" for _name, kind, _pin in nets):
+            caps_pg.update(name for name, kind, _pin in nets if kind == "power")
+    bad: list[dict] = []
+    checked = 0
+    for comp in ir.components:
+        if not _IC_REF_RE.match(comp.ref):
+            continue
+        nets = by_ref.get(comp.ref, [])
+        powers = sorted({name for name, kind, _pin in nets if kind == "power"})
+        grounds = {name for name, kind, _pin in nets if kind == "ground"}
+        if not powers or not grounds:
+            continue
+        checked += 1
+        missing = [rail for rail in powers if rail not in caps_pg]
+        if missing:
+            bad.append({"ref": comp.ref, "rails": missing})
+    ok = not bad
+    detail = f"检查 {checked} 个有电源/地的 IC；"
+    if ok:
+        detail += "所有电源轨均有对地去耦电容"
+    else:
+        sample = "；".join(f"{item['ref']} 缺 {','.join(item['rails'])}" for item in bad[:8])
+        detail += f"{len(bad)} 个 IC 电源轨缺少去耦电容：{sample}" + ("…" if len(bad) > 8 else "")
+    return _check("decoupling", "去耦电容覆盖", ok, detail, "ir.json")
+
+
+def _check_power_ground(ir: IR) -> dict:
+    issues: list[str] = []
+    for net in ir.nets:
+        if net.kind == "power" and _GND_NAME_RE.search(net.name):
+            issues.append(f"{net.name} 标为 power 但命名像地网络")
+        elif net.kind == "ground" and _PWR_NAME_RE.search(net.name):
+            issues.append(f"{net.name} 标为 ground 但命名像电源网络")
+    detail = "电源/地网络 kind 与命名一致" if not issues else "；".join(issues[:10])
+    return _check("powerGround", "电源/地命名一致性", not issues, detail, "ir.json")
 
 
 def _check_project(case: Path) -> dict:
@@ -225,6 +315,14 @@ def verify_case(case_dir: str | Path, *, write: bool = True) -> dict:
         checks.append(_check_mapping(case, ir))
     else:
         checks.append(_check("mapping", "器件映射完整性", False, "IR 无效，无法核对器件映射", "devices.json"))
+    if ir is not None:
+        checks.append(_check_i2c_pullups(ir))
+        checks.append(_check_decoupling(ir))
+        checks.append(_check_power_ground(ir))
+    else:
+        checks.append(_check("i2cPullups", "I2C 上拉检查", False, "IR 无效，无法检查 I2C 上拉", "ir.json"))
+        checks.append(_check("decoupling", "去耦电容覆盖", False, "IR 无效，无法检查去耦", "ir.json"))
+        checks.append(_check("powerGround", "电源/地命名一致性", False, "IR 无效，无法检查电源地", "ir.json"))
 
     checks.append(_check_project(case))
     checks.append(_check_schematic(case, expected_total))
