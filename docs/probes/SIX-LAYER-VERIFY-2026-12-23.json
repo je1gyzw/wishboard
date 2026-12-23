@@ -1,0 +1,181 @@
+{
+  "note": "G6-1 六层设置/内层覆铜探测 + G6-2 六层真机布线验证",
+  "probeLayerAndPourBeforeSave": {
+    "enabledCount": 6,
+    "pourId": "bec90f5ea41e4c95",
+    "pourLayer": 15,
+    "pouredCount": 0,
+    "pouredIds": 0,
+    "pourErr": null,
+    "rebuildErr": null,
+    "setErr": null
+  },
+  "probeLayerAndPourAfterSave": {
+    "enabledBefore": [
+      1,
+      2,
+      15,
+      16,
+      17,
+      18
+    ],
+    "pourId": "a06af1f523a1d7bb",
+    "pourLayer": 15,
+    "byLayerCount": 1,
+    "allCount": 1,
+    "pouredIds": 1,
+    "pourBorders": 1,
+    "errs": {}
+  },
+  "sixLayerRealVerify2": {
+    "summary": {
+      "pass": false,
+      "drc": 1,
+      "ratlines": 0,
+      "tracks": 292,
+      "vias": 52,
+      "layers": 6,
+      "drcByType": {
+        "Track-Slot Region": 1
+      },
+      "innerPour": null
+    },
+    "slotFix": {
+      "issues0": 1,
+      "remaining": 1,
+      "drcTotal": 1,
+      "kept": false,
+      "note": "无可用绕行候选",
+      "skipped": [
+        {
+          "id": "636f1c5c38f2a795",
+          "net": "CC2",
+          "layer": 15,
+          "why": "NO_CLEAN_CAND",
+          "reasons": {
+            "pad:@515,160": 8,
+            "pad:@515,303": 4,
+            "via:OUT1": 6,
+            "pad:BAT@740,253": 8,
+            "via:GND": 2,
+            "track:CC1": 3,
+            "via:CC1": 4,
+            "edge": 19,
+            "via:CT1": 1,
+            "via:DIS1": 1,
+            "L1:pad:GND@481,171": 10,
+            "L1:pad:GND@481,293": 3,
+            "L1:pad:VBUS@422,171": 9,
+            "L1:pad:BAT@740,253": 8,
+            "L1:pad:VBUS@422,293": 1,
+            "L1:via:OUT1": 1,
+            "L1:pad:@383,171": 3,
+            "L1:pad:@363,171": 1,
+            "L1:edge": 19,
+            "L1:pad:@344,171": 1,
+            "L2:pad:@515,160": 8,
+            "L2:pad:@515,303": 4,
+            "L2:via:OUT1": 6,
+            "L2:pad:BAT@740,253": 8,
+            "L2:via:GND": 4,
+            "L2:via:CC1": 4,
+            "L2:edge": 19,
+            "L2:track:VBUS": 1,
+            "L2:via:CT1": 1,
+            "L2:via:DIS1": 1
+          },
+          "candCount": 168,
+          "canSwitch": true
+        }
+      ]
+    }
+  },
+  "sixLayerEsp12f": {
+    "summary": {
+      "pass": true,
+      "drc": 0,
+      "ratlines": 0,
+      "tracks": 263,
+      "vias": 37,
+      "layers": 6,
+      "drcByType": {},
+      "innerPour": null
+    },
+    "gerberCopperLayers": [
+      "Gerber_TopLayer.GTL",
+      "Gerber_BottomLayer.GBL",
+      "Gerber_InnerLayer1.G1",
+      "Gerber_InnerLayer2.G2",
+      "Gerber_InnerLayer3.G3",
+      "Gerber_InnerLayer4.G4"
+    ],
+    "gerberEntries": 19
+  },
+  "sixLayerEsp12fWithInnerPourFullBoard": {
+    "pass": true,
+    "drc": 0,
+    "ratlines": 0,
+    "tracks": 263,
+    "vias": 37,
+    "layers": 6,
+    "drcByType": {},
+    "innerPour": {
+      "created": [
+        {
+          "id": "60e4dd4a0ab6bc2f",
+          "net": "GND",
+          "layer": 15
+        }
+      ],
+      "poured": [],
+      "layers": [
+        15
+      ],
+      "pouredCount": 0,
+      "pouredIds": 0,
+      "borders": 1
+    }
+  },
+  "sixLayerEsp12fWithInnerPourRect": {
+    "pass": true,
+    "drc": 0,
+    "ratlines": 0,
+    "tracks": 263,
+    "vias": 37,
+    "layers": 6,
+    "drcByType": {},
+    "innerPour": {
+      "created": [
+        {
+          "id": "07a690155061fa73",
+          "net": "GND",
+          "layer": 15
+        }
+      ],
+      "poured": [
+        {
+          "id": "07a690155061fa73",
+          "layer": 15
+        }
+      ],
+      "layers": [
+        15
+      ],
+      "pouredCount": 1,
+      "pouredIds": 1,
+      "borders": 1
+    }
+  },
+  "pourSizeProbe": {
+    "note": "esp12f 6 层副本上不同覆铜矩形尺寸的按层重建结果（20s 探测）",
+    "small_800x600": {
+      "pouredCount": 1
+    },
+    "medium_2800x1900": {
+      "pouredCount": 0
+    },
+    "full_inset12": {
+      "pouredCount": 0
+    }
+  }
+}

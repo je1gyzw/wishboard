@@ -189,26 +189,29 @@ var clusterIndex = {};
 for (var ci2 = 0; ci2 < CLUSTER_ORDER.length; ci2++) clusterIndex[CLUSTER_ORDER[ci2]] = ci2;
 const prio = ['J1', 'J2', 'U3', 'U1', 'U2', 'SW1'];
 const CONN_RE2 = /^(?:J|P|CN)[0-9]+$|^(?:CON|HDR|HEADER)[0-9]*$/i;
-comps.sort(function (a, b) {
-  var conA = CONN_RE2.test(a.ref), conB = CONN_RE2.test(b.ref);
-  if (conA && conB) {
-    var pca = prio.indexOf(a.ref), pcb2 = prio.indexOf(b.ref);
-    if (pca !== pcb2) return (pca < 0 ? 99 : pca) - (pcb2 < 0 ? 99 : pcb2);
+const sortComps = function (useCluster) {
+  comps.sort(function (a, b) {
+    var conA = CONN_RE2.test(a.ref), conB = CONN_RE2.test(b.ref);
+    if (conA && conB) {
+      var pca = prio.indexOf(a.ref), pcb2 = prio.indexOf(b.ref);
+      if (pca !== pcb2) return (pca < 0 ? 99 : pca) - (pcb2 < 0 ? 99 : pcb2);
+      return (b.w * b.h) - (a.w * a.h);
+    }
+    if (conA !== conB) return conA ? -1 : 1;
+    var ca = useCluster ? clusterIndex[a.ref] : undefined, cb = useCluster ? clusterIndex[b.ref] : undefined;
+    var hca = typeof ca === 'number', hcb = typeof cb === 'number';
+    if (hca && hcb && ca !== cb) return ca - cb;
+    if (hca !== hcb) return hca ? -1 : 1;
+    var oa = orderIndex[a.ref], ob = orderIndex[b.ref];
+    var hasA = typeof oa === 'number', hasB = typeof ob === 'number';
+    if (hasA && hasB && oa !== ob) return oa - ob;
+    if (hasA !== hasB) return hasA ? -1 : 1;
+    var pa = prio.indexOf(a.ref), pb = prio.indexOf(b.ref);
+    if (pa !== pb) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
     return (b.w * b.h) - (a.w * a.h);
-  }
-  if (conA !== conB) return conA ? -1 : 1;
-  var ca = clusterIndex[a.ref], cb = clusterIndex[b.ref];
-  var hca = typeof ca === 'number', hcb = typeof cb === 'number';
-  if (hca && hcb && ca !== cb) return ca - cb;
-  if (hca !== hcb) return hca ? -1 : 1;
-  var oa = orderIndex[a.ref], ob = orderIndex[b.ref];
-  var hasA = typeof oa === 'number', hasB = typeof ob === 'number';
-  if (hasA && hasB && oa !== ob) return oa - ob;
-  if (hasA !== hasB) return hasA ? -1 : 1;
-  var pa = prio.indexOf(a.ref), pb = prio.indexOf(b.ref);
-  if (pa !== pb) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
-  return (b.w * b.h) - (a.w * a.h);
-});
+  });
+};
+sortComps(true);
 
 // 6) 布局：能切出统一格子就网格均分，否则分行 + 两端对齐（把空余摊开）
 const INNER_W = W - 2 * __MARGIN__;
@@ -218,20 +221,53 @@ for (var bi = 0; bi < comps.length; bi++) {
   if (comps[bi].w > maxW) maxW = comps[bi].w;
   if (comps[bi].h > maxH) maxH = comps[bi].h;
 }
-var n = comps.length;
-var cols = Math.max(1, Math.round(Math.sqrt(n * INNER_W / INNER_H)));
-var rows = Math.ceil(n / cols);
-var cellW = INNER_W / cols, cellH = INNER_H / rows;
-while ((cellW < maxW || cellH < maxH) && cols > 1) {
-  cols -= 1;
+var centers = {};
+var gridBottom = null;
+var gridFits = false, cols = 1, rows = 1, cellW = 0, cellH = 0;
+var rowsData = null, totalH = 0, gapY = 0;
+var triedLegacyOrder = false;
+while (true) {
+  var n = comps.length;
+  cols = Math.max(1, Math.round(Math.sqrt(n * INNER_W / INNER_H)));
   rows = Math.ceil(n / cols);
-  cellW = INNER_W / cols;
-  cellH = INNER_H / rows;
+  cellW = INNER_W / cols; cellH = INNER_H / rows;
+  while ((cellW < maxW || cellH < maxH) && cols > 1) {
+    cols -= 1;
+    rows = Math.ceil(n / cols);
+    cellW = INNER_W / cols;
+    cellH = INNER_H / rows;
+  }
+  gridFits = (cellW >= maxW && cellH >= maxH);
+  rowsData = null;
+  if (!gridFits) {
+    rowsData = [];
+    var curRow = [], curW2 = 0, curH = 0;
+    for (var si = 0; si < comps.length; si++) {
+      var sc = comps[si];
+      if (curRow.length && curW2 + sc.w + __GAP__ + __MARGIN__ > W) {
+        rowsData.push({ items: curRow, height: curH });
+        curRow = []; curW2 = 0; curH = 0;
+      }
+      curRow.push(sc);
+      curW2 += sc.w + __GAP__;
+      if (sc.h > curH) curH = sc.h;
+    }
+    if (curRow.length) rowsData.push({ items: curRow, height: curH });
+    totalH = 0;
+    for (var ri = 0; ri < rowsData.length; ri++) totalH += rowsData[ri].height;
+    var needH = totalH + __GAP__ * (rowsData.length - 1);
+    if (needH > INNER_H + 0.5 && !triedLegacyOrder && LAYOUT && LAYOUT.enabled && CLUSTER_ORDER.length) {
+      // 智能聚类顺序在紧凑板上导致行高溢出时，回退到模块顺序/面积排序重算，避免器件越出板框
+      triedLegacyOrder = true;
+      out.layoutFallback = 'row-overflow';
+      sortComps(false);
+      continue;
+    }
+  }
+  break;
 }
-var gridFits = (cellW >= maxW && cellH >= maxH);
+out.layoutFallback = out.layoutFallback || null;
 out.grid = { used: gridFits, cols: cols, rows: rows, cellW: Math.round(cellW), cellH: Math.round(cellH) };
-var gridBottom;
-const centers = {};
 if (gridFits) {
   for (var gi = 0; gi < comps.length; gi++) {
     var gc = comps[gi];
@@ -242,25 +278,8 @@ if (gridFits) {
   }
   gridBottom = __MARGIN__ + cellH * rows;
 } else {
-  var rowsData = [];
-  var curRow = [], curW2 = 0, curH = 0;
-  for (var si = 0; si < comps.length; si++) {
-    var sc = comps[si];
-    if (curRow.length && curW2 + sc.w + __GAP__ + __MARGIN__ > W) {
-      rowsData.push({ items: curRow, height: curH });
-      curRow = []; curW2 = 0; curH = 0;
-    }
-    curRow.push(sc);
-    curW2 += sc.w + __GAP__;
-    if (sc.h > curH) curH = sc.h;
-  }
-  if (curRow.length) rowsData.push({ items: curRow, height: curH });
-
-  var totalH = 0;
-  for (var ri = 0; ri < rowsData.length; ri++) totalH += rowsData[ri].height;
   var freeY = INNER_H - totalH - __GAP__ * (rowsData.length - 1);
-  var gapY = rowsData.length > 1 ? Math.max(__GAP__, freeY / (rowsData.length - 1)) : 0;
-
+  gapY = rowsData.length > 1 ? Math.max(__GAP__, freeY / (rowsData.length - 1)) : 0;
   var yCursor = __MARGIN__;
   for (var rj = 0; rj < rowsData.length; rj++) {
     var rd = rowsData[rj];
@@ -470,6 +489,7 @@ out.layoutRules = {
   clusters: (LAYOUT && LAYOUT.clusters) ? LAYOUT.clusters.length : 0,
   near: out.near,
   separation: out.separation,
+  fallback: out.layoutFallback || null,
 };
 
 await eda.pcb_Document.save();
@@ -577,7 +597,7 @@ return out;
 """
 
 SLOTFIX_JS = """
-const out = { applied: [], created: [], deleted: [], skipped: [] };
+const out = { applied: [], created: [], createdVias: [], deleted: [], skipped: [], unsupported: {} };
 const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('sf' + Math.random(), ms, r); }); };
 let __info = null;
 for (let __i = 0; __i < 30; __i++) { __info = await eda.dmt_Project.getCurrentProjectInfo(); if (__info && __info.uuid) break; await sleep(500); }
@@ -632,6 +652,7 @@ const slot0 = issues.filter(isSlot);
 const total0 = issues.length;
 out.issues0 = slot0.length; out.total0 = total0;
 out.tracks0 = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
+out.vias0 = (await eda.pcb_PrimitiveVia.getAllPrimitiveId() || []).length;
 if (!slot0.length) { out.kept = true; out.remaining = 0; out.drcTotal = total0; out.note = '无槽区违例'; return out; }
 // 槽区包围盒
 const slotBoxes = [];
@@ -643,17 +664,22 @@ for (const it of slot0) {
     if (boxCache[it.obj2]) slotBoxes.push(boxCache[it.obj2]);
   }
 }
-// 焊盘障碍：SMD 只挡自身铜层，通孔/槽孔/Multi-Layer 挡所有层
+// 板框边界（prepare 按板框尺寸重画，坐标为 0..W × 0..H）
+const BOARD_W = __BOARD_W__;
+const BOARD_H = __BOARD_H__;
+const EDGE_CLEAR = 12;
+// 焊盘障碍：记录形状；SMD 只挡自身铜层，通孔/槽孔/Multi-Layer 挡所有层
 const pads = await eda.pcb_PrimitivePad.getAll() || [];
 const padObs = [];
 for (const p of pads) {
   const shape = p.pad || [], hole = p.hole || [];
   const isSlotPad = Array.isArray(hole) && hole[0] === 'SLOT';
   const isTH = !!p.hole || +p.layer === 12;
-  const w = Math.max(+shape[1] || 0, +hole[1] || 0);
-  const h = Math.max(+shape[2] || 0, +hole[2] || 0);
-  const r = Math.max(w, h) / 2 + 6;
-  padObs.push({ x: +p.x, y: +p.y, r: r, layer: isTH ? 0 : +p.layer, net: String(p.net || (p.getState_Net && p.getState_Net()) || ''), slot: isSlotPad });
+  const type = String(shape[0] || '').toUpperCase();
+  const w = +shape[1] || 0, h = +shape[2] || 0, rot = +shape[3] || 0;
+  const hw = +hole[1] || 0, hh = +hole[2] || 0;
+  const r = Math.max(w, h, hw, hh) / 2 + 6;
+  padObs.push({ x: +p.x, y: +p.y, w: w, h: h, rot: rot, type: type, r: r, layer: isTH ? 0 : +p.layer, net: String(p.net || (p.getState_Net && p.getState_Net()) || ''), slot: isSlotPad, hole: !!p.hole });
 }
 // 过孔障碍（通孔过孔挡所有层）
 let vias = [];
@@ -673,6 +699,22 @@ const hasViaAt = function (x, y, net) {
   for (const v of vias) { if (String(v.net || '') === String(net || '') && Math.hypot(+v.x - x, +v.y - y) <= 6) return true; }
   return false;
 };
+const thPads = padObs.filter(function (p) { return p.hole || p.layer === 0; });
+const hasAnchorAt = function (x, y, net) {
+  if (hasViaAt(x, y, net)) return true;
+  for (const p of thPads) {
+    if (String(p.net || '') !== String(net || '')) continue;
+    if (Math.hypot(p.x - x, p.y - y) <= 8) return true;
+  }
+  return false;
+};
+const smdPadNear = function (x, y) {
+  for (const p of padObs) {
+    if (p.hole || p.layer === 0) continue;
+    if (Math.abs(x - p.x) <= p.w / 2 + 14 && Math.abs(y - p.y) <= p.h / 2 + 14) return true;
+  }
+  return false;
+};
 // 现有走线几何
 const lineIds = await eda.pcb_PrimitiveLine.getAllPrimitiveId() || [];
 const tracks = [];
@@ -685,10 +727,31 @@ for (const id of lineIds) {
 }
 const CLEAR = 10;
 const SLOT_CLEAR = 46;
+const padHit = function (p, a, b, width) {
+  const padNeed = width / 2 + CLEAR + 2;
+  const aligned = !p.rot || Math.abs(p.rot) < 0.001;
+  if (p.type === 'RECT' && aligned && p.w > 0 && p.h > 0) {
+    const eb = { minX: p.x - p.w / 2 - padNeed, maxX: p.x + p.w / 2 + padNeed, minY: p.y - p.h / 2 - padNeed, maxY: p.y + p.h / 2 + padNeed };
+    return segHitsBox(a[0], a[1], b[0], b[1], eb);
+  }
+  if (p.type === 'OVAL' && aligned && p.w > 0 && p.h > 0) {
+    const rad = Math.min(p.w, p.h) / 2;
+    const need = rad + padNeed;
+    if (p.w >= p.h) {
+      const half = (p.w - p.h) / 2;
+      return segSeg(a, b, [p.x - half, p.y], [p.x + half, p.y]) < need;
+    }
+    const half = (p.h - p.w) / 2;
+    return segSeg(a, b, [p.x, p.y - half], [p.x, p.y + half]) < need;
+  }
+  return ptSeg(p.x, p.y, a[0], a[1], b[0], b[1]) < p.r + width / 2 + CLEAR;
+};
 const collides = function (pts, layer, net, width) {
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1];
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) continue;
+    if (a[0] < EDGE_CLEAR || a[0] > BOARD_W - EDGE_CLEAR || a[1] < EDGE_CLEAR || a[1] > BOARD_H - EDGE_CLEAR) return 'edge';
+    if (b[0] < EDGE_CLEAR || b[0] > BOARD_W - EDGE_CLEAR || b[1] < EDGE_CLEAR || b[1] > BOARD_H - EDGE_CLEAR) return 'edge';
     for (const box of slotBoxes) {
       const eb = { minX: box.minX - SLOT_CLEAR, maxX: box.maxX + SLOT_CLEAR, minY: box.minY - SLOT_CLEAR, maxY: box.maxY + SLOT_CLEAR };
       if (segHitsBox(a[0], a[1], b[0], b[1], eb)) return 'slot';
@@ -696,7 +759,7 @@ const collides = function (pts, layer, net, width) {
     for (const p of padObs) {
       if (p.layer !== 0 && p.layer !== layer) continue;
       if (p.net && net && p.net === net) continue;
-      if (ptSeg(p.x, p.y, a[0], a[1], b[0], b[1]) < p.r + width / 2 + CLEAR) return 'pad:' + p.net + '@' + Math.round(p.x) + ',' + Math.round(p.y);
+      if (padHit(p, a, b, width)) return 'pad:' + p.net + '@' + Math.round(p.x) + ',' + Math.round(p.y);
     }
     for (const v of viaObs) {
       if (v.net && net && v.net === net) continue;
@@ -730,7 +793,12 @@ const makeCandidates = function (x1, y1, x2, y2, box) {
 };
 const seen = {};
 for (const it of slot0) {
-  if (String(it.obj1Type || '') !== 'Track' || !it.obj1 || !it.obj2) { out.skipped.push({ id: it.obj1 || '', why: 'NOT_TRACK_OR_NO_ID' }); continue; }
+  if (String(it.obj1Type || '') !== 'Track' || !it.obj1 || !it.obj2) {
+    const tk = String(it.obj1Type || '') + '-' + String(it.obj2Type || '');
+    out.unsupported[tk] = (out.unsupported[tk] || 0) + 1;
+    out.skipped.push({ id: it.obj1 || '', why: 'UNSUPPORTED_OBJ_TYPE', type: tk });
+    continue;
+  }
   if (seen[it.obj1]) continue;
   seen[it.obj1] = true;
   const tr = lineInfo[it.obj1];
@@ -741,7 +809,9 @@ for (const it of slot0) {
   const reasons = {};
   let candCount = 0;
   const layersTry = [tr.layer].concat(copperLayers.filter(function (l) { return l !== tr.layer; }));
-  const canSwitch = hasViaAt(tr.x1, tr.y1, tr.net) && hasViaAt(tr.x2, tr.y2, tr.net);
+  const anchorA = hasAnchorAt(tr.x1, tr.y1, tr.net);
+  const anchorB = hasAnchorAt(tr.x2, tr.y2, tr.net);
+  const canSwitch = (anchorA || !smdPadNear(tr.x1, tr.y1)) && (anchorB || !smdPadNear(tr.x2, tr.y2));
   for (const candLayer of layersTry) {
     if (candLayer !== tr.layer && !canSwitch) continue;
     const cands = makeCandidates(tr.x1, tr.y1, tr.x2, tr.y2, box);
@@ -754,11 +824,26 @@ for (const it of slot0) {
     }
     if (chosen) break;
   }
-  if (!chosen) { out.skipped.push({ id: it.obj1, net: tr.net, layer: tr.layer, why: 'NO_CLEAN_CAND', reasons: reasons, candCount: candCount }); continue; }
+  if (!chosen) { out.skipped.push({ id: it.obj1, net: tr.net, layer: tr.layer, why: 'NO_CLEAN_CAND', reasons: reasons, candCount: candCount, canSwitch: canSwitch }); continue; }
+  const usingOtherLayer = chosenLayer !== tr.layer;
+  const tracksStart = tracks.length;
+  const createdStart = out.created.length;
+  const viaStart = out.createdVias.length;
+  let deletedOk = false;
   try {
     await eda.pcb_PrimitiveLine.delete(tr.id);
+    deletedOk = true;
     tr.active = false;
-    out.deleted.push({ id: tr.id, layer: tr.layer, net: tr.net, w: tr.w, x1: tr.x1, y1: tr.y1, x2: tr.x2, y2: tr.y2 });
+    if (usingOtherLayer) {
+      const mkVia = async function (x, y) {
+        const pv = await eda.pcb_PrimitiveVia.create(String(tr.net), x, y, 12, 24);
+        const vid = pv && pv.getState_PrimitiveId ? pv.getState_PrimitiveId() : (pv && pv.primitiveId ? pv.primitiveId : '');
+        if (!vid) throw new Error('VIA_CREATE_NO_ID');
+        out.createdVias.push(vid);
+      };
+      if (!anchorA) await mkVia(tr.x1, tr.y1);
+      if (!anchorB) await mkVia(tr.x2, tr.y2);
+    }
     for (let i = 0; i < chosen.pts.length - 1; i++) {
       const p = chosen.pts[i], q = chosen.pts[i + 1];
       if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.5) continue;
@@ -769,9 +854,19 @@ for (const it of slot0) {
         tracks.push({ id: cid, layer: chosenLayer, net: tr.net, w: tr.w, x1: p[0], y1: p[1], x2: q[0], y2: q[1], active: true });
       }
     }
-    out.applied.push({ id: tr.id, net: tr.net, layer: chosenLayer, layerFrom: tr.layer, layerChanged: chosenLayer !== tr.layer, w: tr.w, margin: chosen.margin, pts: chosen.pts });
-  } catch (e) { out.err = String(e && e.message || e).slice(0, 120); }
+    out.deleted.push({ id: tr.id, layer: tr.layer, net: tr.net, w: tr.w, x1: tr.x1, y1: tr.y1, x2: tr.x2, y2: tr.y2 });
+    out.applied.push({ id: tr.id, net: tr.net, layer: chosenLayer, layerFrom: tr.layer, layerChanged: usingOtherLayer, viasAdded: out.createdVias.length - viaStart, w: tr.w, margin: chosen.margin, pts: chosen.pts });
+  } catch (e) {
+    for (let ci = out.created.length - 1; ci >= createdStart; ci--) { try { await eda.pcb_PrimitiveLine.delete(out.created[ci]); } catch (e2) {} }
+    out.created.length = createdStart;
+    for (let vi = out.createdVias.length - 1; vi >= viaStart; vi--) { try { await eda.pcb_PrimitiveVia.delete(out.createdVias[vi]); } catch (e2) {} }
+    out.createdVias.length = viaStart;
+    tracks.length = tracksStart;
+    if (deletedOk) { try { await eda.pcb_PrimitiveLine.create(tr.net, tr.layer, tr.x1, tr.y1, tr.x2, tr.y2, tr.w, false); tr.active = true; } catch (e2) {} }
+    out.err = String(e && e.message || e).slice(0, 120);
+  }
 }
+
 if (!out.applied.length) {
   out.remaining = slot0.length; out.drcTotal = total0; out.kept = false;
   out.note = '无可用绕行候选';
@@ -784,6 +879,7 @@ const slotAfter = after.filter(isSlot);
 const nonSlot0 = total0 - slot0.length;
 const nonSlotAfter = after.length - slotAfter.length;
 out.trackCountAfter = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
+out.viaCountAfter = (await eda.pcb_PrimitiveVia.getAllPrimitiveId() || []).length;
 out.after = { total: after.length, slot: slotAfter.length, nonSlot: nonSlotAfter };
 out.afterIssues = after.slice(0, 20).map(function (a) { return { t: String(a.obj1Type || '') + '-' + String(a.obj2Type || ''), rule: String(a.ruleName || ''), pos: a.position }; });
 out.kept = (slotAfter.length < slot0.length) && (nonSlotAfter <= nonSlot0) && (after.length <= total0);
@@ -791,19 +887,70 @@ if (!out.kept) {
   out.reverted = true;
   let revErr = '';
   for (const id of out.created) { try { await eda.pcb_PrimitiveLine.delete(id); } catch (e) { revErr += 'del:' + String(e && e.message || e).slice(0, 40) + ';'; } }
+  for (const id of out.createdVias) { try { await eda.pcb_PrimitiveVia.delete(id); } catch (e) { revErr += 'delv:' + String(e && e.message || e).slice(0, 40) + ';'; } }
   for (const s of out.deleted) { try { await eda.pcb_PrimitiveLine.create(s.net, s.layer, s.x1, s.y1, s.x2, s.y2, s.w, false); } catch (e) { revErr += 'add:' + String(e && e.message || e).slice(0, 40) + ';'; } }
   try { await eda.pcb_Document.save(); } catch (e) {}
   await sleep(1500);
   const rev = await drc(true);
   out.afterRevert = { total: rev.length, slot: rev.filter(isSlot).length };
   out.trackCountRevert = (await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []).length;
+  out.viaCountRevert = (await eda.pcb_PrimitiveVia.getAllPrimitiveId() || []).length;
   out.revertErr = revErr.slice(0, 160);
-  out.revertUncertain = (out.afterRevert.slot !== slot0.length) || (out.afterRevert.total !== total0) || (out.trackCountRevert !== out.tracks0);
+  out.revertUncertain = (out.afterRevert.slot !== slot0.length) || (out.afterRevert.total !== total0) || (out.trackCountRevert !== out.tracks0) || (out.viaCountRevert !== out.vias0);
   out.note = '绕行未能同时减少穿槽且不新增违例，已回退';
 }
 out.remaining = out.kept ? slotAfter.length : out.afterRevert.slot;
 out.drcTotal = out.kept ? after.length : out.afterRevert.total;
+out.viasAdded = out.kept ? out.createdVias.length : 0;
 if (out.kept) out.note = '已绕行 ' + out.applied.length + ' 条穿槽走线';
+return out;
+"""
+
+POUR_JS = """
+const POURS = __POURS__;
+const W = __BOARD_W__;
+const H = __BOARD_H__;
+const INSET = 12;
+const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('pr' + Math.random(), ms, r); }); };
+const out = { created: [], poured: [], layers: [] };
+// 清理上次流水线创建的覆铜边框，保证重复运行幂等
+try {
+  for (const pid of await eda.pcb_PrimitivePour.getAllPrimitiveId() || []) {
+    try {
+      const b = await eda.pcb_PrimitivePour.get(pid);
+      const nm = b && b.getState_PourName ? String(b.getState_PourName() || '') : '';
+      if (nm.indexOf('wb_pour_') === 0) await eda.pcb_PrimitivePour.delete(pid);
+    } catch (e) {}
+  }
+} catch (e) {}
+for (const p of POURS) {
+  for (const layer of p.layers) {
+    try {
+      const rect = Array.isArray(p.rect) && p.rect.length === 4 ? p.rect : null;
+      const rx = rect ? +rect[0] : INSET;
+      const ry = rect ? +rect[1] : INSET;
+      const rw = rect ? +rect[2] : Math.max(10, W - 2 * INSET);
+      const rh = rect ? +rect[3] : Math.max(10, H - 2 * INSET);
+      const poly = eda.pcb_MathPolygon.createPolygon(['R', rx, ry, rw, rh, 0, 0]);
+      const fill = p.fill === 'grid' ? '90grid' : (p.fill === 'grid45' ? '45grid' : 'solid');
+      const bord = await eda.pcb_PrimitivePour.create(String(p.net), layer, poly, fill, false, String(p.name) + '_' + layer, 0, 10, false);
+      const id = bord && bord.getState_PrimitiveId ? bord.getState_PrimitiveId() : '';
+      out.created.push({ id: id, net: p.net, layer: layer });
+    } catch (e) { out.err = String(e && e.message || e).slice(0, 160); }
+  }
+}
+try { await eda.pcb_Document.save(); } catch (e) {}
+await sleep(600);
+try {
+  const poured = await eda.pcb_PrimitivePour.rebuildAllCopperRegions() || [];
+  out.poured = poured.map(function (p) { return { id: p.getState_PrimitiveId ? p.getState_PrimitiveId() : (p.primitiveId || ''), layer: p.getState_Layer ? p.getState_Layer() : null }; });
+  out.pouredCount = poured.length;
+  out.pouredIds = (await eda.pcb_PrimitivePoured.getAllPrimitiveId() || []).length;
+  out.borders = (await eda.pcb_PrimitivePour.getAllPrimitiveId() || []).length;
+} catch (e) { out.rebuildErr = String(e && e.message || e).slice(0, 200); }
+await sleep(800);
+try { await eda.pcb_Document.save(); } catch (e) {}
+out.layers = out.created.map(function (c) { return c.layer; });
 return out;
 """
 
@@ -907,6 +1054,79 @@ def _backup_project_for_slotfix(case: Path) -> str | None:
     except OSError:
         return None
     return str(dest)
+
+
+def _inner_pours(case: Path) -> list[dict]:
+    """可选内层覆铜配置：eda.json 的 innerPour（对象或数组）。"""
+    config = case / "eda.json"
+    if not config.exists():
+        return []
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    raw = data.get("innerPour") if isinstance(data, dict) else None
+    if isinstance(raw, dict):
+        raw = [raw]
+    if not isinstance(raw, list):
+        return []
+    out: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        net = str(item.get("net") or "").strip()
+        layers = item.get("layers", item.get("layer"))
+        if isinstance(layers, (int, str)):
+            layers = [layers]
+        if not isinstance(layers, list):
+            continue
+        clean: list[int] = []
+        for l in layers:
+            try:
+                lid = int(l)
+            except (TypeError, ValueError):
+                continue
+            if 1 <= lid <= 46 and lid not in clean:
+                clean.append(lid)
+        if net and clean:
+            entry = {
+                "net": net,
+                "layers": clean,
+                "fill": str(item.get("fill") or "solid"),
+                "name": str(item.get("name") or f"wb_pour_{net}"),
+            }
+            rect = item.get("rect")
+            if isinstance(rect, (list, tuple)) and len(rect) == 4:
+                try:
+                    vals = [float(v) for v in rect]
+                except (TypeError, ValueError):
+                    vals = []
+                if len(vals) == 4 and vals[2] > 0 and vals[3] > 0:
+                    entry["rect"] = vals
+            out.append(entry)
+    return out
+
+
+def _pour_js(pours: list[dict], board_mm: tuple[float, float]) -> str:
+    width_mil = round(float(board_mm[0]) * MM_TO_MIL, 1)
+    height_mil = round(float(board_mm[1]) * MM_TO_MIL, 1)
+    return (
+        POUR_JS
+        .replace("__POURS__", json.dumps(pours, ensure_ascii=False))
+        .replace("__BOARD_W__", repr(width_mil))
+        .replace("__BOARD_H__", repr(height_mil))
+    )
+
+
+def _slotfix_js(board_mm: tuple[float, float]) -> str:
+    """槽区绕行脚本需要板框尺寸做边界避让（板框由 prepare 重画在 0..W × 0..H）。"""
+    width_mil = round(float(board_mm[0]) * MM_TO_MIL, 1)
+    height_mil = round(float(board_mm[1]) * MM_TO_MIL, 1)
+    return (
+        SLOTFIX_JS
+        .replace("__BOARD_W__", repr(width_mil))
+        .replace("__BOARD_H__", repr(height_mil))
+    )
 
 
 def _assert_project_matches(case: Path, session: str) -> None:
@@ -1184,7 +1404,7 @@ def run(
     # 改完若未同时减少穿槽且不新增违例会自动回退。跑之前先把工程目录备份到 .tmp。
     if slot_fix:
         slot_backup = _backup_project_for_slotfix(case)
-        slot_fixed = run_invoke(session, SLOTFIX_JS, timeout_ms=timeout_ms) or {}
+        slot_fixed = run_invoke(session, _slotfix_js(size), timeout_ms=timeout_ms) or {}
         if slot_backup:
             slot_fixed["backupDir"] = slot_backup
         if slot_fixed.get("revertUncertain"):
@@ -1194,6 +1414,14 @@ def run(
         stages.append(StageResult("slotfix", True, slot_fixed))
     else:
         slot_fixed = {"skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"}
+
+    # 可选内层覆铜平面：先建覆铜边框并保存，再重建填充（不保存直接 rebuild 会返回空）
+    inner_pours = _inner_pours(case)
+    if inner_pours:
+        poured = run_invoke(session, _pour_js(inner_pours, size), timeout_ms=timeout_ms) or {}
+        stages.append(StageResult("pour", True, poured))
+    else:
+        poured = {"skipped": "未配置 eda.json innerPour"}
 
     # saveFileToFileSystem 不能覆盖已有文件（会返回 false），先清掉再导
     for name in ("Gerber.zip", "BOM.csv", "PickAndPlace.csv", "Netlist.net"):
@@ -1228,6 +1456,7 @@ def run(
         "gapMil": gap_mil,
         "layers": prepared.get("copperLayers") or copper_layers,
         "slotFix": slot_fixed,
+        "innerPour": poured,
         "layoutPlan": layout_plan.get("summary"),
         "layoutRules": prepared.get("layoutRules"),
         "stages": [{"name": s.name, "ok": s.ok} for s in stages],

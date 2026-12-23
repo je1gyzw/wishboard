@@ -81,3 +81,22 @@
 - 不提交 `design/usb-hub-4l` 既有脏改动与未跟踪图片；不向 `main` 提交；
 - 禁止 `Remove-Item`/永久删除，临时产物放 `.tmp/`，用 `mavis-trash` 或移动处理；
 - 所有真机验证优先在独立副本上跑，避免把跟踪中的基线工程写到一半；同步回基线前先验证副本通过。
+
+## 5. N1–N3 执行结果（2026-12-23 第二轮）
+
+| Gate | 结果 | 证据 |
+| --- | --- | --- |
+| N1-1 多组自动拆页 | 通过：62 器件/10 模块合成案例真机拆成 3 页（10/18/34），依次复用 `SPARE_1`/`SPARE_2`，各页图内/重叠 0；首轮 triggered=true 报告已留存；修正测试案例域后重跑 pass=true | `docs/probes/AUTOSPLIT-MULTI-VERIFY.json`、`AUTOSPLIT-MULTI-FIRST.json`、`AUTOSPLIT-MULTI-SECOND.json` |
+| N1-2 槽区 auto-fix 真实二次重试 | 通过：修复前环境监测副本 `run --from pcb --to verify --auto-fix` 自动 `enable-slot-fix`，第二次 PCB 0/0，verify 10/10 | `docs/probes/RUN-ENV-SLOTFIX-AUTOFIX.json` |
+| N1-3 规则矩阵 | 部分通过：practice-555 规则开启初次越界失败，加 `row-overflow` 回退后 0/0 pass；规则关闭 0/0 pass；esp12f 规则开启 0/0 pass，关闭 1 条 `Track-Slot Region` DRC | `docs/probes/RULES-MATRIX-AND-MAP-RUN.json` |
+| N1-3 从 map 起 `run` | 受限：map 阶段 8 个唯一 part 均 0 候选、27 器件未匹配（当前 headless 会话库检索不可用），需在线/带库会话重跑；group→verify 与 pcb→verify auto-fix 已真机通过 | 同上 |
+| N2 槽区/布局增强 | 通过（边界除外）：精确 RECT/OVAL 焊盘、板框边界、通孔锚点、受控自动过孔与逐项回退、未支持槽区类型上报；环境监测 5→0 DRC；practice 越界回退修复 | `docs/probes/SLOTFIX-N2-VERIFY.json`、`docs/probes/RULES-MATRIX-AND-MAP-RUN.json` |
+| N3 六层 / 内层覆铜 | 部分通过：G6-1 6 层启用=6；G6-2 `esp12f-core4l` 6 层 0 飞线/0 DRC，Gerber 含 GTL/GBL/G1~G4；`real-verify2` 6 层有 1 条内层穿槽未过 0 DRC。内层覆铜需先 save 再 rebuild，仅小矩形(800×600) 重建出 Poured；`innerPour` 局部矩形真机 pass+pouredCount=1，整板大覆铜返回 0 | `docs/probes/SIX-LAYER-VERIFY-2026-12-23.json` |
+
+### 第二轮后仍未完成 / 后续优先级
+
+1. **N4 交付**：一键验收脚本、演示截图/视频、新机器按 README 从零复现。
+2. **N1 残余**：在线/带库会话重跑从 `map`（及 `place`）起的完整 `run`；验证 `plan` 真机。
+3. **N2 残余**：自动过孔分支真机触发验证；`Via/Pad/Hole-Slot Region` 自动处理；keepout API 不存在，保持人工/布线前留空；6 层 `real-verify2` 1 条内层穿槽的可行绕行（更大候选或改布局）；`usb-hub-4l` 副本槽区回归。
+4. **N3 残余**：内层整板/大区域覆铜重建返回 0 的根因/替代（如拼接小区域或直接 Poured 创建）；`real-verify2` 6 层 0 DRC；G6-3 第二案例 6 层；安装孔（无独立 Hole API，可评估用焊盘/过孔替代）；阻抗控制不做。
+5. 既有边界：6 层以上、开放平台 parts/quote、客户端 ERC、固件/硬件打板（按约定暂缓）。

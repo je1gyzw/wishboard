@@ -1,0 +1,112 @@
+{
+  "note": "规则开关矩阵在独立副本上运行；同时记录从 map 起的统一 run 在 headless 会话下库检索返回 0 候选（当前环境限制）",
+  "practice555": {
+    "onInitial": {
+      "pass": false,
+      "ratlines": 19,
+      "drc": 41,
+      "drcByType": {
+        "Board Outline-SMD Pad": 12,
+        "TH Pad-": 2,
+        "SMD Pad-": 27
+      },
+      "tracks": 241,
+      "vias": 42,
+      "rulesEnabled": true,
+      "layoutFallback": null,
+      "near": {
+        "planned": 3,
+        "placed": 0,
+        "fallback": 3
+      }
+    },
+    "off": {
+      "pass": true,
+      "ratlines": 0,
+      "drc": 0,
+      "drcByType": {},
+      "tracks": 379,
+      "vias": 65,
+      "rulesEnabled": false,
+      "layoutFallback": null,
+      "near": {
+        "planned": 0,
+        "placed": 0,
+        "fallback": 0
+      }
+    },
+    "onWithOverflowFallback": {
+      "pass": true,
+      "ratlines": 0,
+      "drc": 0,
+      "drcByType": {},
+      "tracks": 377,
+      "vias": 75,
+      "rulesEnabled": true,
+      "layoutFallback": "row-overflow",
+      "near": {
+        "planned": 3,
+        "placed": 1,
+        "fallback": 2
+      }
+    }
+  },
+  "esp12fCore4l": {
+    "on": {
+      "pass": true,
+      "ratlines": 0,
+      "drc": 0,
+      "drcByType": {},
+      "tracks": 259,
+      "vias": 43,
+      "rulesEnabled": true,
+      "layoutFallback": null,
+      "near": {
+        "planned": 4,
+        "placed": 4,
+        "fallback": 0
+      }
+    },
+    "off": {
+      "pass": false,
+      "ratlines": 0,
+      "drc": 1,
+      "drcByType": {
+        "Track-Slot Region": 1
+      },
+      "tracks": 280,
+      "vias": 48,
+      "rulesEnabled": false,
+      "layoutFallback": null,
+      "near": {
+        "planned": 0,
+        "placed": 0,
+        "fallback": 0
+      }
+    }
+  },
+  "runFromMap": {
+    "pass": false,
+    "failedStage": "map",
+    "firstStage": {
+      "name": "map",
+      "status": "failed",
+      "attempts": 1,
+      "durationMs": 1531,
+      "summary": {
+        "parts": 8,
+        "components": 27,
+        "matched": 0,
+        "unmatched": 27,
+        "warnings": 0
+      },
+      "error": "存在 27 个未匹配器件",
+      "nextActions": [
+        "查看 devices.json 的 unmatched 候选，调整 IR 器件名或封装后重试 --from map",
+        "确认 EDA 会话可执行库检索（或传入 --session）"
+      ],
+      "autoFixes": []
+    },
+    "note": "map 阶段库检索 8 个唯一 part 均返回 0 候选（27 器件未匹配）；当前 headless 会话库检索环境不可用，需在带库/在线会话中重跑"
+  }
+}

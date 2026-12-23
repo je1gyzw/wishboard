@@ -33,9 +33,9 @@
 
 | 项 | 实际情况 |
 | --- | --- |
-| **4 层 / 6 层板** | 层数**可以设**（启用铜层 2→4），内层**能放铜**，Gerber 内层有铜时会出 `G1`（空内层被跳过）。实测见 [docs/probes/LAYER-PROBE-G4-1.md](docs/probes/LAYER-PROBE-G4-1.md)。**还没做**：6 层、阻抗控制、内层覆铜 |
+| **4 层 / 6 层板** | 层数**可以设**（1/2 层、4 层、6 层均实测；6 层启用铜层回读=6），内层**能放铜**，Gerber 内层有铜时会出 `G1..G4`。`esp12f-core4l` 6 层实测 0 飞线/0 DRC，Gerber 含 GTL/GBL/G1~G4；`real-verify2` 6 层仍有 1 条内层穿槽未过 0 DRC。内层覆铜：需先保存再重建，**仅小矩形区域能重建出填充**，整板/大区域 rebuild 返回 0；作为实验性 `innerPour` 配置提供。**还没做**：阻抗控制、可靠的整板内层电源/地平面 |
 | 接口贴边朝外 | `eda.json` 的 `edgeRefs` 可让接口类器件贴到指定板边（`{"ref":"USB-C1","side":"top"}`），不写 `side` 时按"本体超出焊盘最多的一侧"自动判——**对称封装判不准**，需要显式指定。实测：esp12f-core4l 的 Type-C 可放到上边缘且 DRC 仍是 0 |
-| 槽区（Slot Region）避让 | 自动布线器不避让槽区；布线前留空仍是最稳妥方案（放大布局间距与板框后 usb-hub-4l 穿槽 2→1→0）。事后改线 `--slot-fix` 已重写为按 DRC 对象 id 的分层避障，真实 env-monitor 工程副本 5 条槽区违例全部消除且整板 DRC 0；默认仍关闭（实验项，显式开启且会先备份工程目录到 .tmp）。详见 `cases/usb-hub-4l/NOTES.md`、`docs/ACCEPTANCE.md` |
+| 槽区（Slot Region）避让 | 自动布线器不避让槽区；布线前留空仍是最稳妥方案（放大布局间距与板框后 usb-hub-4l 穿槽 2→1→0）。事后改线 `--slot-fix` 按 DRC 对象 id 分层避障：精确 RECT/OVAL 焊盘、板框边界、通孔锚点、受控自动过孔与逐项回退；真实 env-monitor 工程副本 5 条槽区违例全部消除且整板 DRC 0；默认仍关闭（实验项，显式开启且会先备份工程目录到 .tmp）。仅自动绕行 `Track-Slot Region`，无 keepout API，其他槽区类型上报未支持。详见 `cases/usb-hub-4l/NOTES.md`、`docs/ACCEPTANCE.md` |
 | 立创开放平台元器件/MRO 业务接口 | 审核未通过，`parts` / `quote` 返回 403；只保留透传命令 |
 | 安装孔 | 流水线不生成，出 Gerber 前需在客户端手放 |
 | ERC 自动检查 | CLI 侧 `sch_Drc.check` 报 `doctype(0) not support check sch drc`，只能人工在客户端点 |
@@ -92,8 +92,9 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
 - **排序**：连接器（`J*/P*/CN*...`）始终排在最前（保持原有槽区安全位置），其余器件按功能区聚类连续摆放，避免聚类把连接器挤到布线不利的位置。
 - **热源/安全距离**：`thermalSensitive` × `heatSources` 生成 `thermalMinDistanceMil` 最小间距约束；`separationRules` 支持任意 `{"refs":[...],"from":[...],"minMil":N}`。JS 在摆放后若距离不足，会在热源四周寻找满足间距且不重叠的空位；无空位则回退原位置并计入 fallback。
 - **槽区探测、违例报告与自动绕行**：PCB prepare 从 `hole='SLOT'` 焊盘记录 `slotRegions`；finish 收集 DRC 详情里的槽区违例写入 `slotViolations`（对象/规则/坐标/图层/对象 id）；`verify` 的 PCB 检查会标注其中槽区条数，并在 `nextActions` 给出具体坐标/层与绕槽/换层/留禁布带的人工修正步骤。`--slot-fix`（实验，默认关闭）读取 DRC 的 Track/Slot Region id，按铜层区分 SMD 焊盘并把通孔/槽孔/过孔/同层走线当障碍生成绕槽候选；同层受阻且两端有同网过孔时允许换到空闲铜层绕槽；改后若未同时减少穿槽且不新增违例会自动回退，运行前把工程目录备份到 `.tmp/slotfix-backup-*`。`wishboard run --auto-fix` 在 PCB 因槽区 DRC 失败时会自动启用一次 `slot_fix=True` 重试（`drcByType` 或 `slotViolations` 均可识别）。
-- **兜底与回退**：原有网格/分行排布、`edgeRefs` 贴边朝外逻辑保持不变；`layoutRules.enabled=false` 可整体关闭规则，`cluster=false` 只保留去耦就近。
-- 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数/间距约束数）与 `layoutRules`（JS 回传的 near planned/placed/fallback 与 separation planned/alreadyOk/moved/fallback 明细）。
+- **兜底与回退**：原有网格/分行排布、`edgeRefs` 贴边朝外逻辑保持不变；`layoutRules.enabled=false` 可整体关闭规则，`cluster=false` 只保留去耦就近。智能聚类顺序在紧凑板上导致行高溢出时会自动回退到模块顺序/面积排序，报告 `layoutRules.fallback="row-overflow"`（practice-555 实测由 19 飞线/41 DRC 恢复为 0/0）。
+- **内层覆铜（实验，可选）**：`eda.json` 的 `innerPour`（对象或数组）如 `{"net":"GND","layers":[15],"fill":"solid","rect":[400,400,800,600]}`；`rect` 为可选覆铜区域 [x,y,w,h]（mil），不写则用整板内缩 12mil。脚本会先清理旧的 `wb_pour_*` 边框，建边框后先保存再 `rebuildAllCopperRegions`；当前 EDA 版本仅小区域能重建出填充，报告写 `innerPour.pouredCount`。
+- 报告 `out/pcb-report.json` 新增 `layoutPlan`（簇数/就近目标数/间距约束数）与 `layoutRules`（JS 回传的 near planned/placed/fallback、separation planned/alreadyOk/moved/fallback 与 fallback 明细）。
 - 案例配置示例（所有键可省略）：
 
 ```json
@@ -131,6 +132,12 @@ Gerber / BOM / 贴片坐标 / 网表，并写一份 `pcb-report.json`。退出�
   - `pcb` 初始基线：2 层 200×140 时 13 飞线 / 24 DRC；改为 `layers=4`、240×180 后 **0 飞线 / 577 走线 / 61 过孔 / DRC 5**（5 条 `Track-Slot Region`）；`layoutRules`：clusters=5、near 19/19 落位（fallback 0）、heat separation 4/4 alreadyOk；
   - 槽区自动绕行：在工程副本端到端运行完整 `wishboard pcb --slot-fix`，5 条槽区违例全部消除（CC1 换到空闲内层、VBUS_5V 换层、其余同层绕行），整板 **0 飞线 / 0 DRC**、四份制造文件齐全；已把修复后的工程与制造文件/报告同步回基线并重跑 `verify`，基线 `verify` **10/10**；
   - 补充验证（证据 `docs/probes/SLOTFIX-VERIFY-COPY.json`）：重开工程复查 DRC 0；强制触发回退时 DRC 5→0→5、走线数恢复；`run --auto-fix` 的槽区自动重试由 `tests/test_orchestrator.py::test_auto_fix_pcb_enables_slot_fix_on_slot_drc` 覆盖。
+- **N1–N3 第二轮真机验证（2026-12-23，证据见 `docs/probes/`）**：
+  - N1-2：修复前环境监测副本 `wishboard run --from pcb --to verify --auto-fix` 触发 `enable-slot-fix` 二次重试后 0 飞线/0 DRC、`verify` 10/10（`RUN-ENV-SLOTFIX-AUTOFIX.json`）；
+  - N1-1：62 器件/10 模块合成案例真机拆成 3 页并依次复用 `SPARE_1`/`SPARE_2`，首轮 triggered=true 报告留存，修正测试案例域后重跑 pass=true（`AUTOSPLIT-MULTI-VERIFY.json`）；
+  - N1-3：practice-555 规则开启越界回退后 pass=true（0/0），规则关闭 pass=true；esp12f 规则开启 pass=true、关闭 1 条槽区 DRC；从 `map` 起 `run` 因 headless 会话库检索 0 候选在 map 失败（`RULES-MATRIX-AND-MAP-RUN.json`）；
+  - N2：槽区脚本精确焊盘/板框/通孔锚点/自动过孔与回退升级，环境监测副本 5→0 DRC（`SLOTFIX-N2-VERIFY.json`）；
+  - N3：6 层 `esp12f-core4l` 0 飞线/0 DRC + 6 铜层 Gerber；`real-verify2` 6 层 1 条穿槽未过；内层覆铜仅小矩形可重建，`innerPour` 局部覆铜真机 pouredCount=1（`SIX-LAYER-VERIFY-2026-12-23.json`）。
 - 已知边界：近邻/热源分离只做目标/热源四周矩形空位搜索（不做全板重排）；热源/禁布规则（`thermalSensitive`/`separationRules`）已单测覆盖但真实工程未配置验证。
 - **自动拆页可靠性**：每成功拆出一页就立即写 `schematic.json`/`pages.json`（避免项目已迁页但案例配置仍是旧页的半状态，失败后可重跑续做）；缩短 `AUTO_SPLIT_JS` 内的轮询等待降低 invoke 耗时；单次拆页 invoke 超时提升到 300s。
 - **备用图页（sparePages）**：实测本地重开工程后 `createSchematicPage` 可能返回空；`place` 新建工程阶段对单页工程按器件数保守预建 `SPARE_1..` 空页（也可用 `eda.json`/`schematic.json` 的 `sparePages` 指定数量），`AUTO_SPLIT_JS` 优先复用并改名备用页，同时排除本次已用页名并检查备用页器件数为 0，避免改名失败后把多组器件塞进同一页。真实回归 `cases/auto-split-verify2`：预建 3 个备用页 → 自动拆成“主控与电源”(21 器件) + `SPARE_1`(17 器件) 两页、配置落盘、两页排版均通过；副本实测空页检测返回 主控与电源 21 / `SPARE_1` 17 / `SPARE_2` 0 / `SPARE_3` 0。

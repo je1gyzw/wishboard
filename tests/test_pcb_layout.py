@@ -243,6 +243,46 @@ def test_pcb_run_reports_layout_rules(tmp_path: Path, monkeypatch: pytest.Monkey
     assert written["layoutRules"]["enabled"] is True
 
 
+def test_slotfix_js_precise_shapes_board_bounds_and_via_recovery() -> None:
+    js = pcb_mod.SLOTFIX_JS
+    for token in (
+        "padHit", "RECT", "OVAL", "BOARD_W", "BOARD_H", "EDGE_CLEAR",
+        "hasAnchorAt", "smdPadNear", "createdVias", "UNSUPPORTED_OBJ_TYPE", "viasAdded",
+    ):
+        assert token in js
+    rendered = pcb_mod._slotfix_js((60.0, 45.0))
+    assert "__BOARD_W__" not in rendered and "__BOARD_H__" not in rendered
+    assert "2362.2" in rendered and "1771.7" in rendered
+
+
+def test_prepare_js_has_layout_overflow_fallback() -> None:
+    js = pcb_mod.PREPARE_JS
+    assert "row-overflow" in js
+    assert "layoutFallback" in js
+    assert "sortComps(false)" in js
+    assert "fallback: out.layoutFallback || null" in js
+
+
+def test_inner_pours_config_and_pour_js(tmp_path: Path) -> None:
+    case = tmp_path / "case"
+    case.mkdir()
+    (case / "eda.json").write_text(json.dumps({
+        "innerPour": [
+            {"net": "GND", "layers": [15, 16], "fill": "solid"},
+            {"net": "VCC", "layers": [15], "rect": [400, 400, 800, 600]},
+            {"net": "VCC", "layer": "bad"},
+            "not-a-dict",
+        ]
+    }), encoding="utf-8")
+    pours = pcb_mod._inner_pours(case)
+    assert pours[0] == {"net": "GND", "layers": [15, 16], "fill": "solid", "name": "wb_pour_GND"}
+    assert len(pours) == 2 and pours[1]["rect"] == [400.0, 400.0, 800.0, 600.0]
+    js = pcb_mod._pour_js(pours, (60.0, 45.0))
+    assert "__POURS__" not in js and "__BOARD_W__" not in js
+    assert '"GND"' in js and "2362.2" in js and "1771.7" in js
+    assert "rebuildAllCopperRegions" in js and "pcb_Document.save" in js
+
+
 def test_experience_suggestions_fill_only_missing_rules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from wishboard import experience as exp_mod
 

@@ -1,0 +1,123 @@
+{
+  "note": "62 器件 / 10 模块 / sparePages=5 的合成测试案例 wb-autosplit-verify3 真机 place + layout：首轮自动拆成 3 页并依次复用 SPARE_1/SPARE_2；首轮整体失败仅因测试案例域配置（passive 非法、analog 跨 mixed），修正域后重跑页排版 pass=true",
+  "firstRun": {
+    "pass": false,
+    "autoPagination": {
+      "triggered": true,
+      "splits": [
+        {
+          "from": "主控与电源",
+          "newPage": "SPARE_1",
+          "modules": [
+            "CO2 与 VOC 传感",
+            "2.8寸触摸彩屏",
+            "温湿度与 O3 传感"
+          ],
+          "refCount": 18,
+          "reusedSpare": "SPARE_1",
+          "renamed": false
+        },
+        {
+          "from": "主控与电源",
+          "newPage": "SPARE_2",
+          "modules": [
+            "PM2.5 检测",
+            "主控核心板",
+            "声光提示",
+            "扩展模块A",
+            "扩展模块B"
+          ],
+          "refCount": 34,
+          "reusedSpare": "SPARE_2",
+          "renamed": false
+        }
+      ]
+    },
+    "pages": [
+      {
+        "page": "主控与电源",
+        "refs": 10,
+        "pass": true,
+        "insideSheet": true,
+        "allInsideSheet": true,
+        "overlaps": 0,
+        "titleBlockHits": 0
+      },
+      {
+        "page": "SPARE_1",
+        "refs": 18,
+        "pass": true,
+        "insideSheet": true,
+        "allInsideSheet": true,
+        "overlaps": 0,
+        "titleBlockHits": 0
+      },
+      {
+        "page": "SPARE_2",
+        "refs": 34,
+        "pass": true,
+        "insideSheet": true,
+        "allInsideSheet": true,
+        "overlaps": 0,
+        "titleBlockHits": 0
+      }
+    ],
+    "domainViolations": [
+      {
+        "module": "温湿度与 O3 传感",
+        "domain": "analog",
+        "err": "DOMAIN_NOT_CONTIGUOUS",
+        "page": "SPARE_1"
+      },
+      {
+        "module": "扩展模块A",
+        "domain": "passive",
+        "err": "INVALID_DOMAIN",
+        "page": "SPARE_2"
+      },
+      {
+        "module": "扩展模块B",
+        "domain": "passive",
+        "err": "INVALID_DOMAIN",
+        "page": "SPARE_2"
+      }
+    ]
+  },
+  "secondRun": {
+    "pass": true,
+    "autoPagination": {
+      "triggered": false,
+      "splits": []
+    },
+    "pages": [
+      {
+        "page": "主控与电源",
+        "refs": 10,
+        "pass": true,
+        "insideSheet": true,
+        "allInsideSheet": true,
+        "overlaps": 0,
+        "titleBlockHits": 0
+      },
+      {
+        "page": "SPARE_1",
+        "refs": 18,
+        "pass": true,
+        "insideSheet": true,
+        "allInsideSheet": true,
+        "overlaps": 0,
+        "titleBlockHits": 0
+      },
+      {
+        "page": "SPARE_2",
+        "refs": 34,
+        "pass": true,
+        "insideSheet": true,
+        "allInsideSheet": true,
+        "overlaps": 0,
+        "titleBlockHits": 0
+      }
+    ],
+    "domainViolations": []
+  }
+}
