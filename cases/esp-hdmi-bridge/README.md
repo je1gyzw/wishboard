@@ -32,21 +32,23 @@
 ## 3. 流程结果
 
 - `schematic`：**129/129** 端点一致，0 未连/0 错名；原理图排版 3 页（P1 电源 12 器件、MIPI输入与桥接 8 器件、HDMI输出与配置 4 器件），重叠 0、压标题栏 0、`pass=true`。
-- `pcb`（第三次运行，`eda.json` 当前配置）：
-  - 铜层：`layers=4` 生效，启用铜层 `[1,2,15,16]`；
-  - 叠层：`getStackup().totalThickness = 62.993 mil = 1.600 mm`（EDA 只读，无设置 API）；
-  - 差分对：9 对全部创建并回读；布线引擎传 `pairClasses`（width 6mil / gap 6mil / guard 12mil）与 `pair={skew:8,twist:true}`；
-  - 布线：**0 飞线**、721 走线、58 过孔；四份制造文件已导出（Gerber 16 条目）；
-  - **DRC 9 条**：7 条 EDA `differentialPair` 规则（差分对内长度偏差超过默认 0.254mm 容差：DSI 5 对偏差约 56–190mil，HDMI D0/D1 约 13mil）、1 条 `Hole-Hole`、1 条 `Track-Via`；当前 EDA 极速自动布线器未提供自动蛇形等长能力，调整 `pair.skew/twist` 与 `routeRules.holeToHole=50` 后仍未消除。
-- `verify`：**9/10**（仅 `pcb` 因 DRC 9 失败；其余 IR/映射/I2C 上拉/去耦/电源地/工程/原理图/排版/制造文件全部通过）。
-- 证据：`out/pcb-report.json`、`out/verify-report.json`、`out/schematic-report.json`、`out/schlayout-report.json`、`out/Gerber.zip`、`out/BOM.csv`、`out/PickAndPlace.csv`、`out/Netlist.net`。
+- `pcb`（最终运行，2026-12-24）：
+  - 铜层：`layers=4` 生效，启用铜层 `[1,2,15,16]`；`getStackup()` 只读，当前保存叠层总厚 1.694mm（默认 4 层介质参数，无设置 API）；
+  - 差分对：9 对全部创建并回读；`impedanceDesign` 基于 `eda.json.stackupModel`（h=8.28mil、Er=4.3、铜厚 1.38mil、间距 6mil）估算 100Ω 线宽 8.5mil（99.72Ω，误差在 ±5Ω 内，需板厂复核）；
+  - 布线：因 EDA 极速引擎忽略 `pairClasses.width`，改用 DIFF net class 按 8.5mil 布线；实际线宽统计 **8.5mil×204 段 + 5mil×64 段**（焊盘/过孔附近颈缩；间距未单独测量，pairClasses 传 gap 6mil/guard 12mil）；
+  - `tune` 物理修复：EP 热焊盘旁独立 GND 过孔 (1221.62,850.98) 与封装内 EP 过孔 Hole-Hole 违例，删除会断连，故移至同网走线/EP 铜皮上的 (1197.62,835.98) 并把尺寸提高到 20/12mil（满足 Via Size 0.5/0.3mm 下限），飞线保持 0；
+  - `tune` 差分等长：按 EDA 规则容差 10mil、目标残差 2mil 在较短网络直段加 U 形凸起（焊盘用 EDA 实际 bbox 避让；加完统一重跑 DRC，未满足“DRC 降低且不新增非差分违例/飞线”则整体回退）。9 对结果（残差 mil）：DSI Clock 33.76→2.00、D0 52.18→2.00、D1 76.03→2.01、D2 5.94（容差内）、D3 77.13→1.99、HDMI Clock 9.80（容差内）、HDMI D0 10.88→2.00（2 凸起）、HDMI D1 11.44→2.00、HDMI D2 3.20（容差内）；
+  - 最终：**0 飞线 / 0 DRC**、689 走线、59 过孔；四份制造文件已导出（Gerber 16 条目）；`tune` 起点 DRC 8（6 条差分长度 + 2 条 Hole-Hole）→ 终点 0。
+- `verify`：**10/10** 全部通过（PCB 检查含 4 层、板厚读回 1.694mm 与目标 1.6mm 在 ±0.2mm 内、9 对差分对、阻抗设计估算 9 对 8.5mil/6mil + 实际线宽统计、差分等长 9 对最大残差 9.80mil/容差 10mil、物理修复移动过孔 1，且标注“需板厂复核”）。
+- 证据：`out/pcb-report.json`（`stackup`/`differentialPairs`/`impedanceDesign`/`pairTrackWidths`/`lengthTune`/`physicalFix`/`drcTune`）、`out/verify-report.json`、`out/schematic-report.json`、`out/schlayout-report.json`、`out/Gerber.zip`、`out/BOM.csv`、`out/PickAndPlace.csv`、`out/Netlist.net`。
 
 ## 4. 100Ω 阻抗与差分走线说明（重要）
 
-- 已记录 9 个差分对及 100Ω 目标，并在 EDA 建立差分对、按 pairClasses 布线；
-- 但当前 EDA API **没有阻抗求解/校验接口**，也读不到板厂叠层介质参数用于精确计算；`width=6mil/gap=6mil` 只是占位设计规则，**不是经板厂叠层核算的 100Ω 解**，需按实际四层板叠层（如 JLC04161H-7628 等）重新计算线宽/间距并做等长/等距确认；
-- 自动布线器未自动完成差分蛇形等长，导致 7 条 `differentialPair` 长度 DRC；需人工在客户端做等长修线或在后续版本实现蛇形等长/更严格的布线约束。
-- 规格 `spec.json` 中 A2（层数/板厚）、A3（100Ω 差分阻抗）、A7/A9 等标为 `manual/simulation`，无法自动验收；本案例未宣称阻抗已管控通过。
+- `src/wishboard/impedance.py` 基于 Hammerstad 单端微带公式 + 边耦合差分近似式计算差分阻抗，并由 `eda.json.stackupModel` 参数化求线宽：本案例假设四层 1.6mm 的 7628 半固化片（h=8.28mil、Er=4.3、铜厚 1.38mil、间距 6mil）→ **线宽 8.5mil，估算 99.72Ω**（容差 ±5Ω 内）。
+- 该结果是**设计阶段估算**：EDA 无阻抗求解/校验 API；`pcb_Layer.getStackup()` 只读且当前返回默认四层介质（Dielectric1 FR4 59.449mil、Dielectric2/3 PP 0.465mil，总厚 1.694mm），无法在工程里配置真实板厂叠层。因此必须以板厂实际叠层复核线宽/间距并做阻抗测试，**本案例未宣称 100Ω 已实测/量产验证通过**。
+- 布线实际线宽为 8.5mil×204 段 + 5mil×64 段（焊盘/过孔处颈缩），不是全段 8.5mil；间距未单独测量（仅向布线器传 `pairClasses` gap 6mil/guard 12mil 并由 EDA DRC 判 0）。若要严格阻抗管控，需在客户端/板厂做叠层与线宽补偿确认。
+- 差分等长由 `pcb` 的 `tune` 阶段自动完成（U 形凸起 + DRC 验收/回退），本次把 6 对超容差网络降到残差 ≤2.01mil，其余 3 对在 10mil 容差内；该算法为平面内绕行凸起，仅适用于直段有可用空间的单端调整，密集区域可能回退（日志见 `drcTune`）。
+- 规格 `spec.json` 中 A2（层数/板厚）、A3（100Ω 差分阻抗）、A7/A9 等仍标为 `manual/simulation`，不自动宣称验收通过。
 
 ## 5. 已知待确认/改进项
 

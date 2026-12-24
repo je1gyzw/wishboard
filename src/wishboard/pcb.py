@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import experience as exp_mod
+from . import impedance as imp_mod
 from .eda import run_invoke
 from .ir import IR
 from .pcb_layout import build_layout_plan, compute_auto_edge_refs
@@ -950,6 +951,490 @@ if (out.kept) out.note = '已绕行 ' + out.applied.length + ' 条穿槽走线';
 return out;
 """
 
+TUNE_JS = """
+const out = { deletedVias: [], viaMoves: [], nudges: [], errors: [], pairs: [], start: {}, final: {}, kept: false, reverted: false };
+const sleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('tn' + Math.random(), ms, r); }); };
+const revert = { createdLines: [], createdVias: [], deletedLines: [], deletedVias: [] };
+try {
+  const T0 = Date.now();
+  let info = null;
+  for (let i = 0; i < 30; i++) { info = await eda.dmt_Project.getCurrentProjectInfo(); if (info && info.uuid) break; await sleep(500); }
+  if (info && info.uuid) { try { await eda.dmt_Project.waitForReady(info.uuid, 30000); } catch (e) {} }
+  const pcbs = await eda.dmt_Pcb.getAllPcbsInfo() || [];
+  if (pcbs.length) { try { await eda.dmt_EditorControl.openDocument(pcbs[0].uuid); await eda.dmt_EditorControl.waitForDocumentReady(pcbs[0].uuid, 30000); } catch (e) {} }
+  await sleep(400);
+  const BOARD_W = __TUNE_BOARD_W__, BOARD_H = __TUNE_BOARD_H__;
+  const EDGE = 10, CLEAR = 8, PAD_CLEAR = 8, VIA_CLEAR = 8, SLOT_CLEAR = 40;
+  const TUNE_ENABLED = __TUNE_ENABLED__, PHYS_ENABLED = __TUNE_PHYS__, TARGET_RESID = __TUNE_TARGET__;
+  const PAIRS = __TUNE_PAIRS__;
+  const mkBox = function (minX, minY, maxX, maxY) { return { minX: minX, minY: minY, maxX: maxX, maxY: maxY }; };
+  const boxOverlap = function (a, b) { return !(a.maxX < b.minX || b.maxX < a.minX || a.maxY < b.minY || b.maxY < a.minY); };
+  const segBox = function (a, b, pad) { return mkBox(Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad); };
+  const segHitsBox = function (x1, y1, x2, y2, b) {
+    const eps = 0.15;
+    const xmin = b.minX + eps, xmax = b.maxX - eps, ymin = b.minY + eps, ymax = b.maxY - eps;
+    if (xmin >= xmax || ymin >= ymax) return false;
+    let t0 = 0, t1 = 1;
+    const dx = x2 - x1, dy = y2 - y1;
+    const p = [-dx, dx, -dy, dy];
+    const q = [x1 - xmin, xmax - x1, y1 - ymin, ymax - y1];
+    for (let i = 0; i < 4; i++) {
+      if (Math.abs(p[i]) < 1e-9) { if (q[i] < 0) return false; continue; }
+      const r = q[i] / p[i];
+      if (p[i] < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    return t1 - t0 > 1e-6;
+  };
+  const ptSeg = function (px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    if (l2 < 1e-9) return Math.hypot(px - x1, py - y1);
+    let t = ((px - x1) * dx + (py - y1) * dy) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  };
+  const orient = function (ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); };
+  const segIntersect = function (a, b, c, d) {
+    const o1 = orient(a[0], a[1], b[0], b[1], c[0], c[1]), o2 = orient(a[0], a[1], b[0], b[1], d[0], d[1]);
+    const o3 = orient(c[0], c[1], d[0], d[1], a[0], a[1]), o4 = orient(c[0], c[1], d[0], d[1], b[0], b[1]);
+    return (o1 * o2 < 0) && (o3 * o4 < 0);
+  };
+  const segSeg = function (a, b, c, d) {
+    if (segIntersect(a, b, c, d)) return 0;
+    return Math.min(
+      ptSeg(a[0], a[1], c[0], c[1], d[0], d[1]), ptSeg(b[0], b[1], c[0], c[1], d[0], d[1]),
+      ptSeg(c[0], c[1], a[0], a[1], b[0], b[1]), ptSeg(d[0], d[1], a[0], a[1], b[0], b[1])
+    );
+  };
+  const drc = async function () {
+    let d = {};
+    try { d = await eda.pcb_Drc.checkDetailed({}) || {}; } catch (e) { d = {}; }
+    return Array.isArray(d.issues) ? d.issues : (Array.isArray(d.violations) ? d.violations : []);
+  };
+  const isDiff = function (it) { return /differentialPair/i.test(String(it.ruleName || '') + ' ' + String(it.errorType || '')); };
+  const ratlines = async function () {
+    let total = 0, page = 1;
+    try { for (;;) { const rl = await eda.pcb_Document.getRatlines({ page: page, pageSize: 200 }); const items = (rl && rl.items) || []; total += items.length; if (items.length < 200) break; page++; } } catch (e) {}
+    return total;
+  };
+  const issues0 = await drc();
+  const rat0 = await ratlines();
+  out.start = { total: issues0.length, diff: issues0.filter(isDiff).length, ratlines: rat0 };
+
+  // 障碍：焊盘用 EDA 实际 bbox（处理 rotation），过孔/走线按几何
+  const padsRaw = await eda.pcb_PrimitivePad.getAll() || [];
+  const padObs = [];
+  const padPrefixes = {};
+  for (const p of padsRaw) {
+    const shape = p.pad || [], hole = p.hole || [];
+    const isSlot = Array.isArray(hole) && hole[0] === 'SLOT';
+    const isTH = !!p.hole || +p.layer === 12;
+    const w = +shape[1] || 0, h = +shape[2] || 0;
+    const pid = String(p.primitiveId || '');
+    if (pid.length >= 14) padPrefixes[pid.slice(0, 14)] = true;
+    let bb = null;
+    try { bb = await eda.pcb_Primitive.getPrimitivesBBox([pid]); } catch (e) {}
+    if (!bb || typeof bb.minX !== 'number') {
+      const r0 = Math.max(w, h, +hole[1] || 0, +hole[2] || 0) / 2;
+      bb = mkBox(+p.x - r0, +p.y - r0, +p.x + r0, +p.y + r0);
+    }
+    padObs.push({
+      id: pid, x: +p.x, y: +p.y, w: w, h: h, type: String(shape[0] || '').toUpperCase(),
+      layer: isTH ? 0 : +p.layer, net: String(p.net || ''), slot: isSlot,
+      holeW: +hole[1] || 0, holeH: +hole[2] || 0,
+      bb: mkBox(bb.minX, bb.minY, bb.maxX, bb.maxY),
+      box: mkBox(bb.minX - 30, bb.minY - 30, bb.maxX + 30, bb.maxY + 30)
+    });
+  }
+  const viasRaw = await eda.pcb_PrimitiveVia.getAll() || [];
+  const viaObs = [];
+  for (const v of viasRaw) {
+    const rec = { id: String(v.primitiveId || ''), x: +v.x, y: +v.y, d: +v.diameter || 24, h: +v.holeDiameter || 12, net: String(v.net || '') };
+    rec.r = rec.d / 2;
+    rec.box = mkBox(rec.x - rec.r - 20, rec.y - rec.r - 20, rec.x + rec.r + 20, rec.y + rec.r + 20);
+    viaObs.push(rec);
+  }
+  const tracks = [];
+  const loadTracks = async function () {
+    tracks.length = 0;
+    for (const id of await eda.pcb_PrimitiveLine.getAllPrimitiveId() || []) {
+      let l = null;
+      try { l = await eda.pcb_PrimitiveLine.get(id); } catch (e) {}
+      if (!l) continue;
+      const x1 = +l.getState_StartX(), y1 = +l.getState_StartY(), x2 = +l.getState_EndX(), y2 = +l.getState_EndY(), w = +l.getState_LineWidth();
+      tracks.push({ id: id, layer: +l.getState_Layer(), net: String(l.getState_Net() || ''), w: w, x1: x1, y1: y1, x2: x2, y2: y2, active: true, bump: false, box: mkBox(Math.min(x1, x2) - w, Math.min(y1, y2) - w, Math.max(x1, x2) + w, Math.max(y1, y2) + w) });
+    }
+  };
+  await loadTracks();
+  const collidesSeg = function (a, b, layer, net, width) {
+    if (a[0] < EDGE || a[0] > BOARD_W - EDGE || a[1] < EDGE || a[1] > BOARD_H - EDGE) return 'edge';
+    if (b[0] < EDGE || b[0] > BOARD_W - EDGE || b[1] < EDGE || b[1] > BOARD_H - EDGE) return 'edge';
+    const sb = segBox(a, b, width / 2 + 26);
+    for (const p of padObs) {
+      if (p.net && net && p.net === net) continue;
+      if (p.layer !== 0 && p.layer !== layer) continue;
+      if (!boxOverlap(sb, p.box)) continue;
+      if (p.slot && p.holeW > 0 && p.holeH > 0 && segHitsBox(a[0], a[1], b[0], b[1], mkBox(p.x - p.holeW / 2 - SLOT_CLEAR, p.y - p.holeH / 2 - SLOT_CLEAR, p.x + p.holeW / 2 + SLOT_CLEAR, p.y + p.holeH / 2 + SLOT_CLEAR))) return 'slot';
+      if (p.type === 'RECT' || p.type === 'OVAL') {
+        const need = width / 2 + PAD_CLEAR;
+        if (segHitsBox(a[0], a[1], b[0], b[1], mkBox(p.bb.minX - need, p.bb.minY - need, p.bb.maxX + need, p.bb.maxY + need))) return 'pad:' + p.net;
+      } else {
+        const cx = (p.bb.minX + p.bb.maxX) / 2, cy = (p.bb.minY + p.bb.maxY) / 2;
+        const r0 = Math.max(p.bb.maxX - p.bb.minX, p.bb.maxY - p.bb.minY) / 2;
+        if (ptSeg(cx, cy, a[0], a[1], b[0], b[1]) < r0 + width / 2 + PAD_CLEAR) return 'pad:' + p.net;
+      }
+    }
+    for (const v of viaObs) {
+      if (v.net && net && v.net === net) continue;
+      if (!boxOverlap(sb, v.box)) continue;
+      if (ptSeg(v.x, v.y, a[0], a[1], b[0], b[1]) < v.r + width / 2 + VIA_CLEAR) return 'via:' + v.net;
+    }
+    for (const t of tracks) {
+      if (!t.active || t.layer !== layer || t.net === net) continue;
+      if (!boxOverlap(sb, t.box)) continue;
+      if (segSeg(a, b, [t.x1, t.y1], [t.x2, t.y2]) < (t.w + width) / 2 + CLEAR) return 'track:' + t.net;
+    }
+    return '';
+  };
+  const isFootprintVia = function (id) { return !!padPrefixes[String(id).slice(0, 14)]; };
+  const viaById = {};
+  for (const v of viaObs) viaById[v.id] = v;
+
+  // A) 物理 DRC 修复：同网 Hole-Hole 优先移动独立过孔（保持连接），其次删除独立冗余过孔；Track-Via 局部外推走线让开过孔
+  if (PHYS_ENABLED) {
+    const hiddenHoles = {};
+    const addHiddenHole = async function (id) {
+      if (!id || hiddenHoles[id] || viaById[id]) return;
+      let bb = null;
+      try { bb = await eda.pcb_Primitive.getPrimitivesBBox([id]); } catch (e) {}
+      if (!bb || typeof bb.minX !== 'number') return;
+      const cx = (bb.minX + bb.maxX) / 2, cy = (bb.minY + bb.maxY) / 2;
+      const r = Math.max(bb.maxX - bb.minX, bb.maxY - bb.minY) / 2;
+      hiddenHoles[id] = { id: id, x: cx, y: cy, r: r };
+      viaById[id] = { id: id, x: cx, y: cy, d: r * 2, h: 11.8, r: r, net: '', hidden: true };
+    };
+    for (const it of issues0) {
+      if (!/otherClearance/i.test(String(it.ruleName || ''))) continue;
+      if (String(it.obj1Type || '') !== 'Hole' || String(it.obj2Type || '') !== 'Hole') continue;
+      await addHiddenHole(String(it.obj1 || ''));
+      await addHiddenHole(String(it.obj2 || ''));
+    }
+    const trackConnectedAt = function (net, x, y, r) {
+      for (const t of tracks) { if (!t.active || t.net !== net) continue; if (ptSeg(x, y, t.x1, t.y1, t.x2, t.y2) <= t.w / 2 + 0.5) return true; }
+      for (const p of padObs) {
+        if (p.net !== net) continue;
+        if (x >= p.bb.minX && x <= p.bb.maxX && y >= p.bb.minY && y <= p.bb.maxY) return true;
+      }
+      return false;
+    };
+    const viaSpotClear = function (net, x, y, r, holeR) {
+      for (const p of padObs) {
+        if (p.net && p.net === net) continue;
+        const dx = x < p.bb.minX ? p.bb.minX - x : (x > p.bb.maxX ? x - p.bb.maxX : 0);
+        const dy = y < p.bb.minY ? p.bb.minY - y : (y > p.bb.maxY ? y - p.bb.maxY : 0);
+        if (Math.hypot(dx, dy) < r + CLEAR) return false;
+      }
+      for (const v of viaObs) {
+        const dist = Math.hypot(v.x - x, v.y - y);
+        if (dist < v.r + r + CLEAR) return false;
+        if (dist < v.h / 2 + holeR + 13.0) return false;
+      }
+      for (const h of Object.keys(hiddenHoles).map(function (k) { return hiddenHoles[k]; })) {
+        if (Math.hypot(h.x - x, h.y - y) < h.r + holeR + 8.0) return false;
+      }
+      for (const t of tracks) {
+        if (!t.active || t.net === net) continue;
+        if (ptSeg(x, y, t.x1, t.y1, t.x2, t.y2) < t.w / 2 + r + CLEAR) return false;
+      }
+      return x > EDGE + r && x < BOARD_W - EDGE - r && y > EDGE + r && y < BOARD_H - EDGE - r;
+    };
+    const movedVias = {};
+    for (const it of issues0) {
+      if (!/otherClearance/i.test(String(it.ruleName || ''))) continue;
+      if (String(it.obj1Type || '') !== 'Hole' || String(it.obj2Type || '') !== 'Hole') continue;
+      const id1 = String(it.obj1 || ''), id2 = String(it.obj2 || '');
+      if (movedVias[id1] || movedVias[id2]) continue;
+      const v1 = viaById[id1], v2 = viaById[id2];
+      if (v1 && v2 && !v1.hidden && !v2.hidden && v1.net !== v2.net) continue;
+      const real = [v1, v2].filter(function (v) { return v && !v.hidden && !isFootprintVia(v.id); });
+      if (!real.length) { out.errors.push('hole-hole-keep-footprint:' + id1 + '/' + id2); continue; }
+      const target = real.sort(function (a, b) { return (movedVias[a.id] ? 1 : 0) - (movedVias[b.id] ? 1 : 0) || a.d - b.d; })[0];
+      if (movedVias[target.id]) continue;
+      const newD = Math.max(target.d, 20.0), newH = Math.max(target.h, 12.0);
+      // 先试沿同网铜皮/走线挪开一个独立过孔位置，保持连通性
+      let spot = null;
+      const cands = [];
+      for (let dx = -60; dx <= 60; dx += 3) for (let dy = -60; dy <= 60; dy += 3) {
+        if (dx === 0 && dy === 0) continue;
+        const x = target.x + dx, y = target.y + dy;
+        if (!trackConnectedAt(target.net, x, y, newD / 2)) continue;
+        cands.push({ x: x, y: y, d: dx * dx + dy * dy });
+      }
+      cands.sort(function (a, b) { return a.d - b.d; });
+      for (const c of cands) {
+        if (!viaSpotClear(target.net, c.x, c.y, newD / 2, newH / 2)) continue;
+        spot = c;
+        break;
+      }
+      if (spot) {
+        try {
+          const pv = await eda.pcb_PrimitiveVia.create(target.net, spot.x, spot.y, newH, newD);
+          const nid = pv && pv.getState_PrimitiveId ? pv.getState_PrimitiveId() : (pv && pv.primitiveId ? pv.primitiveId : '');
+          if (!nid) throw new Error('VIA_CREATE_NO_ID');
+          await eda.pcb_PrimitiveVia.delete(target.id);
+          revert.createdVias.push(nid);
+          revert.deletedVias.push({ net: target.net, x: target.x, y: target.y, d: target.d, h: target.h });
+          movedVias[target.id] = true;
+          out.viaMoves.push({ fromId: target.id, toId: nid, net: target.net, from: [target.x, target.y], to: [Math.round(spot.x * 100) / 100, Math.round(spot.y * 100) / 100] });
+          const idx = viaObs.findIndex(function (v) { return v.id === target.id; });
+          if (idx >= 0) viaObs.splice(idx, 1);
+          delete viaById[target.id];
+          const rec = { id: nid, x: spot.x, y: spot.y, d: newD, h: newH, net: target.net };
+          rec.r = rec.d / 2;
+          rec.box = mkBox(rec.x - rec.r - 20, rec.y - rec.r - 20, rec.x + rec.r + 20, rec.y + rec.r + 20);
+          viaObs.push(rec);
+          viaById[nid] = rec;
+        } catch (e) { out.errors.push('moveVia:' + target.id + ':' + String(e && e.message || e).slice(0, 60)); }
+      } else {
+        try {
+          const r = await eda.pcb_PrimitiveVia.delete(target.id);
+          out.deletedVias.push({ id: target.id, net: target.net, x: target.x, y: target.y, d: target.d, h: target.h, ret: String(r) });
+          revert.deletedVias.push({ net: target.net, x: target.x, y: target.y, d: target.d, h: target.h });
+          const idx = viaObs.findIndex(function (v) { return v.id === target.id; });
+          if (idx >= 0) viaObs.splice(idx, 1);
+          delete viaById[target.id];
+          movedVias[target.id] = true;
+        } catch (e) { out.errors.push('delVia:' + target.id + ':' + String(e && e.message || e).slice(0, 60)); }
+      }
+    }
+    const nudgedTrackIds = {};
+    for (const it of issues0) {
+      const t1 = String(it.obj1Type || ''), t2 = String(it.obj2Type || '');
+      if (!((t1 === 'Track' && t2 === 'Via') || (t1 === 'Via' && t2 === 'Track'))) continue;
+      const tid = t1 === 'Track' ? String(it.obj1 || '') : String(it.obj2 || '');
+      const vid = t2 === 'Via' ? String(it.obj2 || '') : String(it.obj1 || '');
+      if (nudgedTrackIds[tid]) continue;
+      const tr = tracks.find(function (t) { return t.id === tid && t.active; });
+      const v = viaById[vid];
+      if (!tr || !v) { out.errors.push('track-via-missing:' + tid); continue; }
+      const dx = tr.x2 - tr.x1, dy = tr.y2 - tr.y1, L = Math.hypot(dx, dy);
+      if (L < 1) { out.errors.push('track-via-short:' + tid); continue; }
+      const ux = dx / L, uy = dy / L;
+      let tt = ((v.x - tr.x1) * dx + (v.y - tr.y1) * dy) / (L * L);
+      tt = Math.max(0, Math.min(1, tt));
+      const px = tr.x1 + ux * tt * L, py = tr.y1 + uy * tt * L;
+      const d0 = Math.hypot(v.x - px, v.y - py);
+      const need = v.r + tr.w / 2 + CLEAR;
+      if (d0 >= need) continue;
+      let nx = -uy, ny = ux;
+      const dPlus = Math.hypot(px + nx - v.x, py + ny - v.y), dMinus = Math.hypot(px - nx - v.x, py - ny - v.y);
+      if (dPlus < dMinus) { nx = -nx; ny = -ny; }
+      const shift = need - d0 + 1.5;
+      let chosen = null, lastWhy = '';
+      for (const dAlong of [25, 35, 50]) {
+        if (tt * L < dAlong + 2 || (1 - tt) * L < dAlong + 2) continue;
+        const Q = [
+          [tr.x1, tr.y1],
+          [px - ux * dAlong, py - uy * dAlong],
+          [px - ux * dAlong + nx * shift, py - uy * dAlong + ny * shift],
+          [px + ux * dAlong + nx * shift, py + uy * dAlong + ny * shift],
+          [px + ux * dAlong, py + uy * dAlong],
+          [tr.x2, tr.y2]
+        ];
+        let ok = true, why = '';
+        for (let i = 0; i < Q.length - 1 && ok; i++) {
+          why = collidesSeg(Q[i], Q[i + 1], tr.layer, tr.net, tr.w);
+          if (why) ok = false;
+        }
+        if (ok) { chosen = Q; break; }
+        lastWhy = why;
+      }
+      if (!chosen) { out.errors.push('nudge-failed:' + tid + ':' + lastWhy); continue; }
+      try {
+        await eda.pcb_PrimitiveLine.delete(tr.id);
+        tr.active = false;
+        revert.deletedLines.push({ net: tr.net, layer: tr.layer, x1: tr.x1, y1: tr.y1, x2: tr.x2, y2: tr.y2, w: tr.w });
+        const segs = [];
+        for (let i = 0; i < chosen.length - 1; i++) {
+          const a = chosen[i], b = chosen[i + 1];
+          if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) continue;
+          const cr = await eda.pcb_PrimitiveLine.create(tr.net, tr.layer, a[0], a[1], b[0], b[1], tr.w, false);
+          const cid = cr && cr.getState_PrimitiveId ? cr.getState_PrimitiveId() : '';
+          if (cid) {
+            revert.createdLines.push(cid);
+            segs.push(cid);
+            tracks.push({ id: cid, layer: tr.layer, net: tr.net, w: tr.w, x1: a[0], y1: a[1], x2: b[0], y2: b[1], active: true, bump: false, box: mkBox(Math.min(a[0], b[0]) - tr.w, Math.min(a[1], b[1]) - tr.w, Math.max(a[0], b[0]) + tr.w, Math.max(a[1], b[1]) + tr.w) });
+          }
+        }
+        nudgedTrackIds[tid] = true;
+        out.nudges.push({ trackId: tid, viaId: vid, net: tr.net, layer: tr.layer, segments: segs.length, shiftMil: Math.round(shift * 100) / 100 });
+      } catch (e) { out.errors.push('nudge-err:' + tid + ':' + String(e && e.message || e).slice(0, 80)); }
+    }
+  }
+
+  // B) 差分对等长：在较短网络直段加 U 形凸起，最终 DRC 通过才保留
+  const netLen = function (net) { let s = 0; for (const t of tracks) if (t.active && t.net === net) s += Math.hypot(t.x2 - t.x1, t.y2 - t.y1); return s; };
+  const bumpSegs = [];
+  const findBump = function (net, depth, wseg, margin, tCount) {
+    const segs = tracks.filter(function (t) { return t.active && t.net === net && !t.bump; })
+      .map(function (t) { return { t: t, len: Math.hypot(t.x2 - t.x1, t.y2 - t.y1) }; })
+      .filter(function (s) { return s.len >= 2 * margin + wseg + 2; })
+      .sort(function (a, b) { return b.len - a.len; });
+    for (const item of segs) {
+      const seg = item.t, L = item.len;
+      const ux = (seg.x2 - seg.x1) / L, uy = (seg.y2 - seg.y1) / L, nx = -uy, ny = ux;
+      const maxT = L - 2 * margin - wseg;
+      const tchoices = [];
+      for (let k = 0; k < tCount; k++) tchoices.push(maxT * k / (tCount - 1));
+      for (const side of [1, -1]) {
+        for (const rawT of tchoices) {
+          const t1 = margin + Math.max(0, Math.min(maxT, rawT));
+          const p1 = [seg.x1 + ux * t1, seg.y1 + uy * t1];
+          const p4 = [seg.x1 + ux * (t1 + wseg), seg.y1 + uy * (t1 + wseg)];
+          const p2 = [p1[0] + nx * depth * side, p1[1] + ny * depth * side];
+          const p3 = [p4[0] + nx * depth * side, p4[1] + ny * depth * side];
+          let why = collidesSeg(p1, p2, seg.layer, net, seg.w);
+          if (!why) why = collidesSeg(p2, p3, seg.layer, net, seg.w);
+          if (!why) why = collidesSeg(p3, p4, seg.layer, net, seg.w);
+          if (why) continue;
+          let nearBump = false;
+          for (const bs of bumpSegs) {
+            if (bs.layer !== seg.layer) continue;
+            if (segSeg(p1, p2, bs.a, bs.b) < 10 || segSeg(p2, p3, bs.a, bs.b) < 10 || segSeg(p3, p4, bs.a, bs.b) < 10) { nearBump = true; break; }
+          }
+          if (nearBump) continue;
+          return { seg: seg, depth: depth, pts: [[seg.x1, seg.y1], p1, p2, p3, p4, [seg.x2, seg.y2]] };
+        }
+      }
+    }
+    return null;
+  };
+  let tolMil = 10.0;
+  out.lengthTune = { toleranceMil: tolMil, targetResidualMil: TARGET_RESID, pairs: out.pairs };
+  if (TUNE_ENABLED && PAIRS.length) {
+    try {
+      const cfg = await eda.pcb_Drc.getCurrentRuleConfiguration();
+      const stack = [cfg];
+      while (stack.length) {
+        const o = stack.pop();
+        if (o && typeof o === 'object') {
+          for (const k in o) {
+            if (/differentailPairLenTolerMax|differentialPairLenTolerMax/i.test(k) && typeof o[k] === 'number' && o[k] > 0) tolMil = o[k] * 39.3700787;
+            else if (o[k] && typeof o[k] === 'object') stack.push(o[k]);
+          }
+        }
+      }
+    } catch (e) {}
+    const tol = Math.round(tolMil * 100) / 100;
+    out.lengthTune.toleranceMil = tol;
+    const targetResid = Math.min(TARGET_RESID, Math.max(0.5, tol * 0.2));
+    out.lengthTune.targetResidualMil = Math.round(targetResid * 100) / 100;
+    for (const pair of PAIRS) {
+      const label = String(pair.name || ''), pnet = String(pair.positive || ''), nnet = String(pair.negative || '');
+      let lp = netLen(pnet), ln = netLen(nnet);
+      const residual0 = Math.abs(lp - ln);
+      if (residual0 <= tol - 0.1) {
+        out.pairs.push({ name: label, positive: pnet, negative: nnet, residualBefore: Math.round(residual0 * 100) / 100, residualAfter: Math.round(residual0 * 100) / 100, bumps: 0, status: 'within-tolerance' });
+        continue;
+      }
+      const shortNet = lp < ln ? pnet : nnet;
+      let remaining = residual0 - targetResid, bumps = 0, lastWhy = '';
+      while (remaining > 0.8 && bumps < 6) {
+        let chosen = null;
+        const dOpts = [];
+        for (const f of [1 / 2, 1 / 3, 1 / 4]) { const d = remaining * f; if (d >= 1.2) dOpts.push(Math.round(d * 100) / 100); }
+        for (const fx of [24, 14, 8, 5, 3]) if (fx <= remaining / 2 + 0.01) dOpts.push(fx);
+        const uniq = [];
+        for (const d of dOpts) if (uniq.indexOf(d) < 0) uniq.push(d);
+        uniq.sort(function (a, b) { return b - a; });
+        for (const d of uniq) {
+          for (const cfg2 of [[14, 5, 9], [10, 4, 7], [8, 3, 5], [6, 2, 5], [4, 1.5, 5]]) {
+            const c = findBump(shortNet, d, cfg2[0], cfg2[1], cfg2[2]);
+            if (c) { chosen = c; break; }
+          }
+          if (chosen) break;
+        }
+        if (!chosen) { lastWhy = 'no-free-bump:' + uniq.length; break; }
+        try {
+          await eda.pcb_PrimitiveLine.delete(chosen.seg.id);
+          chosen.seg.active = false;
+          revert.deletedLines.push({ net: chosen.seg.net, layer: chosen.seg.layer, x1: chosen.seg.x1, y1: chosen.seg.y1, x2: chosen.seg.x2, y2: chosen.seg.y2, w: chosen.seg.w });
+          for (let i = 0; i < chosen.pts.length - 1; i++) {
+            const a = chosen.pts[i], b = chosen.pts[i + 1];
+            if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) continue;
+            const cr = await eda.pcb_PrimitiveLine.create(shortNet, chosen.seg.layer, a[0], a[1], b[0], b[1], chosen.seg.w, false);
+            const cid = cr && cr.getState_PrimitiveId ? cr.getState_PrimitiveId() : '';
+            if (cid) {
+              revert.createdLines.push(cid);
+              tracks.push({ id: cid, layer: chosen.seg.layer, net: shortNet, w: chosen.seg.w, x1: a[0], y1: a[1], x2: b[0], y2: b[1], active: true, bump: true, box: mkBox(Math.min(a[0], b[0]) - chosen.seg.w, Math.min(a[1], b[1]) - chosen.seg.w, Math.max(a[0], b[0]) + chosen.seg.w, Math.max(a[1], b[1]) + chosen.seg.w) });
+            }
+          }
+          bumpSegs.push({ layer: chosen.seg.layer, a: chosen.pts[1], b: chosen.pts[2] });
+          bumpSegs.push({ layer: chosen.seg.layer, a: chosen.pts[2], b: chosen.pts[3] });
+          bumpSegs.push({ layer: chosen.seg.layer, a: chosen.pts[3], b: chosen.pts[4] });
+          remaining -= 2 * chosen.depth;
+          bumps++;
+        } catch (e) { lastWhy = String(e && e.message || e).slice(0, 100); break; }
+      }
+      lp = netLen(pnet); ln = netLen(nnet);
+      const residual = Math.abs(lp - ln);
+      out.pairs.push({
+        name: label, positive: pnet, negative: nnet, shorterNet: shortNet,
+        residualBefore: Math.round(residual0 * 100) / 100, residualAfter: Math.round(residual * 100) / 100,
+        bumps: bumps, status: bumps > 0 ? 'tuned' : 'no-bump', why: lastWhy
+      });
+    }
+  }
+  // 差分对实际布线宽度直方图（让报告如实反映布线器结果）
+  const pairNets = {};
+  for (const p of PAIRS) { pairNets[String(p.positive || '')] = true; pairNets[String(p.negative || '')] = true; }
+  const widthHist = {};
+  for (const t of tracks) {
+    if (!t.active || !pairNets[t.net]) continue;
+    const key = String(Math.round(t.w * 100) / 100);
+    widthHist[key] = (widthHist[key] || 0) + 1;
+  }
+  out.pairTrackWidths = widthHist;
+  out.physicalFix = { deletedVias: out.deletedVias, viaMoves: out.viaMoves, nudges: out.nudges, errors: out.errors };
+
+  const changed = revert.createdLines.length || revert.createdVias.length || revert.deletedLines.length || revert.deletedVias.length;
+  if (!changed) {
+    out.final = out.start;
+    out.kept = true;
+    out.note = '无物理/等长修复改动';
+  } else {
+    try { await eda.pcb_Document.save(); } catch (e) {}
+    await sleep(1000);
+    const after = await drc();
+    const diffAfter = after.filter(isDiff).length;
+    const nonDiffAfter = after.length - diffAfter;
+    const ratAfter = await ratlines();
+    const diff0 = out.start.diff, nonDiff0 = out.start.total - diff0;
+    out.final = {
+      total: after.length, diff: diffAfter, nonDiff: nonDiffAfter, ratlines: ratAfter,
+      issues: after.slice(0, 30).map(function (x) { return { rule: String(x.ruleName || ''), err: String(x.errorType || ''), t1: String(x.obj1Type || ''), t2: String(x.obj2Type || ''), pos: x.position }; })
+    };
+    const ok = after.length < out.start.total && diffAfter <= diff0 && nonDiffAfter <= nonDiff0 && ratAfter <= rat0;
+    out.kept = ok;
+    if (ok) {
+      out.note = '已应用物理修复/等长，DRC ' + out.start.total + '→' + after.length;
+    } else {
+      out.reverted = true;
+      for (const id of revert.createdLines) { try { await eda.pcb_PrimitiveLine.delete(id); } catch (e) {} }
+      for (const id of revert.createdVias) { try { await eda.pcb_PrimitiveVia.delete(id); } catch (e) {} }
+      for (const s of revert.deletedLines) { try { await eda.pcb_PrimitiveLine.create(s.net, s.layer, s.x1, s.y1, s.x2, s.y2, s.w, false); } catch (e) {} }
+      for (const v of revert.deletedVias) { try { await eda.pcb_PrimitiveVia.create(v.net, v.x, v.y, v.h, v.d); } catch (e) {} }
+      try { await eda.pcb_Document.save(); } catch (e) {}
+      await sleep(600);
+      for (const p of out.pairs) if (p.status === 'tuned') p.status = 'reverted';
+      out.note = '修复候选未满足 DRC 验收条件（total<before 且不增非差分违例/飞线），已整体回退';
+    }
+  }
+  out.timings = { total: Date.now() - T0 };
+} catch (e) { out.error = String(e && e.stack || e).slice(0, 1200); }
+return out;
+"""
+
 POUR_JS = """
 const POURS = __POURS__;
 const W = __BOARD_W__;
@@ -1306,8 +1791,8 @@ def _copper_layers(case: Path) -> int | None:
         return None
 
 
-def _differential_pairs(case: Path) -> list[dict]:
-    """读取 IR 的差分对与 eda.json 的 diffPairRules，生成给 EDA/布线器的配置。"""
+def _differential_pairs(case: Path, design: dict | None = None) -> list[dict]:
+    """读取 IR 的差分对与 eda.json 的 diffPairRules/stackupModel，生成给 EDA/布线器的配置。"""
     ir_path = case / "ir.json"
     if not ir_path.exists():
         return []
@@ -1317,6 +1802,12 @@ def _differential_pairs(case: Path) -> list[dict]:
         return []
     if not ir.differential_pairs:
         return []
+    if design is None:
+        try:
+            design = imp_mod.design(case)
+        except Exception:  # noqa: BLE001
+            design = None
+    designed = {str(item.get("name")): item for item in (design or {}).get("pairs", [])}
     cfg: dict = {}
     eda_path = case / "eda.json"
     if eda_path.exists():
@@ -1339,23 +1830,74 @@ def _differential_pairs(case: Path) -> list[dict]:
     default_guard = _num(cfg.get("guardMil"), 12.0)
     out: list[dict] = []
     for pair in ir.differential_pairs:
+        sol = designed.get(pair.name) or {}
         out.append({
             "name": pair.name,
             "positive": pair.positive_net,
             "negative": pair.negative_net,
             "impedanceOhm": pair.impedance_ohm,
-            "width": _num(pair.width_mil, default_width),
-            "gap": _num(pair.gap_mil, default_gap),
+            "width": _num(sol.get("widthMil"), _num(pair.width_mil, default_width)),
+            "gap": _num(sol.get("gapMil"), _num(pair.gap_mil, default_gap)),
             "guard": _num(pair.guard_mil, default_guard),
         })
     return out
 
 
-def _pair_classes(case: Path) -> list[dict]:
+def _pair_classes(case: Path, design: dict | None = None) -> list[dict]:
     return [
         {"name": p["name"], "pairs": [p["name"]], "width": p["width"], "gap": p["gap"], "guard": p["guard"]}
-        for p in _differential_pairs(case)
+        for p in _differential_pairs(case, design)
     ]
+
+
+def _diff_net_classes(case: Path, design: dict | None = None) -> list[dict]:
+    """按阻抗设计线宽把差分对网络编成布线器 net class。
+
+    实测 pairClasses.width 未作用于极速自动布线器（走线仍是默认 10mil），
+    改由 classes 显式给出线宽后走线确实变为设计线宽（焊盘/过孔附近仍可能颈缩）。
+    """
+    groups: dict[float, list[str]] = {}
+    for p in _differential_pairs(case, design):
+        try:
+            width = float(p.get("width") or 0)
+        except (TypeError, ValueError):
+            width = 0.0
+        if width <= 0:
+            continue
+        nets = groups.setdefault(width, [])
+        for net in (p.get("positive"), p.get("negative")):
+            if net and str(net) not in nets:
+                nets.append(str(net))
+    out: list[dict] = []
+    for idx, (width, nets) in enumerate(sorted(groups.items(), key=lambda kv: -kv[0]), start=1):
+        if nets:
+            out.append({"name": f"DIFF_{idx}", "nets": nets, "width": width, "priority": 15})
+    return out
+
+
+def _tune_config(case: Path) -> dict:
+    """读取 eda.json 的 lengthTune 配置：enabled / physicalFix / targetResidualMil。默认全开。"""
+    cfg: dict = {"enabled": True, "physicalFix": True, "targetResidualMil": 2.0}
+    config = case / "eda.json"
+    if not config.exists():
+        return cfg
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return cfg
+    raw = data.get("lengthTune") if isinstance(data, dict) else None
+    if raw is False:
+        cfg["enabled"] = False
+        cfg["physicalFix"] = False
+    elif isinstance(raw, dict):
+        if raw.get("enabled") is False:
+            cfg["enabled"] = False
+        if raw.get("physicalFix") is False:
+            cfg["physicalFix"] = False
+        target = raw.get("targetResidualMil")
+        if isinstance(target, (int, float)) and target > 0:
+            cfg["targetResidualMil"] = float(target)
+    return cfg
 
 
 def _route_rules(case: Path) -> dict:
@@ -1460,11 +2002,12 @@ def _prepare_js(
 
 
 def _route_js(nets: list[str], pair_classes: list[dict] | None = None, pair_options: dict | None = None,
-              route_rules: dict | None = None) -> str:
+              route_rules: dict | None = None, diff_classes: list[dict] | None = None) -> str:
     classes = [
-        {"name": "PWR", "nets": [n for n in nets if n not in ("GND",)], "width": 12, "priority": 20},
+        {"name": "PWR", "nets": [n for n in nets if n != "GND"], "width": 12, "priority": 20},
         {"name": "GND", "nets": ["GND"] if "GND" in nets else [], "width": 12, "priority": 10},
     ]
+    classes.extend(diff_classes or [])
     classes = [c for c in classes if c["nets"]]
     return (ROUTE_JS
             .replace("__CLASSES__", json.dumps(classes, ensure_ascii=False))
@@ -1474,11 +2017,13 @@ def _route_js(nets: list[str], pair_classes: list[dict] | None = None, pair_opti
 
 
 def _stitch_js(via_pads: list[str], nets: list[str], pair_classes: list[dict] | None = None,
-               pair_options: dict | None = None, route_rules: dict | None = None) -> str:
+               pair_options: dict | None = None, route_rules: dict | None = None,
+               diff_classes: list[dict] | None = None) -> str:
     classes = [
         {"name": "PWR", "nets": [n for n in nets if n != "GND"], "width": 12, "priority": 20},
         {"name": "GND", "nets": ["GND"] if "GND" in nets else [], "width": 12, "priority": 10},
     ]
+    classes.extend(diff_classes or [])
     classes = [c for c in classes if c["nets"]]
     return (VIA_STITCH_JS
             .replace("__VIA_PADS__", json.dumps(via_pads, ensure_ascii=False))
@@ -1486,6 +2031,24 @@ def _stitch_js(via_pads: list[str], nets: list[str], pair_classes: list[dict] | 
             .replace("__PAIR_CLASSES__", json.dumps(pair_classes or [], ensure_ascii=False))
             .replace("__PAIR_OPTIONS__", json.dumps(pair_options or {}, ensure_ascii=False))
             .replace("__ROUTE_RULES__", json.dumps(route_rules or {}, ensure_ascii=False)))
+
+
+def _tune_js(board_mm: tuple[float, float], pairs: list[dict], cfg: dict) -> str:
+    width_mil = round(board_mm[0] * MM_TO_MIL, 1)
+    height_mil = round(board_mm[1] * MM_TO_MIL, 1)
+    pair_list = [
+        {"name": p.get("name", ""), "positive": p.get("positive", ""), "negative": p.get("negative", "")}
+        for p in pairs
+    ]
+    return (
+        TUNE_JS
+        .replace("__TUNE_BOARD_W__", repr(width_mil))
+        .replace("__TUNE_BOARD_H__", repr(height_mil))
+        .replace("__TUNE_ENABLED__", "true" if cfg.get("enabled", True) else "false")
+        .replace("__TUNE_PHYS__", "true" if cfg.get("physicalFix", True) else "false")
+        .replace("__TUNE_TARGET__", repr(float(cfg.get("targetResidualMil", 2.0))))
+        .replace("__TUNE_PAIRS__", json.dumps(pair_list, ensure_ascii=False))
+    )
 
 
 def _finish_js(out_dir: Path) -> str:
@@ -1517,8 +2080,13 @@ def run(
     stages: list[StageResult] = []
     gap_mil = _case_gap(case)
     copper_layers = _copper_layers(case)
-    differential_pairs = _differential_pairs(case)
-    pair_classes = _pair_classes(case)
+    try:
+        impedance_design = imp_mod.design(case)
+    except Exception:  # noqa: BLE001
+        impedance_design = None
+    differential_pairs = _differential_pairs(case, impedance_design)
+    pair_classes = _pair_classes(case, impedance_design)
+    diff_classes = _diff_net_classes(case, impedance_design)
     pair_options = _pair_engine_options(case)
     route_rules = _route_rules(case)
     layout_plan = build_layout_plan(case, enabled_override=layout_rules)
@@ -1530,14 +2098,19 @@ def run(
     stages.append(StageResult("prepare", True, prepared))
 
     nets = power_nets(case)
-    routed = run_invoke(session, _route_js(nets, pair_classes, pair_options, route_rules), timeout_ms=timeout_ms)
+    routed = run_invoke(
+        session, _route_js(nets, pair_classes, pair_options, route_rules, diff_classes), timeout_ms=timeout_ms,
+    )
     stages.append(StageResult("route", True, routed))
 
     # 中心焊盘打过孔 + KEEP 补布。
     # 必须放在布线之后：REMOVE 模式会把刚放的过孔一起清掉。
     via_pads = _via_pads(case)
     if via_pads:
-        stitched = run_invoke(session, _stitch_js(via_pads, nets, pair_classes, pair_options, route_rules), timeout_ms=timeout_ms)
+        stitched = run_invoke(
+            session, _stitch_js(via_pads, nets, pair_classes, pair_options, route_rules, diff_classes),
+            timeout_ms=timeout_ms,
+        )
         stages.append(StageResult("stitch", True, stitched))
         routed = {
             **routed,
@@ -1562,6 +2135,14 @@ def run(
         stages.append(StageResult("slotfix", True, slot_fixed))
     else:
         slot_fixed = {"skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"}
+
+    # 物理 DRC 修复 + 差分对等长（自研 U 形凸起）：单次保存后做最终 DRC，未改善则整体回退
+    tune_cfg = _tune_config(case)
+    if (tune_cfg.get("enabled", True) and differential_pairs) or tune_cfg.get("physicalFix", True):
+        tuned = run_invoke(session, _tune_js(size, differential_pairs, tune_cfg), timeout_ms=timeout_ms) or {}
+        stages.append(StageResult("tune", True, tuned))
+    else:
+        tuned = {"skipped": "disabled（eda.json lengthTune.enabled=false）"}
 
     # 可选内层覆铜平面：先建覆铜边框并保存，再重建填充（不保存直接 rebuild 会返回空）
     inner_pours = _inner_pours(case)
@@ -1608,9 +2189,14 @@ def run(
         "differentialPairs": prepared.get("differentialPairs") or [],
         "differentialPairResults": prepared.get("diffPairResults") or [],
         "pairClasses": pair_classes,
+        "impedanceDesign": impedance_design,
         "pairEngineOptions": pair_options,
         "routeRules": route_rules,
         "slotFix": slot_fixed,
+        "drcTune": tuned,
+        "physicalFix": tuned.get("physicalFix"),
+        "lengthTune": tuned.get("lengthTune"),
+        "pairTrackWidths": tuned.get("pairTrackWidths"),
         "innerPour": poured,
         "layoutPlan": layout_plan.get("summary"),
         "layoutRules": prepared.get("layoutRules"),

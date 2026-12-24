@@ -306,7 +306,60 @@ def _check_pcb(case: Path, ir: IR | None = None) -> dict:
             extras.append(f"差分对 {len(ir.differential_pairs)} 对已创建/回读")
         targets = sorted({dp.impedance_ohm for dp in ir.differential_pairs if dp.impedance_ohm})
         if targets:
-            extras.append("差分阻抗目标 " + "/".join(str(x) for x in targets) + "Ω（无阻抗求解接口，未自动验证）")
+            design = raw.get("impedanceDesign") if isinstance(raw.get("impedanceDesign"), dict) else None
+            pairs_design = design.get("pairs") if design and isinstance(design.get("pairs"), list) else None
+            if pairs_design:
+                by_name = {str(item.get("name")): item for item in pairs_design if isinstance(item, dict)}
+                bad = [
+                    dp.name for dp in ir.differential_pairs
+                    if dp.impedance_ohm is not None and not (by_name.get(dp.name) or {}).get("withinTolerance")
+                ]
+                if bad:
+                    ok = False
+                    extras.append("阻抗设计估算未达标：" + "、".join(bad))
+                else:
+                    sample = pairs_design[0]
+                    model = design.get("model") if isinstance(design.get("model"), dict) else {}
+                    widths = raw.get("pairTrackWidths") if isinstance(raw.get("pairTrackWidths"), dict) else {}
+                    w_txt = ""
+                    if widths:
+                        items = sorted(widths.items(), key=lambda kv: str(kv[0]))
+                        w_txt = "；布线实际线宽 " + "、".join(f"{k}mil×{v}" for k, v in items) + " 段"
+                    extras.append(
+                        f"差分阻抗设计估算 {len(ir.differential_pairs)} 对 目标 {'/'.join(str(x) for x in targets)}Ω"
+                        f"（宽 {sample.get('widthMil')}mil/距 {sample.get('gapMil')}mil{w_txt}，模型 {model.get('name', 'custom')}，需板厂复核）"
+                    )
+            else:
+                extras.append("差分阻抗目标 " + "/".join(str(x) for x in targets) + "Ω（无求解接口/模型，未自动验证）")
+        tune = raw.get("lengthTune") if isinstance(raw.get("lengthTune"), dict) else None
+        tune_pairs = tune.get("pairs") if tune and isinstance(tune.get("pairs"), list) else None
+        if tune_pairs:
+            cleaned = [p for p in tune_pairs if isinstance(p, dict)]
+            tuned_n = sum(1 for p in cleaned if p.get("status") == "tuned")
+            within_n = sum(1 for p in cleaned if p.get("status") == "within-tolerance")
+            resids = [float(p.get("residualAfter")) for p in cleaned if isinstance(p.get("residualAfter"), (int, float))]
+            tol = tune.get("toleranceMil") if isinstance(tune.get("toleranceMil"), (int, float)) else None
+            max_r = max(resids) if resids else None
+            over = [
+                str(p.get("name")) for p in cleaned
+                if tol is not None and isinstance(p.get("residualAfter"), (int, float))
+                and float(p.get("residualAfter")) > float(tol) + 0.05
+            ]
+            if over:
+                ok = False
+                extras.append("差分等长残差超容差：" + "、".join(over))
+            elif max_r is not None and tol is not None:
+                extras.append(
+                    f"差分等长 {len(cleaned)} 对（加凸起调整 {tuned_n} 对、容差内 {within_n} 对，"
+                    f"最大残差 {max_r:.2f}mil / 容差 {float(tol):.2f}mil）"
+                )
+        phys = raw.get("physicalFix") if isinstance(raw.get("physicalFix"), dict) else None
+        if phys:
+            moves = phys.get("viaMoves") if isinstance(phys.get("viaMoves"), list) else []
+            del_v = phys.get("deletedVias") if isinstance(phys.get("deletedVias"), list) else []
+            nudges = phys.get("nudges") if isinstance(phys.get("nudges"), list) else []
+            if moves or del_v or nudges:
+                extras.append(f"物理 DRC 修复：移动过孔 {len(moves)}、删除冗余过孔 {len(del_v)}、走线外推 {len(nudges)}")
     if extras:
         detail += "；" + "；".join(extras)
     return _check("pcb", "PCB 布通与 DRC", ok, detail, "out/pcb-report.json")

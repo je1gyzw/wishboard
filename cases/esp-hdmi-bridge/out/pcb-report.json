@@ -3,7 +3,7 @@
   "projectName": "esp-hdmi-bridge",
   "pcbName": "PCB1",
   "pcbUuid": "9b3d4cba1d7c6cce",
-  "sessionId": "8e091c04-35ce-4926-88aa-12a0e484bacb",
+  "sessionId": "8d0f812f-b254-4550-948d-5be2420f6b7f",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
@@ -19,9 +19,9 @@
       "auto": "left",
       "forced": "left",
       "margins": {
-        "left": 40.11600000000004,
-        "right": 35.11599999999976,
-        "bottom": 5.684341886080802e-14,
+        "left": 40.11599999999996,
+        "right": 35.1160000000001,
+        "bottom": 0,
         "top": 0
       },
       "moved": [
@@ -35,10 +35,10 @@
       "auto": "bottom",
       "forced": "right",
       "margins": {
-        "left": 0.09899999999970532,
-        "right": 0.10100000000011278,
-        "bottom": 136.80775000000006,
-        "top": 39.36699999999996
+        "left": 0.0989999999999327,
+        "right": 0.10100000000034015,
+        "bottom": 136.80774999999988,
+        "top": 39.367000000000075
       },
       "moved": [
         129,
@@ -56,16 +56,12 @@
   ],
   "components": 24,
   "utilizationPct": 38,
-  "tracks": 721,
-  "vias": 58,
+  "tracks": 689,
+  "vias": 59,
   "ratlines": 0,
   "routeState": "completed",
-  "drc": 9,
-  "drcByType": {
-    "Track-Via": 1,
-    "Hole-Hole": 1,
-    "-": 7
-  },
+  "drc": 0,
+  "drcByType": {},
   "slotRegions": [
     {
       "x": 912.3,
@@ -114,7 +110,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 53650
+      "size": 56664
     },
     "BOM.csv": {
       "saved": true,
@@ -138,7 +134,7 @@
     16
   ],
   "stackup": {
-    "totalThickness": 62.99311199999999,
+    "totalThickness": 66.68046545454546,
     "unit": "mil",
     "layers": [
       {
@@ -158,35 +154,63 @@
       {
         "name": "Top Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.3937007,
+        "thickness": 0.394,
         "material": null,
         "zIndex": 3
       },
       {
         "name": "Top Layer",
         "kind": "copper",
-        "thickness": 1.3789524499999999,
+        "thickness": 1.379,
         "material": null,
         "zIndex": 1000
       },
       {
         "name": "Dielectric1",
         "kind": "dielectric",
-        "thickness": 59.448805699999994,
+        "thickness": 59.449,
         "material": "FR4",
         "zIndex": 1001
       },
       {
+        "name": "Inner1",
+        "kind": "copper",
+        "thickness": 1.37795,
+        "material": null,
+        "zIndex": 1001
+      },
+      {
+        "name": "Dielectric2",
+        "kind": "dielectric",
+        "thickness": 0.46528272727272724,
+        "material": "PP",
+        "zIndex": 1002
+      },
+      {
+        "name": "Inner2",
+        "kind": "copper",
+        "thickness": 1.37795,
+        "material": null,
+        "zIndex": 1003
+      },
+      {
+        "name": "Dielectric3",
+        "kind": "dielectric",
+        "thickness": 0.46528272727272724,
+        "material": "PP",
+        "zIndex": 1004
+      },
+      {
         "name": "Bottom Layer",
         "kind": "copper",
-        "thickness": 1.37795245,
+        "thickness": 1.3779999999999997,
         "material": null,
         "zIndex": 9000
       },
       {
         "name": "Bottom Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.3937007,
+        "thickness": 0.394,
         "material": null,
         "zIndex": 10000
       },
@@ -208,19 +232,9 @@
   },
   "differentialPairs": [
     {
-      "name": "MIPI-DSI Clock",
-      "positiveNet": "DSI_CLKP",
-      "negativeNet": "DSI_CLKN"
-    },
-    {
-      "name": "MIPI-DSI Data Lane 0",
-      "positiveNet": "DSI_D0P",
-      "negativeNet": "DSI_D0N"
-    },
-    {
-      "name": "MIPI-DSI Data Lane 1",
-      "positiveNet": "DSI_D1P",
-      "negativeNet": "DSI_D1N"
+      "name": "MIPI-DSI Data Lane 3",
+      "positiveNet": "DSI_D3P",
+      "negativeNet": "DSI_D3N"
     },
     {
       "name": "MIPI-DSI Data Lane 2",
@@ -228,9 +242,19 @@
       "negativeNet": "DSI_D2N"
     },
     {
-      "name": "MIPI-DSI Data Lane 3",
-      "positiveNet": "DSI_D3P",
-      "negativeNet": "DSI_D3N"
+      "name": "MIPI-DSI Clock",
+      "positiveNet": "DSI_CLKP",
+      "negativeNet": "DSI_CLKN"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 1",
+      "positiveNet": "DSI_D1P",
+      "negativeNet": "DSI_D1N"
+    },
+    {
+      "name": "MIPI-DSI Data Lane 0",
+      "positiveNet": "DSI_D0P",
+      "negativeNet": "DSI_D0N"
     },
     {
       "name": "HDMI TMDS Clock",
@@ -324,7 +348,7 @@
       "pairs": [
         "MIPI-DSI Clock"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -333,7 +357,7 @@
       "pairs": [
         "MIPI-DSI Data Lane 0"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -342,7 +366,7 @@
       "pairs": [
         "MIPI-DSI Data Lane 1"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -351,7 +375,7 @@
       "pairs": [
         "MIPI-DSI Data Lane 2"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -360,7 +384,7 @@
       "pairs": [
         "MIPI-DSI Data Lane 3"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -369,7 +393,7 @@
       "pairs": [
         "HDMI TMDS Clock"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -378,7 +402,7 @@
       "pairs": [
         "HDMI TMDS Data 0"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -387,7 +411,7 @@
       "pairs": [
         "HDMI TMDS Data 1"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     },
@@ -396,11 +420,115 @@
       "pairs": [
         "HDMI TMDS Data 2"
       ],
-      "width": 6.0,
+      "width": 8.5,
       "gap": 6.0,
       "guard": 12.0
     }
   ],
+  "impedanceDesign": {
+    "model": {
+      "name": "assumed 4-layer 1.6mm (7628 prepreg, h=8.28mil, Er=4.3)",
+      "dielectricHeightMil": 8.28,
+      "er": 4.3,
+      "copperThicknessMil": 1.38,
+      "gapMil": 6.0,
+      "toleranceOhm": 5.0
+    },
+    "formula": "Hammerstad microstrip + edge-coupled differential approximation",
+    "pairs": [
+      {
+        "name": "MIPI-DSI Clock",
+        "positive": "DSI_CLKP",
+        "negative": "DSI_CLKN",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "MIPI-DSI Data Lane 0",
+        "positive": "DSI_D0P",
+        "negative": "DSI_D0N",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "MIPI-DSI Data Lane 1",
+        "positive": "DSI_D1P",
+        "negative": "DSI_D1N",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "MIPI-DSI Data Lane 2",
+        "positive": "DSI_D2P",
+        "negative": "DSI_D2N",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "MIPI-DSI Data Lane 3",
+        "positive": "DSI_D3P",
+        "negative": "DSI_D3N",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "HDMI TMDS Clock",
+        "positive": "HDMI_TMDS_CLKP",
+        "negative": "HDMI_TMDS_CLKN",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "HDMI TMDS Data 0",
+        "positive": "HDMI_TMDS_D0P",
+        "negative": "HDMI_TMDS_D0N",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "HDMI TMDS Data 1",
+        "positive": "HDMI_TMDS_D1P",
+        "negative": "HDMI_TMDS_D1N",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      },
+      {
+        "name": "HDMI TMDS Data 2",
+        "positive": "HDMI_TMDS_D2P",
+        "negative": "HDMI_TMDS_D2N",
+        "targetOhm": 100.0,
+        "widthMil": 8.5,
+        "gapMil": 6.0,
+        "estimatedOhm": 99.724,
+        "withinTolerance": true
+      }
+    ],
+    "note": "设计阶段估算；需由板厂按实际叠层复核与阻抗测试，非 EDA 求解/实测"
+  },
   "pairEngineOptions": {
     "skew": 8,
     "twist": true
@@ -410,6 +538,385 @@
   },
   "slotFix": {
     "skipped": "disabled（槽区绕行默认关闭，见 docs/probes/LAYER-PROBE-G4-1.md）"
+  },
+  "drcTune": {
+    "deletedVias": [],
+    "viaMoves": [
+      {
+        "fromId": "e1a5813f991d3dc8",
+        "toId": "fcedfab00e834686",
+        "net": "GND",
+        "from": [
+          1221.615,
+          850.98
+        ],
+        "to": [
+          1197.62,
+          835.98
+        ]
+      }
+    ],
+    "nudges": [],
+    "errors": [],
+    "pairs": [
+      {
+        "name": "MIPI-DSI Clock",
+        "positive": "DSI_CLKP",
+        "negative": "DSI_CLKN",
+        "shorterNet": "DSI_CLKP",
+        "residualBefore": 33.76,
+        "residualAfter": 2,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "MIPI-DSI Data Lane 0",
+        "positive": "DSI_D0P",
+        "negative": "DSI_D0N",
+        "shorterNet": "DSI_D0P",
+        "residualBefore": 52.18,
+        "residualAfter": 2,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "MIPI-DSI Data Lane 1",
+        "positive": "DSI_D1P",
+        "negative": "DSI_D1N",
+        "shorterNet": "DSI_D1N",
+        "residualBefore": 76.03,
+        "residualAfter": 2.01,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "MIPI-DSI Data Lane 2",
+        "positive": "DSI_D2P",
+        "negative": "DSI_D2N",
+        "residualBefore": 5.94,
+        "residualAfter": 5.94,
+        "bumps": 0,
+        "status": "within-tolerance"
+      },
+      {
+        "name": "MIPI-DSI Data Lane 3",
+        "positive": "DSI_D3P",
+        "negative": "DSI_D3N",
+        "shorterNet": "DSI_D3N",
+        "residualBefore": 77.13,
+        "residualAfter": 1.99,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "HDMI TMDS Clock",
+        "positive": "HDMI_TMDS_CLKP",
+        "negative": "HDMI_TMDS_CLKN",
+        "residualBefore": 9.8,
+        "residualAfter": 9.8,
+        "bumps": 0,
+        "status": "within-tolerance"
+      },
+      {
+        "name": "HDMI TMDS Data 0",
+        "positive": "HDMI_TMDS_D0P",
+        "negative": "HDMI_TMDS_D0N",
+        "shorterNet": "HDMI_TMDS_D0P",
+        "residualBefore": 10.88,
+        "residualAfter": 2,
+        "bumps": 2,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "HDMI TMDS Data 1",
+        "positive": "HDMI_TMDS_D1P",
+        "negative": "HDMI_TMDS_D1N",
+        "shorterNet": "HDMI_TMDS_D1P",
+        "residualBefore": 11.44,
+        "residualAfter": 2,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "HDMI TMDS Data 2",
+        "positive": "HDMI_TMDS_D2P",
+        "negative": "HDMI_TMDS_D2N",
+        "residualBefore": 3.2,
+        "residualAfter": 3.2,
+        "bumps": 0,
+        "status": "within-tolerance"
+      }
+    ],
+    "start": {
+      "total": 8,
+      "diff": 6,
+      "ratlines": 0
+    },
+    "final": {
+      "total": 0,
+      "diff": 0,
+      "nonDiff": 0,
+      "ratlines": 0,
+      "issues": []
+    },
+    "kept": true,
+    "reverted": false,
+    "lengthTune": {
+      "toleranceMil": 10,
+      "targetResidualMil": 2,
+      "pairs": [
+        {
+          "name": "MIPI-DSI Clock",
+          "positive": "DSI_CLKP",
+          "negative": "DSI_CLKN",
+          "shorterNet": "DSI_CLKP",
+          "residualBefore": 33.76,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 0",
+          "positive": "DSI_D0P",
+          "negative": "DSI_D0N",
+          "shorterNet": "DSI_D0P",
+          "residualBefore": 52.18,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 1",
+          "positive": "DSI_D1P",
+          "negative": "DSI_D1N",
+          "shorterNet": "DSI_D1N",
+          "residualBefore": 76.03,
+          "residualAfter": 2.01,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 2",
+          "positive": "DSI_D2P",
+          "negative": "DSI_D2N",
+          "residualBefore": 5.94,
+          "residualAfter": 5.94,
+          "bumps": 0,
+          "status": "within-tolerance"
+        },
+        {
+          "name": "MIPI-DSI Data Lane 3",
+          "positive": "DSI_D3P",
+          "negative": "DSI_D3N",
+          "shorterNet": "DSI_D3N",
+          "residualBefore": 77.13,
+          "residualAfter": 1.99,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Clock",
+          "positive": "HDMI_TMDS_CLKP",
+          "negative": "HDMI_TMDS_CLKN",
+          "residualBefore": 9.8,
+          "residualAfter": 9.8,
+          "bumps": 0,
+          "status": "within-tolerance"
+        },
+        {
+          "name": "HDMI TMDS Data 0",
+          "positive": "HDMI_TMDS_D0P",
+          "negative": "HDMI_TMDS_D0N",
+          "shorterNet": "HDMI_TMDS_D0P",
+          "residualBefore": 10.88,
+          "residualAfter": 2,
+          "bumps": 2,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Data 1",
+          "positive": "HDMI_TMDS_D1P",
+          "negative": "HDMI_TMDS_D1N",
+          "shorterNet": "HDMI_TMDS_D1P",
+          "residualBefore": 11.44,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Data 2",
+          "positive": "HDMI_TMDS_D2P",
+          "negative": "HDMI_TMDS_D2N",
+          "residualBefore": 3.2,
+          "residualAfter": 3.2,
+          "bumps": 0,
+          "status": "within-tolerance"
+        }
+      ]
+    },
+    "pairTrackWidths": {
+      "5": 64,
+      "8.5": 204
+    },
+    "physicalFix": {
+      "deletedVias": [],
+      "viaMoves": [
+        {
+          "fromId": "e1a5813f991d3dc8",
+          "toId": "fcedfab00e834686",
+          "net": "GND",
+          "from": [
+            1221.615,
+            850.98
+          ],
+          "to": [
+            1197.62,
+            835.98
+          ]
+        }
+      ],
+      "nudges": [],
+      "errors": []
+    },
+    "note": "已应用物理修复/等长，DRC 8→0",
+    "timings": {
+      "total": 15246
+    }
+  },
+  "physicalFix": {
+    "deletedVias": [],
+    "viaMoves": [
+      {
+        "fromId": "e1a5813f991d3dc8",
+        "toId": "fcedfab00e834686",
+        "net": "GND",
+        "from": [
+          1221.615,
+          850.98
+        ],
+        "to": [
+          1197.62,
+          835.98
+        ]
+      }
+    ],
+    "nudges": [],
+    "errors": []
+  },
+  "lengthTune": {
+    "toleranceMil": 10,
+    "targetResidualMil": 2,
+    "pairs": [
+      {
+        "name": "MIPI-DSI Clock",
+        "positive": "DSI_CLKP",
+        "negative": "DSI_CLKN",
+        "shorterNet": "DSI_CLKP",
+        "residualBefore": 33.76,
+        "residualAfter": 2,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "MIPI-DSI Data Lane 0",
+        "positive": "DSI_D0P",
+        "negative": "DSI_D0N",
+        "shorterNet": "DSI_D0P",
+        "residualBefore": 52.18,
+        "residualAfter": 2,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "MIPI-DSI Data Lane 1",
+        "positive": "DSI_D1P",
+        "negative": "DSI_D1N",
+        "shorterNet": "DSI_D1N",
+        "residualBefore": 76.03,
+        "residualAfter": 2.01,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "MIPI-DSI Data Lane 2",
+        "positive": "DSI_D2P",
+        "negative": "DSI_D2N",
+        "residualBefore": 5.94,
+        "residualAfter": 5.94,
+        "bumps": 0,
+        "status": "within-tolerance"
+      },
+      {
+        "name": "MIPI-DSI Data Lane 3",
+        "positive": "DSI_D3P",
+        "negative": "DSI_D3N",
+        "shorterNet": "DSI_D3N",
+        "residualBefore": 77.13,
+        "residualAfter": 1.99,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "HDMI TMDS Clock",
+        "positive": "HDMI_TMDS_CLKP",
+        "negative": "HDMI_TMDS_CLKN",
+        "residualBefore": 9.8,
+        "residualAfter": 9.8,
+        "bumps": 0,
+        "status": "within-tolerance"
+      },
+      {
+        "name": "HDMI TMDS Data 0",
+        "positive": "HDMI_TMDS_D0P",
+        "negative": "HDMI_TMDS_D0N",
+        "shorterNet": "HDMI_TMDS_D0P",
+        "residualBefore": 10.88,
+        "residualAfter": 2,
+        "bumps": 2,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "HDMI TMDS Data 1",
+        "positive": "HDMI_TMDS_D1P",
+        "negative": "HDMI_TMDS_D1N",
+        "shorterNet": "HDMI_TMDS_D1P",
+        "residualBefore": 11.44,
+        "residualAfter": 2,
+        "bumps": 1,
+        "status": "tuned",
+        "why": ""
+      },
+      {
+        "name": "HDMI TMDS Data 2",
+        "positive": "HDMI_TMDS_D2P",
+        "negative": "HDMI_TMDS_D2N",
+        "residualBefore": 3.2,
+        "residualAfter": 3.2,
+        "bumps": 0,
+        "status": "within-tolerance"
+      }
+    ]
+  },
+  "pairTrackWidths": {
+    "5": 64,
+    "8.5": 204
   },
   "innerPour": {
     "skipped": "未配置 eda.json innerPour"
@@ -510,10 +1017,14 @@
       "ok": true
     },
     {
+      "name": "tune",
+      "ok": true
+    },
+    {
       "name": "finish",
       "ok": true
     }
   ],
-  "pass": false,
-  "experienceRecorded": true
+  "pass": true,
+  "experienceRecorded": false
 }

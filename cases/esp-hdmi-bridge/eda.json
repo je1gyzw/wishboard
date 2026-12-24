@@ -13,7 +13,7 @@
     }
   ],
   "diffPairRules": {
-    "widthMil": 6.0,
+    "widthMil": 8.5,
     "gapMil": 6.0,
     "guardMil": 12.0
   },
@@ -33,5 +33,20 @@
   },
   "routeRules": {
     "holeToHole": 50
+  },
+  "stackupModel": {
+    "name": "assumed 4-layer 1.6mm (7628 prepreg, h=8.28mil, Er=4.3)",
+    "dielectricHeightMil": 8.28,
+    "er": 4.3,
+    "copperThicknessMil": 1.38,
+    "gapMil": 6.0,
+    "defaultTargetOhm": 100.0,
+    "toleranceOhm": 5.0,
+    "note": "设计阶段假设叠层（非 EDA 叠层实测/板厂确认）；EDA 只读 getStackup() 返回默认 4 层介质，需板厂按实际叠层复核"
+  },
+  "lengthTune": {
+    "enabled": true,
+    "physicalFix": true,
+    "targetResidualMil": 2.0
   }
 }

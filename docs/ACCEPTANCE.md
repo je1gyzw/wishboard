@@ -18,7 +18,7 @@
 | S10 | 槽区探测、违例报告与自动绕行：slotRegions / slotViolations / verify 人工步骤 / `--slot-fix` 精确焊盘/板框/换层绕行与回退 / `run --auto-fix` 槽区 retry | `tests/test_pcb_layout.py`、`tests/test_verify.py`、`tests/test_orchestrator.py::test_auto_fix_pcb_enables_slot_fix_on_slot_drc`、`src/wishboard/pcb.py`、`src/wishboard/orchestrator.py`、`docs/probes/SLOTFIX-VERIFY-COPY.json`、`docs/probes/SLOTFIX-N2-VERIFY.json`、真实 R2/R5 | 通过（单测；N2 精确 RECT/OVAL 焊盘、板框边界、通孔锚点、受控自动过孔与逐项回退、未支持槽区类型上报；环境监测副本 5→0 DRC；`run --auto-fix` 真实二次重试 10/10） |
 | S11 | 排版无经验种子越界保护 | `tests/test_schlayout_split.py::test_plan_fits_sheet_rejects_overflow`、`src/wishboard/schlayout.py` | 通过（单测） |
 | S12 | 布局规则越界回退 + 6 层/内层覆铜（实验）：`row-overflow` 回退、`layers=6`、`innerPour` 局部矩形覆铜 | `tests/test_pcb_layout.py::test_prepare_js_has_layout_overflow_fallback`、`test_inner_pours_config_and_pour_js`、`docs/probes/RULES-MATRIX-AND-MAP-RUN.json`、`docs/probes/SIX-LAYER-VERIFY-2026-12-23.json` | 通过（practice-555 规则开启回退后 0 飞线/0 DRC；esp12f 6 层 0 飞线/0 DRC 且 Gerber 含 G1~G4；局部矩形内层覆铜 pouredCount=1；整板大覆铜仍返回 0） |
-| S13 | 差分对/叠层/层数元数据与实现：IR/WishSpec `board_layers` / `board_thickness_mm` / `differential_pairs`；PCB 创建 EDA 差分对 + `pairClasses` + 叠层读回；verify 检查层数/板厚/差分对；库检索冷启动重试 | `tests/test_ir.py`、`tests/test_pcb_layout.py::test_differential_pairs_config_route_and_layer_fallback`、`tests/test_verify.py::test_check_pcb_verifies_layers_stackup_and_diff_pairs`、`tests/test_library.py`、`cases/esp-hdmi-bridge/out/pcb-report.json` | 通过（单测；新工程真机：4 层启用、叠层读回 1.600mm、9 个差分对创建/回读、0 飞线；**100Ω 阻抗无求解接口，仅记录目标未验证**；差分长度 DRC 9 条未清零，见 R6） |
+| S13 | 差分对/叠层/阻抗设计估算/等长/物理 DRC 修复：IR/WishSpec `board_layers`/`board_thickness_mm`/`differential_pairs`；EDA 差分对创建/回读、`stackupModel` 参数化 100Ω 设计估算（Hammerstad 微带+边耦合近似，verify 标注需板厂复核）；DIFF net class 按设计线宽布线；U 形凸起差分等长（按 EDA 规则容差，最终 DRC 验收/回退）；物理 DRC 修复（同网过孔移位/删冗余、Track-Via 走线外推） | `tests/test_ir.py`、`tests/test_impedance.py`、`tests/test_pcb_tune.py`、`tests/test_pcb_layout.py::test_differential_pairs_config_route_and_layer_fallback`、`tests/test_verify.py::test_check_pcb_verifies_layers_stackup_and_diff_pairs`、`cases/esp-hdmi-bridge/out/pcb-report.json` | 通过（单测 202 项全绿；ESP-HDMI-Bridge 真机：4 层、9 对差分对、设计估算 8.5mil/6mil≈99.72Ω、实际布线 8.5mil×204+5mil×64 段、6 对加凸起调整至残差 ≤2.01mil、其余 3 对容差内、物理过孔移位 1 个、**0 飞线 / 0 DRC**、`verify` **10/10**；限制：EDA 无阻抗求解/校验接口且只读叠层默认参数不可配置，100Ω 为设计估算非实测/板厂确认，间距未单独测量） |
 
 ## 2. 真实嘉立创EDA工程验证
 
@@ -71,21 +71,19 @@
 - **N2 槽区算法增强**：精确 RECT/OVAL 焊盘、板框边界、通孔焊盘锚点、受控自动过孔与逐项回退、未支持槽区类型上报；在修复前环境监测副本 5 条 `Track-Slot Region` 上复验 5→0 DRC（`viasAdded=0`、`unsupported={}`）。证据 `docs/probes/SLOTFIX-N2-VERIFY.json`。
 - **N3 六层/内层覆铜**：`setTheNumberOfCopperLayers(6)` 回读启用铜层=6（Top/Bottom/Inner1-4）；`esp12f-core4l` 副本 6 层完整 pcb **pass=true**（0 飞线/0 DRC/263 走线/37 过孔，Gerber 19 条目含 GTL/GBL/G1~G4 共 6 个铜层）。内层覆铜：创建边框并保存后按层重建，小矩形(800×600) 可得到 1 个 Poured；整板/中等大覆铜重建返回 0；流水线 `innerPour` 局部矩形真机 pass=true（`pouredCount=1`），整板配置 pouredCount=0。`real-verify2` 6 层副本 0 飞线/292 走线/52 过孔，但留 1 条内层 `Track-Slot Region` DRC，槽区脚本在该紧凑板无干净候选。证据 `docs/probes/SIX-LAYER-VERIFY-2026-12-23.json`。
 
-### R6 · ESP-HDMI-Bridge 新工程（2026-12-23）
+### R6 · ESP-HDMI-Bridge 新工程（2026-12-23/24，最终版）
 
 - 需求：ESP32-P4 的 MIPI-DSI 转 HDMI 转接板（LT8912B），40×50mm、1.6mm、4 层，MIPI/LVDS/HDMI 差分 100Ω 目标。
 - 用户确认：仅转接板（MIPI-DSI FPC 15P + LT8912B + HDMI-A，不含 ESP32-P4）；5V 2P 排针 + 板载 3.3V/1.8V LDO。
 - 案例/工程：`cases/esp-hdmi-bridge/`、`design/esp-hdmi-bridge/esp-hdmi-bridge.eprj3`。
 - 流程结果：
   - `plan`（DeepSeek `deepseek-flash`）：生成规格（9 条验收项 + 11 条 missing）与初版 IR；人工按真实库器件与 LT8912B 参考设计校正为 24 器件 / 30 网络 / 129 端点 / 9 差分对；
-  - `map` **24/24** 命中真实库（LT8912B、HDMI-A、FH41-15S-0.5SH、AMS1117-3.3、AMS1117-1.8-EV、HY25MSMD3225JB1R30、XH2.54-2P/4P、Res_0805/CAP_0805）；
-  - `place` 24/24、`repair` 0 未解析、`layout` 自动拆页 3 页并全部通过、`schematic` **129/129**；
-  - `pcb`：启用铜层 `[1,2,15,16]`，`getStackup.totalThickness = 62.993mil = 1.600mm`（只读接口）；9 个差分对全部创建并回读；`pairClasses` width 6mil / gap 6mil / guard 12mil；**0 飞线** / 721 走线 / 58 过孔 / 四份制造文件齐全；**DRC 9 条**（7 条 `differentialPair` 长度容差、1 条 `Hole-Hole`、1 条 `Track-Via`）；
-  - 尝试参数：`pair={skew:8,twist:true}`、`routeRules.holeToHole=50` 后仍未消除长度 DRC；EDA 极速引擎不会自动蛇形等长；
-  - `verify`：**9/10**（仅 `pcb` 失败；其余全通过）。
-- 100Ω 阻抗：无 EDA 阻抗求解/校验 API，且无板厂叠层介质参数；线宽/间距为占位规则，**未验证 100Ω 阻抗管控**；规格 A2/A3/A7/A9 标为 manual/simulation。
-- 证据：`cases/esp-hdmi-bridge/README.md`、`out/pcb-report.json`（含 `stackup`/`differentialPairs`/`pairClasses`/`differentialPairResults`）、`out/verify-report.json`、`out/schematic-report.json`、`out/schlayout-report.json`、`out/Gerber.zip`。
-
+  - `map` **24/24** 命中真实库；`place` 24/24、`repair` 0 未解析、`layout` 自动拆页 3 页并全部通过、`schematic` **129/129**；
+  - `pcb`（最终运行）：启用铜层 `[1,2,15,16]`；9 个差分对全部创建并回读；`stackupModel` 假设四层 1.6mm（h=8.28mil、Er=4.3、铜厚 1.38mil）解出 100Ω 目标线宽 **8.5mil**/间距 6mil（Hammerstad 近似估算 **99.72Ω**，需板厂复核）；EDA 极速布线器忽略 `pairClasses.width`，改为 DIFF net class 以 8.5mil 布线，实际线宽统计 **8.5mil×204 段 + 5mil×64 段**（焊盘/过孔处颈缩；间距未单独测量）；
+  - `tune` 阶段：物理 DRC 修复将 EP 旁独立 GND 过孔从 (1221.62,850.98) 移到同网 EP 铜皮/走线上的 (1197.62,835.98)（删除会断连，移位并抬高尺寸到 20/12mil 以满足 Via Size 规则 0.5/0.3mm 下限）；差分等长用自研 U 形凸起（基于 EDA 实际焊盘 bbox 做避让、按规则容差 10mil/目标残差 2mil、加凸起后统一 DRC 验收否则整体回退）：DSI Clock 33.76→2.00、D0 52.18→2.00、D1 76.03→2.01、D3 77.13→1.99（DSI D2 5.94/HDMI Clock 9.80/HDMI D2 3.20 容差内）；HDMI D0 10.88→2.00（2 个凸起）、D1 11.44→2.00；DRC **8→0**；
+  - 最终 `pcb`：**0 飞线 / 0 DRC / 689 走线 / 59 过孔**，四份制造文件齐全（Gerber 16 条目）；`verify` **10/10**。
+- 100Ω 阻抗说明（重要）：EDA 无阻抗求解/校验 API；`getStackup()` 只读，当前保存叠层读回总厚 1.694mm 且为默认四层介质参数（Dielectric1 FR4 59.449mil、Dielectric2/3 PP 0.465mil），不可修改。因此 `stackupModel` 是设计阶段假设参数，线宽/间距仅为近似公式估算，**不是 EDA 求解、板厂确认或实测结果**；实际布线还存在 5mil 颈缩段，需按板厂实际叠层复核阻抗并做制板阻抗测试。规格 A2/A3/A7/A9 仍标为 manual/simulation。
+- 证据：`cases/esp-hdmi-bridge/README.md`、`out/pcb-report.json`（含 `stackup`/`differentialPairs`/`impedanceDesign`/`pairTrackWidths`/`lengthTune`/`physicalFix`/`drcTune`）、`out/verify-report.json`、`out/schematic-report.json`、`out/schlayout-report.json`、`out/Gerber.zip`。
 ## 3. 尚未验证 / 受限项
 
 | 项 | 现状 |
@@ -97,7 +95,7 @@
 | 热源/禁布规则真实移动案例 | 真实环境工程 separation 4/4 为 alreadyOk（未触发移动）；移动路径由单测/JS 逻辑覆盖 |
 | 2D 功能区块布局 | 已评估（见 `docs/plans/PCB-LAYOUT-V3.md`），暂未替换现有聚类排序 + 兜底打包 |
 | 6 层 / 内层覆铜 / 安装孔 | 6 层：G6-1 回读启用铜层=6；G6-2 `esp12f-core4l` 6 层 0 飞线/0 DRC，Gerber 含 GTL/GBL/G1~G4；`real-verify2` 6 层 0 飞线但 1 条内层穿槽未过 0 DRC。内层覆铜：需先 save 再 rebuild；仅小矩形(800×600)重建出 1 个 Poured，整板/中等大覆铜返回 0，作为实验性 `innerPour` 局部覆铜能力提供。安装孔：未找到独立 Hole API，未自动生成 |
-| 100Ω 差分阻抗 / 差分等长 | EDA 无阻抗求解/校验 API，无法按叠层介质计算 100Ω；当前仅记录 100Ω 目标、按 pairClasses 布线，线宽/间距为占位值。极速自动布线器不会自动蛇形等长，ESP-HDMI-Bridge 9 对中 7 对超过默认 0.254mm 长度容差；可人工修线或后续实现等长/蛇形算法。另 EDA DRC 规则配置名为“JLCPCB Capability(Two Layers Board)”（只读查询），规则切换未做 |
+| 100Ω 差分阻抗 / 差分等长 | 已实现设计阶段估算与后处理：`stackupModel` 参数化求线宽（ESP-HDMI-Bridge 四层 1.6mm 假设→8.5mil/6mil≈99.72Ω）、DIFF net class 按解线宽布线、自研 U 形凸起等长（按 DRC 规则容差，最终 DRC 验收/回退）、物理 DRC 修复（过孔移位/删冗余/走线外推）；真机 0 飞线/0 DRC、verify 10/10。限制：EDA 无阻抗求解/校验 API，叠层只读且当前为默认 4 层参数（厚 1.694mm，不可配），100Ω 为假设模型估算非板厂确认/实测；实际布线 8.5mil×204 + 5mil×64 颈缩段，间距未单独测量 |
 | 客户端 ERC 自动读取 | CLI `sch_Drc.check` 不支持；由 `verify` 确定性电气预检部分替代 |
 | 开放平台选型/报价 | 依赖接口权限审核，当前未接入 `parts`/`quote` |
 | 固件 / 硬件打板 | 按约定本阶段暂缓 |

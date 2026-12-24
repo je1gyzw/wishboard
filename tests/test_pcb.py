@@ -73,14 +73,15 @@ def test_run_writes_report_and_passes(tmp_path: Path, monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(pcb_mod, "run_invoke", fake_invoke)
     report = pcb_mod.run(case, "session-x", out_dir=tmp_path / "out")
-    # prepare → route → finish：槽区绕行默认关闭（实测会破坏走线）
-    assert len(calls) == 3
+    # prepare → route → tune（物理修复/等长）→ finish：槽区绕行默认关闭（实测会破坏走线）
+    assert len(calls) == 4
     assert report["slotFix"]["skipped"].startswith("disabled")
+    assert report["stages"][2]["name"] == "tune"
 
     calls.clear()
     pcb_mod.run(case, "session-x", out_dir=tmp_path / "out2", slot_fix=True)
     # 显式打开才多一个 slotfix 阶段
-    assert len(calls) == 4
+    assert len(calls) == 5
     assert report["pass"] is True
     assert report["drc"] == 0
     written = json.loads((case / "out" / "pcb-report.json").read_text(encoding="utf-8"))

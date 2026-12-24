@@ -1,12 +1,12 @@
 {
   "case": "esp-hdmi-bridge",
-  "pass": false,
+  "pass": true,
   "summary": {
     "total": 10,
-    "passed": 9,
-    "failed": 1
+    "passed": 10,
+    "failed": 0
   },
-  "checkedAt": "2026-12-23T16:37:32+00:00",
+  "checkedAt": "2026-12-24T13:14:23+00:00",
   "checks": [
     {
       "id": "ir",
@@ -67,8 +67,8 @@
     {
       "id": "pcb",
       "title": "PCB 布通与 DRC",
-      "ok": false,
-      "detail": "飞线 0、DRC 9、走线 721、过孔 58；4 层；叠层板厚读回 1.600mm（目标 1.6mm；EDA 只读）；差分对 9 对已创建/回读；差分阻抗目标 100.0Ω（无阻抗求解接口，未自动验证）",
+      "ok": true,
+      "detail": "飞线 0、DRC 0、走线 689、过孔 59；4 层；叠层板厚读回 1.694mm（目标 1.6mm；EDA 只读）；差分对 9 对已创建/回读；差分阻抗设计估算 9 对 目标 100.0Ω（宽 8.5mil/距 6.0mil；布线实际线宽 5mil×64、8.5mil×204 段，模型 assumed 4-layer 1.6mm (7628 prepreg, h=8.28mil, Er=4.3)，需板厂复核）；差分等长 9 对（加凸起调整 6 对、容差内 3 对，最大残差 9.80mil / 容差 10.00mil）；物理 DRC 修复：移动过孔 1、删除冗余过孔 0、走线外推 0",
       "evidence": "out/pcb-report.json"
     },
     {
@@ -79,10 +79,6 @@
       "evidence": "out/"
     }
   ],
-  "failed": [
-    "pcb"
-  ],
-  "nextActions": [
-    "运行 wishboard pcb <case> --session <id>，修复 DRC/飞线（可调整板框或 eda.json 的 gapMil）"
-  ]
+  "failed": [],
+  "nextActions": []
 }
