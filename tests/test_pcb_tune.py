@@ -129,3 +129,23 @@ def test_fixed_placement_config_and_prepare_js(tmp_path: Path) -> None:
     js = P._prepare_js((50.0, 40.0), fixed_placement=fixed)
     assert "__FIXED_PLACEMENT__" not in js
     assert "out.fixedPlacement" in js and '"J1"' in js and "-90.0" in js
+
+
+def test_mounting_holes_config_and_prepare_js(tmp_path: Path) -> None:
+    case = _make_case(tmp_path)
+    eda = json.loads((case / "eda.json").read_text(encoding="utf-8"))
+    eda["mountingHoles"] = [
+        {"padNumber": "MH1", "xMm": 4.0, "yMm": 35.5, "holeMm": 3.2, "padMm": 5.8},
+        {"xMm": 46.0, "yMm": 4.5, "holeMm": 3.2, "padMm": 5.8, "net": "GND"},
+        {"xMm": 1.0, "yMm": 1.0, "holeMm": 3.0, "padMm": 3.0},
+        "bad",
+    ]
+    (case / "eda.json").write_text(json.dumps(eda), encoding="utf-8")
+    holes = P._mounting_holes(case)
+    assert holes == [
+        {"padNumber": "MH1", "xMm": 4.0, "yMm": 35.5, "holeMm": 3.2, "padMm": 5.8, "net": ""},
+        {"padNumber": "MH2", "xMm": 46.0, "yMm": 4.5, "holeMm": 3.2, "padMm": 5.8, "net": "GND"},
+    ]
+    js = P._prepare_js((50.0, 40.0), mounting_holes=holes)
+    assert "__MOUNTING_HOLES__" not in js
+    assert "out.mountingHoles" in js and "MH1" in js

@@ -3,7 +3,7 @@
   "projectName": "esp-hdmi-bridge-4edge",
   "pcbName": "PCB1",
   "pcbUuid": "18f6f3de1d3a40ec",
-  "sessionId": "d07d4226-adc4-49d6-878b-1f65eb0728aa",
+  "sessionId": "9241acfe-ee3d-477d-96cb-f74b94cd108d",
   "sourceSchematic": "Schematic1",
   "grid": {
     "used": false,
@@ -23,8 +23,8 @@
   ],
   "components": 24,
   "utilizationPct": 38,
-  "tracks": 624,
-  "vias": 55,
+  "tracks": 704,
+  "vias": 65,
   "ratlines": 0,
   "routeState": "completed",
   "drc": 0,
@@ -77,7 +77,7 @@
   "files": {
     "Gerber.zip": {
       "saved": true,
-      "size": 52613
+      "size": 57822
     },
     "BOM.csv": {
       "saved": true,
@@ -85,7 +85,7 @@
     },
     "PickAndPlace.csv": {
       "saved": true,
-      "size": 7008
+      "size": 7012
     },
     "Netlist.net": {
       "saved": true,
@@ -517,8 +517,8 @@
         "positive": "DSI_CLKP",
         "negative": "DSI_CLKN",
         "shorterNet": "DSI_CLKP",
-        "residualBefore": 62.88,
-        "residualAfter": 2,
+        "residualBefore": 161.11,
+        "residualAfter": 1.99,
         "bumps": 1,
         "status": "tuned",
         "why": ""
@@ -550,7 +550,7 @@
         "positive": "DSI_D2P",
         "negative": "DSI_D2N",
         "shorterNet": "DSI_D2P",
-        "residualBefore": 193.03,
+        "residualBefore": 71.51,
         "residualAfter": 1.99,
         "bumps": 1,
         "status": "tuned",
@@ -561,8 +561,8 @@
         "positive": "DSI_D3P",
         "negative": "DSI_D3N",
         "shorterNet": "DSI_D3P",
-        "residualBefore": 142.15,
-        "residualAfter": 2.01,
+        "residualBefore": 164.93,
+        "residualAfter": 1.99,
         "bumps": 1,
         "status": "tuned",
         "why": ""
@@ -581,8 +581,8 @@
         "positive": "HDMI_TMDS_D0P",
         "negative": "HDMI_TMDS_D0N",
         "shorterNet": "HDMI_TMDS_D0N",
-        "residualBefore": 13.04,
-        "residualAfter": 2,
+        "residualBefore": 11.41,
+        "residualAfter": 2.01,
         "bumps": 1,
         "status": "tuned",
         "why": ""
@@ -629,8 +629,8 @@
           "positive": "DSI_CLKP",
           "negative": "DSI_CLKN",
           "shorterNet": "DSI_CLKP",
-          "residualBefore": 62.88,
-          "residualAfter": 2,
+          "residualBefore": 161.11,
+          "residualAfter": 1.99,
           "bumps": 1,
           "status": "tuned",
           "why": ""
@@ -662,7 +662,7 @@
           "positive": "DSI_D2P",
           "negative": "DSI_D2N",
           "shorterNet": "DSI_D2P",
-          "residualBefore": 193.03,
+          "residualBefore": 71.51,
           "residualAfter": 1.99,
           "bumps": 1,
           "status": "tuned",
@@ -673,8 +673,8 @@
           "positive": "DSI_D3P",
           "negative": "DSI_D3N",
           "shorterNet": "DSI_D3P",
-          "residualBefore": 142.15,
-          "residualAfter": 2.01,
+          "residualBefore": 164.93,
+          "residualAfter": 1.99,
           "bumps": 1,
           "status": "tuned",
           "why": ""
@@ -693,8 +693,8 @@
           "positive": "HDMI_TMDS_D0P",
           "negative": "HDMI_TMDS_D0N",
           "shorterNet": "HDMI_TMDS_D0N",
-          "residualBefore": 13.04,
-          "residualAfter": 2,
+          "residualBefore": 11.41,
+          "residualAfter": 2.01,
           "bumps": 1,
           "status": "tuned",
           "why": ""
@@ -720,8 +720,8 @@
       ]
     },
     "pairTrackWidths": {
-      "5": 60,
-      "8.5": 189
+      "5": 65,
+      "8.5": 226
     },
     "physicalFix": {
       "deletedVias": [],
@@ -731,7 +731,7 @@
     },
     "note": "已应用物理修复/等长，DRC 6→0",
     "timings": {
-      "total": 32394
+      "total": 10052
     }
   },
   "physicalFix": {
@@ -749,8 +749,8 @@
         "positive": "DSI_CLKP",
         "negative": "DSI_CLKN",
         "shorterNet": "DSI_CLKP",
-        "residualBefore": 62.88,
-        "residualAfter": 2,
+        "residualBefore": 161.11,
+        "residualAfter": 1.99,
         "bumps": 1,
         "status": "tuned",
         "why": ""
@@ -782,7 +782,7 @@
         "positive": "DSI_D2P",
         "negative": "DSI_D2N",
         "shorterNet": "DSI_D2P",
-        "residualBefore": 193.03,
+        "residualBefore": 71.51,
         "residualAfter": 1.99,
         "bumps": 1,
         "status": "tuned",
@@ -793,8 +793,8 @@
         "positive": "DSI_D3P",
         "negative": "DSI_D3N",
         "shorterNet": "DSI_D3P",
-        "residualBefore": 142.15,
-        "residualAfter": 2.01,
+        "residualBefore": 164.93,
+        "residualAfter": 1.99,
         "bumps": 1,
         "status": "tuned",
         "why": ""
@@ -813,8 +813,8 @@
         "positive": "HDMI_TMDS_D0P",
         "negative": "HDMI_TMDS_D0N",
         "shorterNet": "HDMI_TMDS_D0N",
-        "residualBefore": 13.04,
-        "residualAfter": 2,
+        "residualBefore": 11.41,
+        "residualAfter": 2.01,
         "bumps": 1,
         "status": "tuned",
         "why": ""
@@ -840,8 +840,8 @@
     ]
   },
   "pairTrackWidths": {
-    "5": 60,
-    "8.5": 189
+    "5": 65,
+    "8.5": 226
   },
   "innerPour": {
     "skipped": "未配置 eda.json innerPour"
@@ -893,10 +893,10 @@
     },
     {
       "ref": "J3",
-      "xMm": 33.5,
+      "xMm": 38.3,
       "yMm": 35.39,
       "rotation": 0,
-      "x": 1319,
+      "x": 1508,
       "y": 1393
     },
     {
@@ -917,18 +917,18 @@
     },
     {
       "ref": "U2",
-      "xMm": 21,
+      "xMm": 24,
       "yMm": 34.3,
       "rotation": 0,
-      "x": 827,
+      "x": 945,
       "y": 1350
     },
     {
       "ref": "U3",
-      "xMm": 8,
+      "xMm": 11.9,
       "yMm": 33,
       "rotation": 0,
-      "x": 315,
+      "x": 469,
       "y": 1299
     },
     {
@@ -941,18 +941,18 @@
     },
     {
       "ref": "C1",
-      "xMm": 27.6,
+      "xMm": 31.4,
       "yMm": 33.5,
       "rotation": 90,
-      "x": 1087,
+      "x": 1236,
       "y": 1319
     },
     {
       "ref": "C2",
-      "xMm": 14.4,
+      "xMm": 17.8,
       "yMm": 33,
       "rotation": 90,
-      "x": 567,
+      "x": 701,
       "y": 1299
     },
     {
@@ -1068,6 +1068,41 @@
       "y": 1004
     }
   ],
+  "mountingHoles": [
+    {
+      "id": "03f07584c71fc9f5",
+      "padNumber": "MH1",
+      "xMm": 4,
+      "yMm": 35.5,
+      "holeMm": 3.2,
+      "padMm": 5.8
+    },
+    {
+      "id": "2ac45fc01b76067f",
+      "padNumber": "MH2",
+      "xMm": 46,
+      "yMm": 35.5,
+      "holeMm": 3.2,
+      "padMm": 5.8
+    },
+    {
+      "id": "808563d3b6d172e6",
+      "padNumber": "MH3",
+      "xMm": 4,
+      "yMm": 4.5,
+      "holeMm": 3.2,
+      "padMm": 5.8
+    },
+    {
+      "id": "68e27aed6b10b272",
+      "padNumber": "MH4",
+      "xMm": 46,
+      "yMm": 4.5,
+      "holeMm": 3.2,
+      "padMm": 5.8
+    }
+  ],
+  "drcRuleName": "JLCPCB Capability(Two Layers Board)",
   "stages": [
     {
       "name": "prepare",

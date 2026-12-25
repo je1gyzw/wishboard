@@ -15,7 +15,7 @@
       "rotation": -90
     },
     "J3": {
-      "xMm": 33.5,
+      "xMm": 38.3,
       "yMm": 35.39,
       "rotation": 0
     },
@@ -30,12 +30,12 @@
       "rotation": -90
     },
     "U2": {
-      "xMm": 21.0,
+      "xMm": 24.0,
       "yMm": 34.3,
       "rotation": 0
     },
     "U3": {
-      "xMm": 8.0,
+      "xMm": 11.9,
       "yMm": 33.0,
       "rotation": 0
     },
@@ -45,12 +45,12 @@
       "rotation": 0
     },
     "C1": {
-      "xMm": 27.6,
+      "xMm": 31.4,
       "yMm": 33.5,
       "rotation": 90
     },
     "C2": {
-      "xMm": 14.4,
+      "xMm": 17.8,
       "yMm": 33.0,
       "rotation": 90
     },
@@ -154,5 +154,39 @@
     "enabled": true,
     "physicalFix": true,
     "targetResidualMil": 2.0
-  }
+  },
+  "mountingHoles": [
+    {
+      "padNumber": "MH1",
+      "xMm": 4.0,
+      "yMm": 35.5,
+      "holeMm": 3.2,
+      "padMm": 5.8,
+      "net": ""
+    },
+    {
+      "padNumber": "MH2",
+      "xMm": 46.0,
+      "yMm": 35.5,
+      "holeMm": 3.2,
+      "padMm": 5.8,
+      "net": ""
+    },
+    {
+      "padNumber": "MH3",
+      "xMm": 4.0,
+      "yMm": 4.5,
+      "holeMm": 3.2,
+      "padMm": 5.8,
+      "net": ""
+    },
+    {
+      "padNumber": "MH4",
+      "xMm": 46.0,
+      "yMm": 4.5,
+      "holeMm": 3.2,
+      "padMm": 5.8,
+      "net": ""
+    }
+  ]
 }

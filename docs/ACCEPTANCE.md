@@ -87,10 +87,10 @@
 ### R7 · ESP-HDMI-Bridge 四边接口布局新工程（2026-12-25）
 
 - 目标：参考开源工程把 4 个接口连接器分别放到板子四边；独立新建工程 `design/esp-hdmi-bridge-4edge/esp-hdmi-bridge-4edge.eprj3` 与案例 `cases/esp-hdmi-bridge-4edge/`（50×40mm 横向，4 层；原理图复用同一 24 器件/30 网络/129 端点）。
-- 实现：`pcb.py` 新增 `eda.json.fixedPlacement`（mm 坐标、板左下角原点、器件外框中心、可选 rotation 度）在 PREPARE 阶段最后覆盖自动摆位；新案例用 24 个固定坐标实现 HDMI J2 左（-90°）、MIPI-DSI J1 右（-90°）、5V J3 上、I2C J4 下，U1 居中旋转 -90° 并留出左侧/上方引脚扇出通道，去耦电容移到 U1 下方双排与电源区。
-- 结果：`place` 24/24、`layout` 3 页通过、`schematic` 129/129；`pcb`：**0 飞线 / 0 DRC / 624 走线 / 55 过孔**，`tune` 起点 6 条差分长度 DRC → 0（DSI 5 对 + HDMI D0 加凸起至残差 1.99–2.01mil，HDMI Clock 6.52 / D1 9.78 / D2 9.21 容差内），实际差分线宽 8.5mil×189 + 5mil×60 段，物理修复无触发；`verify` **10/10**。
-- 限制：参考图四角 GND 安装孔未添加（流水线无安装孔生成能力）；100Ω 仍为 `stackupModel` 假设叠层设计估算，需板厂复核；布线实际有 5mil 颈缩段。
-- 证据：`cases/esp-hdmi-bridge-4edge/README.md`、`out/pcb-report.json`、`out/verify-report.json`、`out/Gerber.zip`、`tests/test_pcb_tune.py::test_fixed_placement_config_and_prepare_js`。
+- 实现：`pcb.py` 新增 `eda.json.fixedPlacement`（mm 坐标、板左下角原点、器件外框中心、可选 rotation 度）在 PREPARE 阶段最后覆盖自动摆位；新案例用 24 个固定坐标实现 HDMI J2 左（-90°）、MIPI-DSI J1 右（-90°）、5V J3 上、I2C J4 下，U1 居中旋转 -90° 并留出左侧/上方引脚扇出通道，去耦电容移到 U1 下方双排与电源区；新增 `mountingHoles` 生成板角 4 个 M3 安装孔（3.2mm 孔/5.8mm 焊环，钻带 T05C3.20×4）。
+- 结果：`place` 24/24、`layout` 3 页通过、`schematic` 129/129；`pcb`：**0 飞线 / 0 DRC / 704 走线 / 65 过孔**，`tune` 起点 6 条差分长度 DRC → 0（DSI 5 对 + HDMI D0 加凸起至残差 1.99–2.01mil，HDMI Clock 6.52 / D1 9.78 / D2 9.21 容差内），实际差分线宽 8.5mil×226 + 5mil×65 段，物理修复无触发；`verify` **10/10**。
+- 打板前复核：见 `cases/esp-hdmi-bridge-4edge/DESIGN-REVIEW.md`（已核对 Gerber/钻孔/网络/连接器方向/BOM 料号；待人工确认项：无源器件 BOM 缺 LCSC 料号与耐压规格、板厂叠层与 100Ω 复核、当前 DRC 规则名 Two Layers Board 但关键规则不低于多层规则、LT8912B HPD/去耦/ESD/测试点等参考设计细节、安装孔未接 GND 与螺丝头间隙）。
+- 证据：`cases/esp-hdmi-bridge-4edge/README.md`、`DESIGN-REVIEW.md`、`out/pcb-report.json`、`out/verify-report.json`、`out/Gerber.zip`、`tests/test_pcb_tune.py::test_fixed_placement_config_and_prepare_js`、`test_mounting_holes_config_and_prepare_js`。
 
 ## 3. 尚未验证 / 受限项
 

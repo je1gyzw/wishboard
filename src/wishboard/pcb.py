@@ -561,6 +561,40 @@ if (FIXED && Object.keys(FIXED).length) {
   }
 }
 
+// 11) 机械安装孔（非 BOM 焊盘孔：layer 12 通孔金属化焊环，net 默认空避免新增飞线）
+const MHOLES = __MOUNTING_HOLES__;
+out.mountingHoles = [];
+if (MHOLES && MHOLES.length) {
+  const MH_MM = 39.3700787402;
+  try {
+    const oldPads = await eda.pcb_PrimitivePad.getAll() || [];
+    for (const op of oldPads) {
+      const opn = String(op.padNumber || '');
+      if (opn.indexOf('MH') === 0) { try { await eda.pcb_PrimitivePad.delete(String(op.primitiveId || '')); } catch (e2) {} }
+    }
+  } catch (e) {}
+  const mhSmp = { topSolderMask: 2, bottomSolderMask: 2, topPasteMask: 0, bottomPasteMask: 0 };
+  for (let mhi = 0; mhi < MHOLES.length; mhi++) {
+    const mh = MHOLES[mhi] || {};
+    const mhNum = String(mh.padNumber || ('MH' + (mhi + 1)));
+    try {
+      const cr = await eda.pcb_PrimitivePad.create(
+        12, mhNum,
+        Number(mh.xMm) * MH_MM, Number(mh.yMm) * MH_MM, 0,
+        ['ELLIPSE', Number(mh.padMm) * MH_MM, Number(mh.padMm) * MH_MM],
+        String(mh.net || ''),
+        ['ROUND', Number(mh.holeMm) * MH_MM],
+        0, 0, 0, true, 0, [], mhSmp, null, false
+      );
+      out.mountingHoles.push({
+        id: cr && cr.getState_PrimitiveId ? cr.getState_PrimitiveId() : '',
+        padNumber: mhNum, xMm: Number(mh.xMm), yMm: Number(mh.yMm),
+        holeMm: Number(mh.holeMm), padMm: Number(mh.padMm),
+      });
+    } catch (e) { out.mountingHoles.push({ padNumber: mhNum, err: String(e && e.message || e).slice(0, 80) }); }
+  }
+}
+
 await eda.pcb_Document.save();
 out.projectId = projectId;
 out.pcbUuid = pcb.uuid;
@@ -1566,6 +1600,7 @@ try { out.files['Gerber.zip'] = await saveIt(await eda.pcb_ManufactureData.getGe
 try { out.files['BOM.csv'] = await saveIt(await eda.pcb_ManufactureData.getBomFile('wb_bom', 'csv'), 'BOM.csv', 'text/csv'); } catch (e) { out.files['BOM.csv'] = 'ERR ' + String(e && e.message || e).slice(0, 80); }
 try { out.files['PickAndPlace.csv'] = await saveIt(await eda.pcb_ManufactureData.getPickAndPlaceFile('wb_pnp', 'csv', 'mm'), 'PickAndPlace.csv', 'text/csv'); } catch (e) { out.files['PickAndPlace.csv'] = 'ERR ' + String(e && e.message || e).slice(0, 80); }
 try { out.files['Netlist.net'] = await saveIt(await eda.pcb_ManufactureData.getNetlistFile('wb_netlist'), 'Netlist.net', 'text/plain'); } catch (e) { out.files['Netlist.net'] = 'ERR ' + String(e && e.message || e).slice(0, 80); }
+try { out.drcRuleName = await eda.pcb_Drc.getCurrentRuleConfigurationName(); } catch (e) { out.drcRuleName = ''; }
 return out;
 """
 
@@ -1741,6 +1776,7 @@ def _prepare_with_retry(
     layers: int | None = None,
     differential_pairs: list[dict] | None = None,
     fixed_placement: dict | None = None,
+    mounting_holes: list[dict] | None = None,
 ) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
@@ -1748,7 +1784,7 @@ def _prepare_with_retry(
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan, layers, differential_pairs, fixed_placement), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan, layers, differential_pairs, fixed_placement, mounting_holes), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -2009,6 +2045,39 @@ def _edge_refs(case: Path) -> list:
     return out
 
 
+def _mounting_holes(case: Path) -> list[dict]:
+    # eda.json 的 mountingHoles：机械安装孔（mm；通孔金属化焊环，net 默认空，不参与 BOM）
+    config = case / "eda.json"
+    if not config.exists():
+        return []
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    raw = data.get("mountingHoles") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return []
+    out: list[dict] = []
+    for idx, item in enumerate(raw, start=1):
+        if not isinstance(item, dict):
+            continue
+        try:
+            x_mm = float(item.get("xMm"))
+            y_mm = float(item.get("yMm"))
+            hole_mm = float(item.get("holeMm"))
+            pad_mm = float(item.get("padMm"))
+        except (TypeError, ValueError):
+            continue
+        if hole_mm <= 0 or pad_mm <= hole_mm:
+            continue
+        out.append({
+            "padNumber": str(item.get("padNumber") or f"MH{idx}"),
+            "xMm": x_mm, "yMm": y_mm, "holeMm": hole_mm, "padMm": pad_mm,
+            "net": str(item.get("net") or ""),
+        })
+    return out
+
+
 def _fixed_placement(case: Path) -> dict:
     # eda.json 的 fixedPlacement：{ref: {xMm, yMm, rotation?}}，mm 坐标、板左下角原点、器件外框中心。
     config = case / "eda.json"
@@ -2048,6 +2117,7 @@ def _prepare_js(
     layers: int | None = None,
     differential_pairs: list[dict] | None = None,
     fixed_placement: dict | None = None,
+    mounting_holes: list[dict] | None = None,
 ) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
@@ -2064,6 +2134,7 @@ def _prepare_js(
         .replace("__LAYERS__", "null" if layers is None else str(int(layers)))
         .replace("__DIFF_PAIRS__", json.dumps(differential_pairs or [], ensure_ascii=False))
         .replace("__FIXED_PLACEMENT__", json.dumps(fixed_placement or {}, ensure_ascii=False))
+        .replace("__MOUNTING_HOLES__", json.dumps(mounting_holes or [], ensure_ascii=False))
     )
 
 
@@ -2159,7 +2230,7 @@ def run(
 
     prepared = _prepare_with_retry(
         session, size, timeout_ms, gap_mil, _module_order(case), _via_pads(case), _edge_refs(case),
-        layout_plan, copper_layers, differential_pairs, _fixed_placement(case),
+        layout_plan, copper_layers, differential_pairs, _fixed_placement(case), _mounting_holes(case),
     )
     stages.append(StageResult("prepare", True, prepared))
 
@@ -2267,6 +2338,8 @@ def run(
         "layoutPlan": layout_plan.get("summary"),
         "layoutRules": prepared.get("layoutRules"),
         "fixedPlacement": prepared.get("fixedPlacement"),
+        "mountingHoles": prepared.get("mountingHoles") or [],
+        "drcRuleName": finished.get("drcRuleName") or "",
         "stages": [{"name": s.name, "ok": s.ok} for s in stages],
     }
     report["pass"] = report["ratlines"] == 0 and report["drc"] == 0
