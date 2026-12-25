@@ -1,0 +1,114 @@
+{
+  "name": "esp-hdmi-bridge-4edge",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-24 21:45:13",
+  "updated_at": "2026-12-24 21:45:13",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "由 WishBoard 生成：esp-hdmi-bridge-4edge",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "faa87f579ade1ca2",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "48dc7c239b2a77ee": {
+        "uuid": "48dc7c239b2a77ee",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "b307d0c8bc256c53": {
+        "uuid": "b307d0c8bc256c53",
+        "name": "Schematic1",
+        "board": "48dc7c239b2a77ee",
+        "source": "",
+        "version": "1798120310385",
+        "updateTime": 1798120310385
+      }
+    },
+    "sheets": {
+      "649b0d0f3d85592b": {
+        "uuid": "649b0d0f3d85592b",
+        "title": "HDMI输出与配置",
+        "schematic_uuid": "b307d0c8bc256c53",
+        "zIndex": 2,
+        "source": "",
+        "version": "1798120297284",
+        "updateTime": 1798120297284
+      },
+      "74c270e1d11066be": {
+        "uuid": "74c270e1d11066be",
+        "title": "MIPI输入与桥接",
+        "schematic_uuid": "b307d0c8bc256c53",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798120304770",
+        "updateTime": 1798120304770
+      },
+      "d48058853900d034": {
+        "uuid": "d48058853900d034",
+        "title": "P1",
+        "schematic_uuid": "b307d0c8bc256c53",
+        "zIndex": 3,
+        "source": "",
+        "version": "1798120310385",
+        "updateTime": 1798120310385
+      }
+    },
+    "pcbs": {
+      "18f6f3de1d3a40ec": {
+        "uuid": "18f6f3de1d3a40ec",
+        "title": "PCB1",
+        "board": "48dc7c239b2a77ee",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798169204836",
+        "updateTime": 1798169204836
+      }
+    },
+    "panels": {
+      "f2d722b0cb132a96": {
+        "uuid": "f2d722b0cb132a96",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "faa87f579ade1ca2",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

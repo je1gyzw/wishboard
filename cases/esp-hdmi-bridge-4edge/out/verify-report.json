@@ -1,0 +1,84 @@
+{
+  "case": "esp-hdmi-bridge-4edge",
+  "pass": true,
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0
+  },
+  "checkedAt": "2026-12-25T03:27:29+00:00",
+  "checks": [
+    {
+      "id": "ir",
+      "title": "IR 结构自检",
+      "ok": true,
+      "detail": "器件 24 / 网络 30 / 端点 129，电源地网络 4 个",
+      "evidence": "ir.json"
+    },
+    {
+      "id": "mapping",
+      "title": "器件映射完整性",
+      "ok": true,
+      "detail": "已匹配 24 / 24",
+      "evidence": "devices.json"
+    },
+    {
+      "id": "i2cPullups",
+      "title": "I2C 上拉检查",
+      "ok": true,
+      "detail": "I2C 网络 2 条：I2C_SDA、I2C_SCL，均有上拉到电源",
+      "evidence": "ir.json"
+    },
+    {
+      "id": "decoupling",
+      "title": "去耦电容覆盖",
+      "ok": true,
+      "detail": "检查 3 个有电源/地的 IC；所有电源轨均有对地去耦电容",
+      "evidence": "ir.json"
+    },
+    {
+      "id": "powerGround",
+      "title": "电源/地命名一致性",
+      "ok": true,
+      "detail": "电源/地网络 kind 与命名一致",
+      "evidence": "ir.json"
+    },
+    {
+      "id": "project",
+      "title": "设计工程文件",
+      "ok": true,
+      "detail": "工程 esp-hdmi-bridge-4edge.eprj3；原理图源文件 3 个，PCB 源文件 1 个",
+      "evidence": "eda.json"
+    },
+    {
+      "id": "schematic",
+      "title": "原理图逐引脚一致",
+      "ok": true,
+      "detail": "一致 129/129；未连 0、名字不符 0、悬空脚误连 0",
+      "evidence": "out/schematic-report.json"
+    },
+    {
+      "id": "layout",
+      "title": "原理图排版与规则",
+      "ok": true,
+      "detail": "页数 3；失败页：无；重叠 0、压标题栏 0",
+      "evidence": "out/schlayout-report.json"
+    },
+    {
+      "id": "pcb",
+      "title": "PCB 布通与 DRC",
+      "ok": true,
+      "detail": "飞线 0、DRC 0、走线 624、过孔 55；4 层；叠层板厚读回 1.694mm（目标 1.6mm；EDA 只读）；差分对 9 对已创建/回读；差分阻抗设计估算 9 对 目标 100.0Ω（宽 8.5mil/距 6.0mil；布线实际线宽 5mil×60、8.5mil×189 段，模型 assumed 4-layer 1.6mm (7628 prepreg, h=8.28mil, Er=4.3)，需板厂复核）；差分等长 9 对（加凸起调整 6 对、容差内 3 对，最大残差 9.78mil / 容差 10.00mil）",
+      "evidence": "out/pcb-report.json"
+    },
+    {
+      "id": "artifacts",
+      "title": "制造文件完整性",
+      "ok": true,
+      "detail": "四份制造文件齐全且有效；Gerber 条目 16 个",
+      "evidence": "out/"
+    }
+  ],
+  "failed": [],
+  "nextActions": []
+}

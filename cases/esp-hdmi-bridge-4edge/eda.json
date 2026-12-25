@@ -1,0 +1,158 @@
+{
+  "eprj3": "design/esp-hdmi-bridge-4edge/esp-hdmi-bridge-4edge.eprj3",
+  "gapMil": 50,
+  "layers": 4,
+  "edgeRefs": [],
+  "fixedPlacement": {
+    "J1": {
+      "xMm": 45.2,
+      "yMm": 20.0,
+      "rotation": -90
+    },
+    "J2": {
+      "xMm": 8.25,
+      "yMm": 20.0,
+      "rotation": -90
+    },
+    "J3": {
+      "xMm": 33.5,
+      "yMm": 35.39,
+      "rotation": 0
+    },
+    "J4": {
+      "xMm": 22.0,
+      "yMm": 4.53,
+      "rotation": 0
+    },
+    "U1": {
+      "xMm": 27.5,
+      "yMm": 19.8,
+      "rotation": -90
+    },
+    "U2": {
+      "xMm": 21.0,
+      "yMm": 34.3,
+      "rotation": 0
+    },
+    "U3": {
+      "xMm": 8.0,
+      "yMm": 33.0,
+      "rotation": 0
+    },
+    "Y1": {
+      "xMm": 36.3,
+      "yMm": 17.8,
+      "rotation": 0
+    },
+    "C1": {
+      "xMm": 27.6,
+      "yMm": 33.5,
+      "rotation": 90
+    },
+    "C2": {
+      "xMm": 14.4,
+      "yMm": 33.0,
+      "rotation": 90
+    },
+    "C3": {
+      "xMm": 17.2,
+      "yMm": 9.2,
+      "rotation": 0
+    },
+    "C4": {
+      "xMm": 21.8,
+      "yMm": 9.2,
+      "rotation": 0
+    },
+    "C5": {
+      "xMm": 26.4,
+      "yMm": 9.2,
+      "rotation": 0
+    },
+    "C6": {
+      "xMm": 31.0,
+      "yMm": 9.2,
+      "rotation": 0
+    },
+    "C7": {
+      "xMm": 23.0,
+      "yMm": 11.8,
+      "rotation": 0
+    },
+    "C8": {
+      "xMm": 27.6,
+      "yMm": 11.8,
+      "rotation": 0
+    },
+    "C9": {
+      "xMm": 32.2,
+      "yMm": 11.8,
+      "rotation": 0
+    },
+    "C10": {
+      "xMm": 36.8,
+      "yMm": 21.2,
+      "rotation": 0
+    },
+    "C11": {
+      "xMm": 36.8,
+      "yMm": 12.8,
+      "rotation": 0
+    },
+    "C12": {
+      "xMm": 20.0,
+      "yMm": 14.3,
+      "rotation": 0
+    },
+    "R1": {
+      "xMm": 36.8,
+      "yMm": 10.0,
+      "rotation": 0
+    },
+    "R2": {
+      "xMm": 36.8,
+      "yMm": 6.8,
+      "rotation": 0
+    },
+    "R3": {
+      "xMm": 36.8,
+      "yMm": 23.8,
+      "rotation": 0
+    },
+    "R4": {
+      "xMm": 20.5,
+      "yMm": 25.5,
+      "rotation": 0
+    }
+  },
+  "diffPairRules": {
+    "widthMil": 8.5,
+    "gapMil": 6.0,
+    "guardMil": 12.0
+  },
+  "layoutRules": {
+    "enabled": false
+  },
+  "diffPairEngine": {
+    "skew": 8,
+    "twist": true
+  },
+  "routeRules": {
+    "holeToHole": 50
+  },
+  "stackupModel": {
+    "name": "assumed 4-layer 1.6mm (7628 prepreg, h=8.28mil, Er=4.3)",
+    "dielectricHeightMil": 8.28,
+    "er": 4.3,
+    "copperThicknessMil": 1.38,
+    "gapMil": 6.0,
+    "defaultTargetOhm": 100.0,
+    "toleranceOhm": 5.0,
+    "note": "设计阶段假设叠层（非 EDA 叠层实测/板厂确认）；EDA 只读 getStackup() 返回默认 4 层介质，需板厂按实际叠层复核"
+  },
+  "lengthTune": {
+    "enabled": true,
+    "physicalFix": true,
+    "targetResidualMil": 2.0
+  }
+}

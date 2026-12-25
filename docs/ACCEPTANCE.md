@@ -84,6 +84,14 @@
   - 最终 `pcb`：**0 飞线 / 0 DRC / 689 走线 / 59 过孔**，四份制造文件齐全（Gerber 16 条目）；`verify` **10/10**。
 - 100Ω 阻抗说明（重要）：EDA 无阻抗求解/校验 API；`getStackup()` 只读，当前保存叠层读回总厚 1.694mm 且为默认四层介质参数（Dielectric1 FR4 59.449mil、Dielectric2/3 PP 0.465mil），不可修改。因此 `stackupModel` 是设计阶段假设参数，线宽/间距仅为近似公式估算，**不是 EDA 求解、板厂确认或实测结果**；实际布线还存在 5mil 颈缩段，需按板厂实际叠层复核阻抗并做制板阻抗测试。规格 A2/A3/A7/A9 仍标为 manual/simulation。
 - 证据：`cases/esp-hdmi-bridge/README.md`、`out/pcb-report.json`（含 `stackup`/`differentialPairs`/`impedanceDesign`/`pairTrackWidths`/`lengthTune`/`physicalFix`/`drcTune`）、`out/verify-report.json`、`out/schematic-report.json`、`out/schlayout-report.json`、`out/Gerber.zip`。
+### R7 · ESP-HDMI-Bridge 四边接口布局新工程（2026-12-25）
+
+- 目标：参考开源工程把 4 个接口连接器分别放到板子四边；独立新建工程 `design/esp-hdmi-bridge-4edge/esp-hdmi-bridge-4edge.eprj3` 与案例 `cases/esp-hdmi-bridge-4edge/`（50×40mm 横向，4 层；原理图复用同一 24 器件/30 网络/129 端点）。
+- 实现：`pcb.py` 新增 `eda.json.fixedPlacement`（mm 坐标、板左下角原点、器件外框中心、可选 rotation 度）在 PREPARE 阶段最后覆盖自动摆位；新案例用 24 个固定坐标实现 HDMI J2 左（-90°）、MIPI-DSI J1 右（-90°）、5V J3 上、I2C J4 下，U1 居中旋转 -90° 并留出左侧/上方引脚扇出通道，去耦电容移到 U1 下方双排与电源区。
+- 结果：`place` 24/24、`layout` 3 页通过、`schematic` 129/129；`pcb`：**0 飞线 / 0 DRC / 624 走线 / 55 过孔**，`tune` 起点 6 条差分长度 DRC → 0（DSI 5 对 + HDMI D0 加凸起至残差 1.99–2.01mil，HDMI Clock 6.52 / D1 9.78 / D2 9.21 容差内），实际差分线宽 8.5mil×189 + 5mil×60 段，物理修复无触发；`verify` **10/10**。
+- 限制：参考图四角 GND 安装孔未添加（流水线无安装孔生成能力）；100Ω 仍为 `stackupModel` 假设叠层设计估算，需板厂复核；布线实际有 5mil 颈缩段。
+- 证据：`cases/esp-hdmi-bridge-4edge/README.md`、`out/pcb-report.json`、`out/verify-report.json`、`out/Gerber.zip`、`tests/test_pcb_tune.py::test_fixed_placement_config_and_prepare_js`。
+
 ## 3. 尚未验证 / 受限项
 
 | 项 | 现状 |

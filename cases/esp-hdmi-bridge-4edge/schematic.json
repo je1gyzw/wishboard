@@ -1,0 +1,103 @@
+{
+  "pages": [
+    {
+      "page": "P1",
+      "name": "P1",
+      "note": "ESP-HDMI-Bridge"
+    },
+    {
+      "page": "MIPI输入与桥接",
+      "name": "MIPI输入与桥接",
+      "note": "自动拆页"
+    },
+    {
+      "page": "HDMI输出与配置",
+      "name": "HDMI输出与配置",
+      "note": "自动拆页"
+    }
+  ],
+  "titleBlock": {
+    "company": "ESP-HDMI-Bridge 项目",
+    "drawn": "je1gyzw",
+    "reviewed": "自检",
+    "partNumber": "ESP-HDMI-BRIDGE-001",
+    "version": "V1.0"
+  },
+  "modules": [
+    {
+      "name": "电源与供电",
+      "page": "P1",
+      "flow": 1,
+      "function": "power",
+      "domain": "power",
+      "refs": [
+        "J3",
+        "U2",
+        "U3",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "name": "MIPI输入与桥接",
+      "page": "MIPI输入与桥接",
+      "flow": 2,
+      "function": "bridge",
+      "domain": "mixed",
+      "refs": [
+        "J1",
+        "U1",
+        "Y1",
+        "C10",
+        "C11",
+        "C12",
+        "R4",
+        "R3"
+      ]
+    },
+    {
+      "name": "HDMI输出与配置",
+      "page": "HDMI输出与配置",
+      "flow": 3,
+      "function": "output",
+      "domain": "mixed",
+      "refs": [
+        "J2",
+        "J4",
+        "R1",
+        "R2"
+      ]
+    }
+  ],
+  "near": {},
+  "blockDiagram": false,
+  "notes": [
+    {
+      "page": "P1",
+      "ref": "U1",
+      "text": "LT8912B 单 1.8V 供电；MIPI/HDMI 差分对 100Ω 目标（线宽/间距需按板厂叠层确认）"
+    }
+  ],
+  "powerTree": [
+    "电源树：VBUS_5V(J3) → U2(AMS1117-3.3) → VCC_3V3 → U3(AMS1117-1.8) → VCC_1V8 → U1"
+  ],
+  "wiring": {
+    "labelOnlyNets": [
+      "VBUS_5V",
+      "VCC_3V3",
+      "VCC_1V8",
+      "GND"
+    ],
+    "maxLengthMil": 150.0,
+    "maxBends": 2,
+    "minAbsoluteMil": 80.0,
+    "minLengthFactor": 1.6
+  }
+}

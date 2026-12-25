@@ -109,3 +109,23 @@ def test_verify_reports_length_tune_routed_widths_and_physical_fix(tmp_path: Pat
     (out / "pcb-report.json").write_text(json.dumps(report), encoding="utf-8")
     bad = V._check_pcb(case, ir)
     assert bad["ok"] is False and "差分等长残差超容差：CLK" in bad["detail"]
+
+
+def test_fixed_placement_config_and_prepare_js(tmp_path: Path) -> None:
+    case = _make_case(tmp_path)
+    eda = json.loads((case / "eda.json").read_text(encoding="utf-8"))
+    eda["fixedPlacement"] = {
+        "J1": {"xMm": 45.2, "yMm": 20.0, "rotation": -90},
+        "J2": {"xMm": 8.25, "yMm": 20.0},
+        "BAD": {"xMm": "x", "yMm": 1.0},
+        "BAD2": "not-a-dict",
+    }
+    (case / "eda.json").write_text(json.dumps(eda), encoding="utf-8")
+    fixed = P._fixed_placement(case)
+    assert fixed == {
+        "J1": {"xMm": 45.2, "yMm": 20.0, "rotation": -90.0},
+        "J2": {"xMm": 8.25, "yMm": 20.0},
+    }
+    js = P._prepare_js((50.0, 40.0), fixed_placement=fixed)
+    assert "__FIXED_PLACEMENT__" not in js
+    assert "out.fixedPlacement" in js and '"J1"' in js and "-90.0" in js

@@ -527,6 +527,40 @@ out.layoutRules = {
   fallback: out.layoutFallback || null,
 };
 
+// 10) 显式摆位覆盖（eda.json fixedPlacement：mm、板左下角为原点、按器件外框中心定位；rotation 为 EDA 旋转角度）
+const FIXED = __FIXED_PLACEMENT__;
+out.fixedPlacement = [];
+if (FIXED && Object.keys(FIXED).length) {
+  const FP_MM = 39.3700787402;
+  const fpSleep = function (ms) { return new Promise(function (r) { eda.sys_Timer.setTimeoutTimer('fpl' + Math.random(), ms, r); }); };
+  for (const fref of Object.keys(FIXED)) {
+    const fp = FIXED[fref] || {};
+    const fit = comps.find(function (c) { return c.ref === fref; });
+    if (!fit) { out.fixedPlacement.push({ ref: fref, err: 'NOT_FOUND' }); continue; }
+    const xm = Number(fp.xMm), ym = Number(fp.yMm);
+    if (!isFinite(xm) || !isFinite(ym)) { out.fixedPlacement.push({ ref: fref, err: 'BAD_COORD' }); continue; }
+    try {
+      if (typeof fp.rotation === 'number' && isFinite(fp.rotation)) {
+        await eda.pcb_PrimitiveComponent.modify(fit.id, { rotation: fp.rotation });
+        await fpSleep(120);
+      }
+      const bb1 = await eda.pcb_Primitive.getPrimitivesBBox([fit.id]);
+      if (!bb1 || !isFinite(bb1.minX)) throw new Error('NO_BBOX');
+      const c1 = await eda.pcb_PrimitiveComponent.get(fit.id);
+      const tx = xm * FP_MM, ty = ym * FP_MM;
+      const fdx = tx - (bb1.minX + bb1.maxX) / 2, fdy = ty - (bb1.minY + bb1.maxY) / 2;
+      await eda.pcb_PrimitiveComponent.modify(fit.id, { x: c1.x + fdx, y: c1.y + fdy });
+      await fpSleep(80);
+      const bb2 = await eda.pcb_Primitive.getPrimitivesBBox([fit.id]);
+      centers[fref] = { x: (bb2.minX + bb2.maxX) / 2, y: (bb2.minY + bb2.maxY) / 2 };
+      out.fixedPlacement.push({
+        ref: fref, xMm: xm, yMm: ym, rotation: Number(fp.rotation || 0),
+        x: Math.round((bb2.minX + bb2.maxX) / 2), y: Math.round((bb2.minY + bb2.maxY) / 2),
+      });
+    } catch (e) { out.fixedPlacement.push({ ref: fref, err: String(e && e.message || e).slice(0, 80) }); }
+  }
+}
+
 await eda.pcb_Document.save();
 out.projectId = projectId;
 out.pcbUuid = pcb.uuid;
@@ -1706,6 +1740,7 @@ def _prepare_with_retry(
     layout_plan: dict | None = None,
     layers: int | None = None,
     differential_pairs: list[dict] | None = None,
+    fixed_placement: dict | None = None,
 ) -> dict:
     """文档树没就绪时重试一次：这是竞态，不是错误，重试比加长超时更靠谱。"""
     import time
@@ -1713,7 +1748,7 @@ def _prepare_with_retry(
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan, layers, differential_pairs), timeout_ms=timeout_ms)
+            return run_invoke(session, _prepare_js(size, gap, order, via_pads, edge_refs, layout_plan, layers, differential_pairs, fixed_placement), timeout_ms=timeout_ms)
         except Exception as exc:  # noqa: BLE001
             text = str(exc)
             transient = any(k in text for k in ("PROJECT_NOT_OPEN", "NO_PCB", "reading 'map'", "MULTI_PCB"))
@@ -1974,6 +2009,35 @@ def _edge_refs(case: Path) -> list:
     return out
 
 
+def _fixed_placement(case: Path) -> dict:
+    # eda.json 的 fixedPlacement：{ref: {xMm, yMm, rotation?}}，mm 坐标、板左下角原点、器件外框中心。
+    config = case / "eda.json"
+    if not config.exists():
+        return {}
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    raw = data.get("fixedPlacement") if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        return {}
+    out: dict = {}
+    for ref, item in raw.items():
+        if not isinstance(item, dict):
+            continue
+        try:
+            x_mm = float(item.get("xMm"))
+            y_mm = float(item.get("yMm"))
+        except (TypeError, ValueError):
+            continue
+        entry: dict = {"xMm": x_mm, "yMm": y_mm}
+        rot = item.get("rotation")
+        if isinstance(rot, (int, float)):
+            entry["rotation"] = float(rot)
+        out[str(ref)] = entry
+    return out
+
+
 def _prepare_js(
     board_mm: tuple[float, float],
     gap: int | None = None,
@@ -1983,6 +2047,7 @@ def _prepare_js(
     layout_plan: dict | None = None,
     layers: int | None = None,
     differential_pairs: list[dict] | None = None,
+    fixed_placement: dict | None = None,
 ) -> str:
     width_mil = round(board_mm[0] * MM_TO_MIL, 1)
     height_mil = round(board_mm[1] * MM_TO_MIL, 1)
@@ -1998,6 +2063,7 @@ def _prepare_js(
         .replace("__LAYOUT_PLAN__", json.dumps(layout_plan or {}, ensure_ascii=False))
         .replace("__LAYERS__", "null" if layers is None else str(int(layers)))
         .replace("__DIFF_PAIRS__", json.dumps(differential_pairs or [], ensure_ascii=False))
+        .replace("__FIXED_PLACEMENT__", json.dumps(fixed_placement or {}, ensure_ascii=False))
     )
 
 
@@ -2093,7 +2159,7 @@ def run(
 
     prepared = _prepare_with_retry(
         session, size, timeout_ms, gap_mil, _module_order(case), _via_pads(case), _edge_refs(case),
-        layout_plan, copper_layers, differential_pairs,
+        layout_plan, copper_layers, differential_pairs, _fixed_placement(case),
     )
     stages.append(StageResult("prepare", True, prepared))
 
@@ -2200,6 +2266,7 @@ def run(
         "innerPour": poured,
         "layoutPlan": layout_plan.get("summary"),
         "layoutRules": prepared.get("layoutRules"),
+        "fixedPlacement": prepared.get("fixedPlacement"),
         "stages": [{"name": s.name, "ok": s.ok} for s in stages],
     }
     report["pass"] = report["ratlines"] == 0 and report["drc"] == 0

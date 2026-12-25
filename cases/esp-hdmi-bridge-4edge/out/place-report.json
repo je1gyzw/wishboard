@@ -1,0 +1,19 @@
+{
+  "case": "esp-hdmi-bridge-4edge",
+  "relocate": {
+    "relocated": true,
+    "movedFrom": "E:\\画PCB\\esp-hdmi-bridge-4edge",
+    "projectDir": "E:\\项目二\\design\\esp-hdmi-bridge-4edge",
+    "session": "712293dd-9cb5-42e7-8b95-ecfbfb59294b"
+  },
+  "session": "712293dd-9cb5-42e7-8b95-ecfbfb59294b",
+  "projectName": "esp-hdmi-bridge-4edge",
+  "projectId": "de2462a1468bad6ffbc6545687a2537c58e90272548390cba51baea88f1396ba",
+  "schematic": "Schematic1",
+  "page": "MIPI输入与桥接",
+  "placed": 24,
+  "failed": [],
+  "persist": "ready",
+  "sparePages": [],
+  "pass": true
+}
