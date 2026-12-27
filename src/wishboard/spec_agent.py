@@ -47,6 +47,9 @@ SPEC_SYSTEM = """你是硬件需求分析师。把用户的一句话愿望拆成
 - board_layers: 铜层数（如 4）或 null
 - board_thickness_mm: 板厚 mm（如 1.6）或 null
 - differential_pairs: 数组，每项 {"name":"差分对名","positive_net":"P网络","negative_net":"N网络","impedance_ohm":数字或null}；用户没提差分对就给空数组
+- interface_sides: 对象，把用户要求的接口摆放方向写成 {"接口关键词":"top|bottom|left|right"}（如 {"HDMI":"left","MIPI":"right","电源":"top","I2C":"bottom"}）；用户没提四边/贴边布局就给 {}
+- mounting_holes: 安装孔数量整数或 null（用户说“四角安装孔/4个M3孔”等才填，不确定就 null）
+- mounting_hole_mm: 安装孔孔径 mm 或 null；mounting_hole_pad_mm: 焊环直径 mm 或 null
 - acceptance: 数组，每项 {"id":"A1","statement":"可验证的验收句","metric":字符串或null,"target":字符串或null,"verify_by":"manual|automated|simulation"}
 - missing: 字符串数组，列出必须问用户才能定的信息（没有就给空数组）
 
@@ -62,9 +65,10 @@ IR_SYSTEM = """你是硬件设计工程师。把结构化规格翻译成 IR（�
 - board_mm: [宽, 高]，单位 mm
 - board_layers: 铜层数（2..6）或 null
 - board_thickness_mm: 板厚 mm 或 null
-- components: 数组，每项 {"ref":"U1","part":"器件名","footprint":"封装名","value":"阻值/容值或null"}
+- components: 数组，每项 {"ref":"U1","part":"器件名","footprint":"封装名","value":"阻值/容值或null","edge":"top|bottom|left|right或null","rotation":数字或null}；edge 只给需要贴板边的接口/连接器（按规格 interface_sides 匹配到的器件），其余为 null；rotation 非必要不填
 - nets: 数组，每项 {"name":"网络名","kind":"signal|power|ground|noconnect","endpoints":[{"ref":"U1","pin":"1"}]}
 - differential_pairs: 数组（没有就给空数组），每项 {"name":"差分对名","positive_net":"P网络名","negative_net":"N网络名","impedance_ohm":数字或null,"width_mil":数字或null,"gap_mil":数字或null}
+- mounting_holes: 数组（没有就给空数组），每项 {"hole_mm":孔径mm或null（null用默认3.2）,"pad_mm":焊环mm或null（null用默认5.8）,"x_mm":数字或null,"y_mm":数字或null,"net":网络名或null,"pad_number":字符串或null}；规格给了安装孔数量就输出对应数量（坐标未知时 x_mm/y_mm 填 null，由布局器自动放板角），不要编造具体坐标
 
 规则（违反会被打回重做）：
 1. 每个元件必须有唯一的 ref 与 part、footprint。
@@ -72,7 +76,7 @@ IR_SYSTEM = """你是硬件设计工程师。把结构化规格翻译成 IR（�
 3. 一个引脚只能属于一条网络。
 4. 引脚号用器件常见编号（芯片用数字，连接器用 1..n），不确定就选一种并保持一致。
 5. 差分对的正/负网络必须在 nets 中存在且 kind 为 signal；同一网络不要出现在多个差分对里。
-6. 用户给的板框、层数、板厚、差分/阻抗要求要原样带到字段里，不确定的不要编。
+6. 用户/规格给的板框、层数、板厚、差分/阻抗、接口朝向与安装孔要求要原样带到字段里，不确定的不要编。
 7. 不要输出原理图/PCB 的坐标；布局由后续流程负责。
 8. 只输出 JSON，不要解释。"""
 

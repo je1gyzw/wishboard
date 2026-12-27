@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -48,8 +50,48 @@ class WishSpec(BaseModel):
     board_layers: int | None = None
     board_thickness_mm: float | None = None
     differential_pairs: list[DiffRequirement] = Field(default_factory=list)
+    interface_sides: dict[str, Literal["top", "bottom", "left", "right"]] = Field(default_factory=dict)
+    mounting_holes: int | None = None
+    mounting_hole_mm: float | None = None
+    mounting_hole_pad_mm: float | None = None
     acceptance: list[Acceptance] = Field(default_factory=list)
     missing: list[str] = Field(default_factory=list)
+
+    @field_validator("interface_sides", mode="before")
+    @classmethod
+    def _interface_sides_normalize(cls, value):
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            raise ValueError("interface_sides 必须是 {接口关键词: top|bottom|left|right} 对象")
+        out: dict[str, str] = {}
+        for key, side in value.items():
+            name = str(key).strip()
+            pos = str(side).strip().lower()
+            if not name:
+                continue
+            if pos not in ("top", "bottom", "left", "right"):
+                raise ValueError(f"interface_sides[{name}] 方向无效：{side}")
+            out[name] = pos
+        return out
+
+    @field_validator("mounting_holes")
+    @classmethod
+    def _mounting_count(cls, value: int | None) -> int | None:
+        if value is None:
+            return None
+        if not (0 <= value <= 16):
+            raise ValueError("mounting_holes 数量需在 0..16")
+        return value
+
+    @field_validator("mounting_hole_mm", "mounting_hole_pad_mm")
+    @classmethod
+    def _mounting_size(cls, value: float | None) -> float | None:
+        if value is None:
+            return None
+        if value <= 0:
+            raise ValueError("安装孔尺寸必须为正")
+        return value
 
     @field_validator("board_mm")
     @classmethod

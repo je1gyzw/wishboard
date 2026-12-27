@@ -1,0 +1,740 @@
+{
+  "case": "esp-hdmi-bridge-4edge (temp auto copy)",
+  "mode": "no fixedPlacement; IR Component.edge/rotation + IR mounting_holes; layoutRules.autoEdgeLayout=true",
+  "note": "自动布局路径端到端验证：连接器自动分配四边并旋转、主 IC 居中+扇出 halo、障碍避让重排、IR 安装孔自动板角、等长与物理修复后 DRC 0",
+  "result": {
+    "pass": true,
+    "tracks": 754,
+    "vias": 77,
+    "ratlines": 0,
+    "drc": 0,
+    "drcByType": {},
+    "edgePlacement": [
+      {
+        "ref": "J1",
+        "side": "right",
+        "auto": "top",
+        "forced": "right",
+        "rotation": -90,
+        "margins": {
+          "left": 2.842170943040401e-14,
+          "right": -5.684341886080802e-14,
+          "bottom": 35.115999999999985,
+          "top": 40.115999999999985
+        },
+        "moved": [
+          1509,
+          380
+        ]
+      },
+      {
+        "ref": "J2",
+        "side": "left",
+        "auto": "left",
+        "forced": "left",
+        "rotation": -90,
+        "margins": {
+          "left": 136.80774999999983,
+          "right": 39.36699999999996,
+          "bottom": 0.10100000000008436,
+          "top": 0.09900000000004638
+        },
+        "moved": [
+          -390,
+          380
+        ]
+      },
+      {
+        "ref": "J3",
+        "side": "top",
+        "auto": "top",
+        "forced": "top",
+        "rotation": 0,
+        "margins": {
+          "left": 75.78999999999974,
+          "right": 70.7800000000002,
+          "bottom": 65,
+          "top": 120
+        },
+        "moved": [
+          -752,
+          985
+        ]
+      },
+      {
+        "ref": "J4",
+        "side": "bottom",
+        "auto": "bottom",
+        "forced": "bottom",
+        "rotation": 0,
+        "margins": {
+          "left": 69.96049999999991,
+          "right": 69.95649999999978,
+          "bottom": 106.38049999999998,
+          "top": 65.03449999999998
+        },
+        "moved": [
+          -298,
+          -228
+        ]
+      }
+    ],
+    "obstacleAvoid": {
+      "moved": 14,
+      "fallback": 0,
+      "items": [
+        {
+          "ref": "U3",
+          "why": "obstacle:J2",
+          "from": [
+            314,
+            944
+          ],
+          "to": [
+            504,
+            286
+          ]
+        },
+        {
+          "ref": "U2",
+          "why": "fanout:U1",
+          "from": [
+            1085,
+            944
+          ],
+          "to": [
+            1431,
+            564
+          ]
+        },
+        {
+          "ref": "C10",
+          "why": "obstacle:J1",
+          "from": [
+            1621,
+            944
+          ],
+          "to": [
+            1630,
+            1090
+          ]
+        },
+        {
+          "ref": "C11",
+          "why": "obstacle:J1",
+          "from": [
+            1832,
+            944
+          ],
+          "to": [
+            1430,
+            1090
+          ]
+        },
+        {
+          "ref": "C1",
+          "why": "fanout:U1",
+          "from": [
+            744,
+            944
+          ],
+          "to": [
+            670,
+            950
+          ]
+        },
+        {
+          "ref": "C7",
+          "why": "fanout:U1",
+          "from": [
+            706,
+            787
+          ],
+          "to": [
+            710,
+            1110
+          ]
+        },
+        {
+          "ref": "C3",
+          "why": "obstacle:J3",
+          "from": [
+            773,
+            1244
+          ],
+          "to": [
+            910,
+            1130
+          ]
+        },
+        {
+          "ref": "C4",
+          "why": "obstacle:J3",
+          "from": [
+            984,
+            1244
+          ],
+          "to": [
+            1110,
+            1130
+          ]
+        },
+        {
+          "ref": "C12",
+          "why": "obstacle:J3",
+          "from": [
+            1195,
+            1244
+          ],
+          "to": [
+            1250,
+            1250
+          ]
+        },
+        {
+          "ref": "C9",
+          "why": "obstacle:MH2",
+          "from": [
+            1617,
+            1244
+          ],
+          "to": [
+            1550,
+            1250
+          ]
+        },
+        {
+          "ref": "C2",
+          "why": "fanout:U1",
+          "from": [
+            1085,
+            490
+          ],
+          "to": [
+            1090,
+            430
+          ]
+        },
+        {
+          "ref": "C6",
+          "why": "obstacle:MH1",
+          "from": [
+            314,
+            1360
+          ],
+          "to": [
+            410,
+            1370
+          ]
+        },
+        {
+          "ref": "R2",
+          "why": "obstacle:J3",
+          "from": [
+            992,
+            1414
+          ],
+          "to": [
+            362,
+            1190
+          ]
+        },
+        {
+          "ref": "R4",
+          "why": "obstacle:MH2",
+          "from": [
+            1631,
+            1414
+          ],
+          "to": [
+            1562,
+            1410
+          ]
+        }
+      ]
+    },
+    "mountingHoles": [
+      {
+        "id": "47af7f93f1bb7dd1",
+        "padNumber": "MH1",
+        "xMm": 4,
+        "yMm": 36,
+        "holeMm": 3.2,
+        "padMm": 5.8
+      },
+      {
+        "id": "25a60a7d6d0884c3",
+        "padNumber": "MH2",
+        "xMm": 46,
+        "yMm": 36,
+        "holeMm": 3.2,
+        "padMm": 5.8
+      },
+      {
+        "id": "b8b57bcc9332a66a",
+        "padNumber": "MH3",
+        "xMm": 4,
+        "yMm": 4,
+        "holeMm": 3.2,
+        "padMm": 5.8
+      },
+      {
+        "id": "0d7c92717b4387d4",
+        "padNumber": "MH4",
+        "xMm": 46,
+        "yMm": 4,
+        "holeMm": 3.2,
+        "padMm": 5.8
+      }
+    ],
+    "fixedPlacement": [],
+    "layoutPlan": {
+      "clusters": 4,
+      "nearTargets": 9,
+      "separationPairs": 0,
+      "edgeLayout": 4,
+      "mountingHoles": 4,
+      "fanoutTargets": 1,
+      "primaryTarget": "U1",
+      "rotations": 3,
+      "fanoutKeepoutMil": 100,
+      "clusterMaxParts": 14,
+      "experience": {
+        "used": false,
+        "applied": {},
+        "suggestion": {}
+      }
+    },
+    "drcTune": {
+      "deletedVias": [],
+      "viaMoves": [
+        {
+          "fromId": "b6ebe1e0401aad75",
+          "toId": "4b04d563d0899f17",
+          "net": "GND",
+          "from": [
+            1027.5415,
+            732.1265
+          ],
+          "to": [
+            1042.54,
+            708.13
+          ]
+        }
+      ],
+      "nudges": [
+        {
+          "trackId": "7e43ff9d0fb396ee",
+          "viaId": "91fc187bb2e3293ee216",
+          "net": "VBUS_5V",
+          "layer": 2,
+          "segments": 5,
+          "shiftMil": 9.19
+        }
+      ],
+      "errors": [],
+      "pairs": [
+        {
+          "name": "MIPI-DSI Clock",
+          "positive": "DSI_CLKP",
+          "negative": "DSI_CLKN",
+          "shorterNet": "DSI_CLKN",
+          "residualBefore": 92.76,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 0",
+          "positive": "DSI_D0P",
+          "negative": "DSI_D0N",
+          "shorterNet": "DSI_D0P",
+          "residualBefore": 53.16,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 1",
+          "positive": "DSI_D1P",
+          "negative": "DSI_D1N",
+          "shorterNet": "DSI_D1P",
+          "residualBefore": 68.32,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 2",
+          "positive": "DSI_D2P",
+          "negative": "DSI_D2N",
+          "shorterNet": "DSI_D2P",
+          "residualBefore": 107.25,
+          "residualAfter": 2.01,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 3",
+          "positive": "DSI_D3P",
+          "negative": "DSI_D3N",
+          "shorterNet": "DSI_D3P",
+          "residualBefore": 137.3,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Clock",
+          "positive": "HDMI_TMDS_CLKP",
+          "negative": "HDMI_TMDS_CLKN",
+          "shorterNet": "HDMI_TMDS_CLKN",
+          "residualBefore": 10.43,
+          "residualAfter": 1.99,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Data 0",
+          "positive": "HDMI_TMDS_D0P",
+          "negative": "HDMI_TMDS_D0N",
+          "shorterNet": "HDMI_TMDS_D0N",
+          "residualBefore": 11.28,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Data 1",
+          "positive": "HDMI_TMDS_D1P",
+          "negative": "HDMI_TMDS_D1N",
+          "residualBefore": 0.03,
+          "residualAfter": 0.03,
+          "bumps": 0,
+          "status": "within-tolerance"
+        },
+        {
+          "name": "HDMI TMDS Data 2",
+          "positive": "HDMI_TMDS_D2P",
+          "negative": "HDMI_TMDS_D2N",
+          "residualBefore": 9.76,
+          "residualAfter": 9.76,
+          "bumps": 0,
+          "status": "within-tolerance"
+        }
+      ],
+      "start": {
+        "total": 10,
+        "diff": 7,
+        "ratlines": 0
+      },
+      "final": {
+        "total": 0,
+        "diff": 0,
+        "nonDiff": 0,
+        "ratlines": 0,
+        "issues": []
+      },
+      "kept": true,
+      "reverted": false,
+      "lengthTune": {
+        "toleranceMil": 10,
+        "targetResidualMil": 2,
+        "pairs": [
+          {
+            "name": "MIPI-DSI Clock",
+            "positive": "DSI_CLKP",
+            "negative": "DSI_CLKN",
+            "shorterNet": "DSI_CLKN",
+            "residualBefore": 92.76,
+            "residualAfter": 2,
+            "bumps": 1,
+            "status": "tuned",
+            "why": ""
+          },
+          {
+            "name": "MIPI-DSI Data Lane 0",
+            "positive": "DSI_D0P",
+            "negative": "DSI_D0N",
+            "shorterNet": "DSI_D0P",
+            "residualBefore": 53.16,
+            "residualAfter": 2,
+            "bumps": 1,
+            "status": "tuned",
+            "why": ""
+          },
+          {
+            "name": "MIPI-DSI Data Lane 1",
+            "positive": "DSI_D1P",
+            "negative": "DSI_D1N",
+            "shorterNet": "DSI_D1P",
+            "residualBefore": 68.32,
+            "residualAfter": 2,
+            "bumps": 1,
+            "status": "tuned",
+            "why": ""
+          },
+          {
+            "name": "MIPI-DSI Data Lane 2",
+            "positive": "DSI_D2P",
+            "negative": "DSI_D2N",
+            "shorterNet": "DSI_D2P",
+            "residualBefore": 107.25,
+            "residualAfter": 2.01,
+            "bumps": 1,
+            "status": "tuned",
+            "why": ""
+          },
+          {
+            "name": "MIPI-DSI Data Lane 3",
+            "positive": "DSI_D3P",
+            "negative": "DSI_D3N",
+            "shorterNet": "DSI_D3P",
+            "residualBefore": 137.3,
+            "residualAfter": 2,
+            "bumps": 1,
+            "status": "tuned",
+            "why": ""
+          },
+          {
+            "name": "HDMI TMDS Clock",
+            "positive": "HDMI_TMDS_CLKP",
+            "negative": "HDMI_TMDS_CLKN",
+            "shorterNet": "HDMI_TMDS_CLKN",
+            "residualBefore": 10.43,
+            "residualAfter": 1.99,
+            "bumps": 1,
+            "status": "tuned",
+            "why": ""
+          },
+          {
+            "name": "HDMI TMDS Data 0",
+            "positive": "HDMI_TMDS_D0P",
+            "negative": "HDMI_TMDS_D0N",
+            "shorterNet": "HDMI_TMDS_D0N",
+            "residualBefore": 11.28,
+            "residualAfter": 2,
+            "bumps": 1,
+            "status": "tuned",
+            "why": ""
+          },
+          {
+            "name": "HDMI TMDS Data 1",
+            "positive": "HDMI_TMDS_D1P",
+            "negative": "HDMI_TMDS_D1N",
+            "residualBefore": 0.03,
+            "residualAfter": 0.03,
+            "bumps": 0,
+            "status": "within-tolerance"
+          },
+          {
+            "name": "HDMI TMDS Data 2",
+            "positive": "HDMI_TMDS_D2P",
+            "negative": "HDMI_TMDS_D2N",
+            "residualBefore": 9.76,
+            "residualAfter": 9.76,
+            "bumps": 0,
+            "status": "within-tolerance"
+          }
+        ]
+      },
+      "pairTrackWidths": {
+        "5": 85,
+        "8.5": 238
+      },
+      "physicalFix": {
+        "deletedVias": [],
+        "viaMoves": [
+          {
+            "fromId": "b6ebe1e0401aad75",
+            "toId": "4b04d563d0899f17",
+            "net": "GND",
+            "from": [
+              1027.5415,
+              732.1265
+            ],
+            "to": [
+              1042.54,
+              708.13
+            ]
+          }
+        ],
+        "nudges": [
+          {
+            "trackId": "7e43ff9d0fb396ee",
+            "viaId": "91fc187bb2e3293ee216",
+            "net": "VBUS_5V",
+            "layer": 2,
+            "segments": 5,
+            "shiftMil": 9.19
+          }
+        ],
+        "errors": []
+      },
+      "note": "已应用物理修复/等长，DRC 10→0",
+      "timings": {
+        "total": 14218
+      }
+    },
+    "physicalFix": {
+      "deletedVias": [],
+      "viaMoves": [
+        {
+          "fromId": "b6ebe1e0401aad75",
+          "toId": "4b04d563d0899f17",
+          "net": "GND",
+          "from": [
+            1027.5415,
+            732.1265
+          ],
+          "to": [
+            1042.54,
+            708.13
+          ]
+        }
+      ],
+      "nudges": [
+        {
+          "trackId": "7e43ff9d0fb396ee",
+          "viaId": "91fc187bb2e3293ee216",
+          "net": "VBUS_5V",
+          "layer": 2,
+          "segments": 5,
+          "shiftMil": 9.19
+        }
+      ],
+      "errors": []
+    },
+    "lengthTune": {
+      "toleranceMil": 10,
+      "targetResidualMil": 2,
+      "pairs": [
+        {
+          "name": "MIPI-DSI Clock",
+          "positive": "DSI_CLKP",
+          "negative": "DSI_CLKN",
+          "shorterNet": "DSI_CLKN",
+          "residualBefore": 92.76,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 0",
+          "positive": "DSI_D0P",
+          "negative": "DSI_D0N",
+          "shorterNet": "DSI_D0P",
+          "residualBefore": 53.16,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 1",
+          "positive": "DSI_D1P",
+          "negative": "DSI_D1N",
+          "shorterNet": "DSI_D1P",
+          "residualBefore": 68.32,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 2",
+          "positive": "DSI_D2P",
+          "negative": "DSI_D2N",
+          "shorterNet": "DSI_D2P",
+          "residualBefore": 107.25,
+          "residualAfter": 2.01,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "MIPI-DSI Data Lane 3",
+          "positive": "DSI_D3P",
+          "negative": "DSI_D3N",
+          "shorterNet": "DSI_D3P",
+          "residualBefore": 137.3,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Clock",
+          "positive": "HDMI_TMDS_CLKP",
+          "negative": "HDMI_TMDS_CLKN",
+          "shorterNet": "HDMI_TMDS_CLKN",
+          "residualBefore": 10.43,
+          "residualAfter": 1.99,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Data 0",
+          "positive": "HDMI_TMDS_D0P",
+          "negative": "HDMI_TMDS_D0N",
+          "shorterNet": "HDMI_TMDS_D0N",
+          "residualBefore": 11.28,
+          "residualAfter": 2,
+          "bumps": 1,
+          "status": "tuned",
+          "why": ""
+        },
+        {
+          "name": "HDMI TMDS Data 1",
+          "positive": "HDMI_TMDS_D1P",
+          "negative": "HDMI_TMDS_D1N",
+          "residualBefore": 0.03,
+          "residualAfter": 0.03,
+          "bumps": 0,
+          "status": "within-tolerance"
+        },
+        {
+          "name": "HDMI TMDS Data 2",
+          "positive": "HDMI_TMDS_D2P",
+          "negative": "HDMI_TMDS_D2N",
+          "residualBefore": 9.76,
+          "residualAfter": 9.76,
+          "bumps": 0,
+          "status": "within-tolerance"
+        }
+      ]
+    },
+    "pairTrackWidths": {
+      "5": 85,
+      "8.5": 238
+    },
+    "routeState": "completed",
+    "stages": [
+      {
+        "name": "prepare",
+        "ok": true
+      },
+      {
+        "name": "route",
+        "ok": true
+      },
+      {
+        "name": "tune",
+        "ok": true
+      },
+      {
+        "name": "finish",
+        "ok": true
+      }
+    ]
+  }
+}

@@ -11,9 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 NetKind = Literal["signal", "power", "ground", "noconnect"]
+EdgeSide = Literal["top", "bottom", "left", "right"]
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,8 @@ class Component(BaseModel):
     lcsc: str | None = None
     value: str | None = None
     note: str | None = None
+    edge: EdgeSide | None = None
+    rotation: float | None = None
 
     @field_validator("ref", "part", "footprint")
     @classmethod
@@ -78,6 +81,27 @@ class DifferentialPair(BaseModel):
     note: str | None = None
 
 
+class MountingHole(BaseModel):
+    """机械安装孔声明；未给坐标时由布局规划器在板角自动落位并避让器件。"""
+
+    hole_mm: float = 3.2
+    pad_mm: float = 5.8
+    x_mm: float | None = None
+    y_mm: float | None = None
+    net: str | None = None
+    pad_number: str | None = None
+
+    @model_validator(mode="after")
+    def _shape(self) -> "MountingHole":
+        if self.hole_mm <= 0 or self.pad_mm <= 0:
+            raise ValueError("安装孔孔径/焊环直径必须为正")
+        if self.pad_mm <= self.hole_mm:
+            raise ValueError("安装孔焊环直径必须大于孔径")
+        if (self.x_mm is None) != (self.y_mm is None):
+            raise ValueError("安装孔坐标 x_mm 与 y_mm 必须同时给出或同时省略")
+        return self
+
+
 class IR(BaseModel):
     project: str
     board_mm: tuple[float, float]
@@ -86,6 +110,7 @@ class IR(BaseModel):
     board_layers: int | None = None
     board_thickness_mm: float | None = None
     differential_pairs: list[DifferentialPair] = Field(default_factory=list)
+    mounting_holes: list[MountingHole] = Field(default_factory=list)
 
     @field_validator("board_mm")
     @classmethod
@@ -165,6 +190,18 @@ class IR(BaseModel):
             issues.append(Issue("BOARD_THICKNESS", f"板厚 {self.board_thickness_mm} mm 不合理", "board_thickness_mm"))
 
         net_map = {net.name: net for net in self.nets}
+        hole_numbers: set[str] = set()
+        width_mm, height_mm = self.board_mm
+        for idx, hole in enumerate(self.mounting_holes, start=1):
+            number = str(hole.pad_number or f"MH{idx}")
+            if number in hole_numbers:
+                issues.append(Issue("MOUNTING_HOLE_DUPLICATE", f"安装孔编号重复：{number}", number))
+            hole_numbers.add(number)
+            if hole.x_mm is not None and hole.y_mm is not None:
+                if not (0 <= hole.x_mm <= width_mm and 0 <= hole.y_mm <= height_mm):
+                    issues.append(Issue("MOUNTING_HOLE_OUT_OF_BOARD", f"安装孔 {number} 坐标超出板框", number))
+            if hole.net and hole.net not in net_map:
+                issues.append(Issue("MOUNTING_HOLE_NET", f"安装孔 {number} 引用了不存在的网络 {hole.net}", number))
         pair_names: set[str] = set()
         used_pair_nets: dict[str, str] = {}
         for pair in self.differential_pairs:

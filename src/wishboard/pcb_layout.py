@@ -42,6 +42,9 @@ DEFAULT_RULES: dict = {
     "decapClearMil": 30,
     "decapMaxOffsetMil": 240,
     "autoEdgeConnectors": False,
+    "autoEdgeLayout": False,
+    "fanoutKeepoutMil": 0,
+    "mountingHoleEdgeMarginMm": 1.1,
     "thermalMinDistanceMil": 400,
 }
 
@@ -92,6 +95,15 @@ def _coerce_rules(rules: dict) -> dict:
     else:
         rules["decapTargets"] = {}
     rules["autoEdgeConnectors"] = bool(rules.get("autoEdgeConnectors", False))
+    rules["autoEdgeLayout"] = bool(rules.get("autoEdgeLayout", False))
+    try:
+        rules["fanoutKeepoutMil"] = max(0, int(rules.get("fanoutKeepoutMil", 0)))
+    except (TypeError, ValueError):
+        rules["fanoutKeepoutMil"] = 0
+    try:
+        rules["mountingHoleEdgeMarginMm"] = max(0.0, float(rules.get("mountingHoleEdgeMarginMm", 1.1)))
+    except (TypeError, ValueError):
+        rules["mountingHoleEdgeMarginMm"] = 1.1
     try:
         rules["thermalMinDistanceMil"] = max(0, int(rules.get("thermalMinDistanceMil", 400)))
     except (TypeError, ValueError):
@@ -318,6 +330,226 @@ def compute_auto_edge_refs(case_dir: str | Path, ir: IR | None = None) -> list:
     return out
 
 
+SIDE_ANGLES = {"right": 0, "top": 90, "left": 180, "bottom": 270}
+
+
+def _norm_angle(angle: float) -> float:
+    value = float(angle) % 360.0
+    if value > 180.0:
+        value -= 360.0
+    return float(int(value) if float(value).is_integer() else round(value, 3))
+
+
+def _connector_text(comp) -> str:
+    return f"{getattr(comp, 'part', '')} {getattr(comp, 'footprint', '')}".lower()
+
+
+def connector_opening_side(comp) -> str | None:
+    """按常见封装关键词估计连接器在 rot=0 时的开口方向（未识别返回 None）。"""
+    text = _connector_text(comp)
+    if "hdmi" in text:
+        return "bottom"
+    if any(key in text for key in ("fpc", "ffc", "fh41")):
+        return "top"
+    return None
+
+
+def is_header_connector(comp) -> bool:
+    text = _connector_text(comp)
+    return any(key in text for key in ("xh2.54", "conn-th", "排针", "排母", "header", "pin header", "hdr"))
+
+
+def connector_rotation(comp, side: str) -> float | None:
+    """把连接器旋转到开口/长边朝向指定板边；显式 Component.rotation 优先。"""
+    if getattr(comp, "rotation", None) is not None:
+        return _norm_angle(float(comp.rotation))
+    if side not in SIDE_ANGLES:
+        return None
+    opening = connector_opening_side(comp)
+    if opening:
+        return _norm_angle(SIDE_ANGLES[side] - SIDE_ANGLES[opening])
+    if is_header_connector(comp):
+        return 90.0 if side in ("left", "right") else 0.0
+    return None
+
+
+def infer_connector_side(comp, used_sides: set[str]) -> str | None:
+    """无显式 side 时的四边自动分配启发式；已占用方向会换用空闲方向。"""
+    text = _connector_text(comp)
+    preferred: str | None = None
+    if "hdmi" in text:
+        preferred = "left"
+    elif any(key in text for key in ("fpc", "ffc", "fh41", "mipi", "dsi", "display")):
+        preferred = "right"
+    elif any(key in text for key in ("5v", "vbus", "pwr", "power", "供电", "电源")):
+        preferred = "top"
+    elif any(key in text for key in ("i2c", "sda", "scl", "uart", "swd", "jtag", "config", "配置")):
+        preferred = "bottom"
+    if preferred and preferred not in used_sides:
+        return preferred
+    for side in ("left", "right", "top", "bottom"):
+        if side not in used_sides:
+            return side
+    return None
+
+
+def compute_edge_layout(
+    case_dir: str | Path,
+    ir: IR | None = None,
+    rules: dict | None = None,
+) -> list[dict]:
+    """IR/配置驱动的贴边接口布局：返回 [{ref, side, rotation?}]。
+
+    优先级：eda.json edgeRefs（由调用方处理）> IR Component.edge / Component.rotation >
+    layoutRules.connectorSides > layoutRules.autoEdgeLayout 自动四边分配。
+    """
+    case = Path(case_dir).resolve()
+    if rules is None:
+        rules = load_rules(case)
+    if ir is None:
+        ir_path = case / "ir.json"
+        if not ir_path.exists():
+            return []
+        try:
+            ir = IR.load(ir_path)
+        except Exception:  # noqa: BLE001
+            return []
+    sides_cfg = rules.get("connectorSides") or {}
+    auto = bool(rules.get("autoEdgeLayout", False)) and bool(rules.get("enabled", True))
+    explicit_edges: dict[str, str] = {}
+    for comp in ir.components:
+        side = getattr(comp, "edge", None) or sides_cfg.get(comp.ref)
+        if side in SIDE_ANGLES:
+            explicit_edges[comp.ref] = side
+    used = set(explicit_edges.values())
+    out: list[dict] = []
+    for comp in ir.components:
+        ref = str(comp.ref)
+        side = explicit_edges.get(ref)
+        explicit = side is not None
+        if side is None and auto and is_connector_ref(ref):
+            side = infer_connector_side(comp, used)
+            if side:
+                used.add(side)
+        if side not in SIDE_ANGLES:
+            continue
+        rot = connector_rotation(comp, side)
+        entry: dict = {"ref": ref, "side": side}
+        if rot is not None:
+            entry["rotation"] = rot
+        entry["center"] = True
+        if explicit:
+            entry["fromIr"] = True
+        out.append(entry)
+    return out
+
+
+def _normalize_hole(entry: dict, default_number: str) -> dict | None:
+    try:
+        x_mm = float(entry.get("xMm"))
+        y_mm = float(entry.get("yMm"))
+        hole_mm = float(entry.get("holeMm"))
+        pad_mm = float(entry.get("padMm"))
+    except (TypeError, ValueError):
+        return None
+    if x_mm != x_mm or y_mm != y_mm or hole_mm <= 0 or pad_mm <= hole_mm:
+        return None
+    return {
+        "padNumber": str(entry.get("padNumber") or default_number),
+        "xMm": x_mm, "yMm": y_mm, "holeMm": hole_mm, "padMm": pad_mm,
+        "net": str(entry.get("net") or ""),
+    }
+
+
+def compute_mounting_holes(
+    case_dir: str | Path,
+    ir: IR | None = None,
+    rules: dict | None = None,
+) -> list[dict]:
+    """合并 eda.json mountingHoles 与 IR mounting_holes；IR 未给坐标时自动排布到板角。"""
+    case = Path(case_dir).resolve()
+    if rules is None:
+        rules = load_rules(case)
+    out: list[dict] = []
+    explicit_numbers: set[str] = set()
+    config = case / "eda.json"
+    if config.exists():
+        try:
+            data = json.loads(config.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        raw = data.get("mountingHoles") if isinstance(data, dict) else None
+        if isinstance(raw, list):
+            for idx, item in enumerate(raw, start=1):
+                if not isinstance(item, dict):
+                    continue
+                norm = _normalize_hole(item, f"MH{idx}")
+                if norm:
+                    out.append(norm)
+                    explicit_numbers.add(norm["padNumber"])
+    if ir is None:
+        ir_path = case / "ir.json"
+        if ir_path.exists():
+            try:
+                ir = IR.load(ir_path)
+            except Exception:  # noqa: BLE001
+                ir = None
+    if ir is not None and getattr(ir, "mounting_holes", None):
+        width_mm, height_mm = ir.board_mm
+        margin = float(rules.get("mountingHoleEdgeMarginMm", 1.1))
+        corner_idx = 0
+        for idx, hole in enumerate(ir.mounting_holes, start=1):
+            number = str(hole.pad_number or f"MH{idx}")
+            if number in explicit_numbers:
+                continue
+            if hole.x_mm is not None and hole.y_mm is not None:
+                x_mm, y_mm = float(hole.x_mm), float(hole.y_mm)
+            else:
+                inset = max(1.0, hole.pad_mm / 2.0 + margin)
+                corners = [
+                    (inset, height_mm - inset),
+                    (width_mm - inset, height_mm - inset),
+                    (inset, inset),
+                    (width_mm - inset, inset),
+                ]
+                x_mm, y_mm = corners[corner_idx % 4]
+                corner_idx += 1
+            norm = _normalize_hole({
+                "padNumber": number, "xMm": x_mm, "yMm": y_mm,
+                "holeMm": hole.hole_mm, "padMm": hole.pad_mm, "net": hole.net or "",
+            }, number)
+            if norm:
+                out.append(norm)
+                explicit_numbers.add(number)
+    return out
+
+
+def compute_component_rotations(ir: IR) -> dict[str, float]:
+    """IR 里显式声明的器件旋转（Component.rotation），供 PREPARE 在建包围盒前统一应用。"""
+    out: dict[str, float] = {}
+    for comp in ir.components:
+        if getattr(comp, "rotation", None) is not None:
+            try:
+                out[str(comp.ref)] = float(comp.rotation)
+            except (TypeError, ValueError):
+                continue
+    return out
+
+
+def compute_fanout_targets(ir: IR) -> list[str]:
+    """高速差分器件（如桥接 IC）：这些器件周边需要留引脚扇出通道。"""
+    pair_nets: dict[str, set[str]] = {}
+    net_refs: dict[str, set[str]] = {}
+    for net in ir.nets:
+        net_refs[net.name] = {ep.ref for ep in net.endpoints}
+    for pair in ir.differential_pairs:
+        for net_name in (pair.positive_net, pair.negative_net):
+            for ref in net_refs.get(net_name, set()):
+                if not is_connector_ref(ref):
+                    pair_nets.setdefault(ref, set()).add(pair.name)
+    return sorted(ref for ref, names in pair_nets.items() if len(names) >= 2)
+
+
 def compute_separation_targets(case_dir: str | Path, ir: IR, rules: dict) -> list[dict]:
     """生成最小间距约束（热源敏感器件 + 显式 separationRules），供 JS 做摆放后分离。"""
     case = Path(case_dir)
@@ -385,8 +617,14 @@ def build_layout_plan(
         "clusterOrder": [],
         "nearTargets": {},
         "separationTargets": [],
+        "edgeLayout": [],
+        "mountingHoles": [],
+        "fanoutTargets": [],
+        "primaryTarget": "",
+        "rotations": {},
         "experience": experience_info,
-        "summary": {"clusters": 0, "nearTargets": 0, "separationPairs": 0, "experience": experience_info},
+        "summary": {"clusters": 0, "nearTargets": 0, "separationPairs": 0, "edgeLayout": 0,
+                    "mountingHoles": 0, "fanoutTargets": 0, "experience": experience_info},
     }
     ir_path = case / "ir.json"
     if not rules.get("enabled", True) or not ir_path.exists():
@@ -421,9 +659,16 @@ def build_layout_plan(
                 "hintedBoardMm": suggestion.get("boardMm"),
             }
 
+    if "fanoutKeepoutMil" not in explicit and ir.differential_pairs:
+        rules["fanoutKeepoutMil"] = 100
     near_targets = compute_near_targets(case, ir, rules)
     clusters = compute_clusters(ir, rules, near_targets) if rules.get("cluster", True) else []
     separation_targets = compute_separation_targets(case, ir, rules)
+    edge_layout = compute_edge_layout(case, ir, rules)
+    mounting_holes = compute_mounting_holes(case, ir, rules)
+    fanout_targets = compute_fanout_targets(ir)
+    primary_target = fanout_targets[0] if fanout_targets else ""
+    rotations = compute_component_rotations(ir)
     cluster_entries = [
         {"name": f"K{idx + 1}", "refs": cluster, "anchor": cluster[0]}
         for idx, cluster in enumerate(clusters)
@@ -433,6 +678,12 @@ def build_layout_plan(
         "clusters": len(cluster_entries),
         "nearTargets": len(near_targets),
         "separationPairs": len(separation_targets),
+        "edgeLayout": len(edge_layout),
+        "mountingHoles": len(mounting_holes),
+        "fanoutTargets": len(fanout_targets),
+        "primaryTarget": primary_target,
+        "rotations": len(rotations),
+        "fanoutKeepoutMil": rules.get("fanoutKeepoutMil"),
         "clusterMaxParts": rules.get("clusterMaxParts"),
         "experience": experience_info,
     }
@@ -443,6 +694,11 @@ def build_layout_plan(
         "clusterOrder": cluster_order,
         "nearTargets": near_targets,
         "separationTargets": separation_targets,
+        "edgeLayout": edge_layout,
+        "mountingHoles": mounting_holes,
+        "fanoutTargets": fanout_targets,
+        "primaryTarget": primary_target,
+        "rotations": rotations,
         "experience": experience_info,
         "summary": summary,
     }
