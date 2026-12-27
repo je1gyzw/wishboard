@@ -24,6 +24,8 @@
 
 | S15 | 打板前自动复核 `review`：BOM 料号/规格、叠层与 100Ω 阻抗、DRC 规则集、Gerber/钻孔/安装孔、电气参考设计风险；输出阻断项/可自动修复项/需用户决策 | `src/wishboard/review.py`、`src/wishboard/cli.py`、`tests/test_review.py`、`cases/esp-hdmi-bridge-4edge/out/review-report.json` | 通过（单测覆盖 BOM utf-16 读取、`--fix` 重算 impedanceDesign、缺料号/规则/安装孔/缺铜层检测；四边案例输出 2 阻断（无源 BOM 缺料号 16 位号、假设叠层阻抗待板厂确认）、4 警告（DRC 规则名、U1 去耦 3 颗/9 电源脚、HDMI_HPD 直连、无 ESD/保险丝）、5 提示；制造文件与 4 个安装孔核对通过） |
 
+| S16 | 布局预检门禁 + Agent 回归指标：`layoutPrecheck`（重叠/越界/扇出阻塞/贴边/安装孔错误，失败阻止进入布线）与 `metrics.collect_matrix` + `tools/regression_matrix.py`（verify/DRC/自动布局/复核统计） | `src/wishboard/pcb.py`、`src/wishboard/metrics.py`、`tools/regression_matrix.py`、`tests/test_metrics.py`、`docs/probes/REGRESSION-MATRIX.json` | 通过（单测覆盖；回归矩阵扫描 16 案例：verify 10/10 共 5 个、DRC0 共 11 个；自动四边布局临时副本证据见 `docs/probes/AUTO-LAYOUT-4EDGE.json`） |
+
 ## 2. 真实嘉立创EDA工程验证
 
 ### R1 · 555 呼吸灯验证工程

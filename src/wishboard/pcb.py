@@ -695,6 +695,7 @@ if (FIXED && Object.keys(FIXED).length) {
       await fpSleep(80);
       const bb2 = await eda.pcb_Primitive.getPrimitivesBBox([fit.id]);
       centers[fref] = { x: (bb2.minX + bb2.maxX) / 2, y: (bb2.minY + bb2.maxY) / 2 };
+      fit.w = bb2.maxX - bb2.minX; fit.h = bb2.maxY - bb2.minY;
       out.fixedPlacement.push({
         ref: fref, xMm: xm, yMm: ym, rotation: Number(fp.rotation || 0),
         x: Math.round((bb2.minX + bb2.maxX) / 2), y: Math.round((bb2.minY + bb2.maxY) / 2),
@@ -736,6 +737,49 @@ if (MHOLES && MHOLES.length) {
     } catch (e) { out.mountingHoles.push({ padNumber: mhNum, err: String(e && e.message || e).slice(0, 80) }); }
   }
 }
+
+// 12) 布局预检：避免把重叠/越界/扇出阻塞/连接器或安装孔失败拖进昂贵的自动布线阶段
+out.layoutPrecheck = { ok: true, overlaps: [], outOfBoard: [], fanoutBlocked: [], edgeErrors: [], holeErrors: [] };
+try {
+  const finalBoxes = [];
+  for (const pc of comps) {
+    const ct = centers[pc.ref];
+    if (!ct) continue;
+    const w2 = Number(pc.w) || 0, h2 = Number(pc.h) || 0;
+    const bx = { ref: pc.ref, x0: ct.x - w2 / 2, y0: ct.y - h2 / 2, x1: ct.x + w2 / 2, y1: ct.y + h2 / 2 };
+    finalBoxes.push(bx);
+    if (bx.x0 < -1 || bx.y0 < -1 || bx.x1 > W + 1 || bx.y1 > H + 1) out.layoutPrecheck.outOfBoard.push(pc.ref);
+  }
+  for (let i = 0; i < finalBoxes.length; i++) {
+    for (let j = i + 1; j < finalBoxes.length; j++) {
+      const a = finalBoxes[i], b = finalBoxes[j];
+      if (a.x0 < b.x1 - 2 && a.x1 > b.x0 + 2 && a.y0 < b.y1 - 2 && a.y1 > b.y0 + 2) {
+        out.layoutPrecheck.overlaps.push([a.ref, b.ref]);
+      }
+    }
+  }
+  const prTargets = (LAYOUT && Array.isArray(LAYOUT.fanoutTargets)) ? LAYOUT.fanoutTargets.map(String) : [];
+  const prKeep = Number((LAYOUT && LAYOUT.config && LAYOUT.config.fanoutKeepoutMil) || 0);
+  if (prKeep > 0) {
+    const prSet = {};
+    for (const tr of prTargets) prSet[tr] = true;
+    for (const fbx of finalBoxes) {
+      if (!prSet[fbx.ref]) continue;
+      const hx0 = fbx.x0 - prKeep, hy0 = fbx.y0 - prKeep, hx1 = fbx.x1 + prKeep, hy1 = fbx.y1 + prKeep;
+      for (const obx of finalBoxes) {
+        if (prSet[obx.ref]) continue;
+        if (obx.x0 < hx1 - 2 && obx.x1 > hx0 + 2 && obx.y0 < hy1 - 2 && obx.y1 > hy0 + 2) {
+          out.layoutPrecheck.fanoutBlocked.push(obx.ref);
+        }
+      }
+    }
+  }
+  for (const ee of (out.edge || [])) { if (ee && ee.err) out.layoutPrecheck.edgeErrors.push(ee.ref + ':' + ee.err); }
+  for (const mh of (out.mountingHoles || [])) { if (mh && mh.err) out.layoutPrecheck.holeErrors.push(String(mh.padNumber || '') + ':' + mh.err); }
+  out.layoutPrecheck.ok = out.layoutPrecheck.overlaps.length === 0 && out.layoutPrecheck.outOfBoard.length === 0
+    && out.layoutPrecheck.fanoutBlocked.length === 0 && out.layoutPrecheck.edgeErrors.length === 0
+    && out.layoutPrecheck.holeErrors.length === 0;
+} catch (e) { out.layoutPrecheckErr = String(e && e.message || e).slice(0, 100); }
 
 await eda.pcb_Document.save();
 out.projectId = projectId;
@@ -2463,6 +2507,14 @@ def run(
         layout_plan, copper_layers, differential_pairs, _fixed_placement(case), _mounting_holes(case),
     )
     stages.append(StageResult("prepare", True, prepared))
+    precheck = prepared.get("layoutPrecheck") if isinstance(prepared.get("layoutPrecheck"), dict) else None
+    if precheck is not None and precheck.get("ok") is False:
+        raise RuntimeError(
+            "LAYOUT_PRECHECK：布局预检未通过，已阻止进入布线"
+            f"（overlaps={precheck.get('overlaps')} outOfBoard={precheck.get('outOfBoard')} "
+            f"fanoutBlocked={precheck.get('fanoutBlocked')} edgeErrors={precheck.get('edgeErrors')} "
+            f"holeErrors={precheck.get('holeErrors')}）"
+        )
 
     nets = power_nets(case)
     route_watchdog = _route_watchdog(case)
@@ -2581,6 +2633,7 @@ def run(
         "layoutRules": prepared.get("layoutRules"),
         "fixedPlacement": prepared.get("fixedPlacement"),
         "obstacleAvoid": prepared.get("obstacleAvoid"),
+        "layoutPrecheck": prepared.get("layoutPrecheck"),
         "mountingHoles": prepared.get("mountingHoles") or [],
         "drcRuleName": finished.get("drcRuleName") or "",
         "stages": [{"name": s.name, "ok": s.ok} for s in stages],

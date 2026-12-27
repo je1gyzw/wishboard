@@ -367,7 +367,7 @@ def apply_auto_fixes(case_dir: str | Path) -> list[dict]:
     return applied
 
 
-def review_case(case_dir: str | Path, *, auto_fix: bool = False) -> dict:
+def review_case(case_dir: str | Path, *, auto_fix: bool = False, write: bool = True) -> dict:
     case = Path(case_dir).resolve()
     if not case.exists():
         raise FileNotFoundError(f"案例目录不存在：{case}")
@@ -414,7 +414,9 @@ def review_case(case_dir: str | Path, *, auto_fix: bool = False) -> dict:
         "items": items,
         "autoFixesApplied": fixes,
     }
-    (case / "out").mkdir(parents=True, exist_ok=True)
-    (case / "out" / "review-report.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    out["reportPath"] = str(case / "out" / "review-report.json")
+    report_path = case / "out" / "review-report.json"
+    if write:
+        (case / "out").mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        out["reportPath"] = str(report_path)
     return out
