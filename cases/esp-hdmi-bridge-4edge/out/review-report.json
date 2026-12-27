@@ -1,0 +1,148 @@
+{
+  "case": "esp-hdmi-bridge-4edge",
+  "pass": false,
+  "summary": {
+    "blockers": 2,
+    "warnings": 4,
+    "info": 5,
+    "autoFixable": 0,
+    "needsUserDecision": 9
+  },
+  "checks": {
+    "verify": {
+      "ok": true
+    },
+    "bom": {
+      "ok": false
+    },
+    "pcb": {
+      "ok": true
+    },
+    "gerber": {
+      "ok": true
+    },
+    "electrical": {
+      "ok": true
+    }
+  },
+  "items": [
+    {
+      "id": "VER-002",
+      "category": "verify",
+      "severity": "info",
+      "title": "统一验证 10/10 通过",
+      "detail": "{'total': 10, 'passed': 10, 'failed': 0}",
+      "evidence": "out/verify-report.json",
+      "action": "none"
+    },
+    {
+      "id": "BOM-001",
+      "category": "bom",
+      "severity": "blocker",
+      "title": "BOM 有 8 行器件缺少 Manufacturer/Supplier Part（涉及 16 个位号）",
+      "detail": "贴片（PCBA）下单前需补齐 LCSC/供应商料号，并明确无源器件耐压/介质/精度；若为手焊请保留选型清单",
+      "evidence": "out/BOM.csv",
+      "action": "user_decision",
+      "suggestions": [
+        "C1=10uF：建议 X5R/X7R、耐压 ≥10–16V、0805，并补 LCSC 料号",
+        "C2=100nF：建议 X7R、耐压 ≥16V、0805，并补 LCSC 料号",
+        "C4=100nF：建议 X7R、耐压 ≥16V、0805，并补 LCSC 料号",
+        "C5=100nF：建议 X7R、耐压 ≥16V、0805，并补 LCSC 料号",
+        "C6=100nF：建议 X7R、耐压 ≥16V、0805，并补 LCSC 料号",
+        "C8=100nF：建议 X7R、耐压 ≥16V、0805，并补 LCSC 料号",
+        "C9=100nF：建议 X7R、耐压 ≥16V、0805，并补 LCSC 料号",
+        "C3=22uF：建议 X5R/X7R、耐压 ≥10–16V、0805，并补 LCSC 料号",
+        "C7=22uF：建议 X5R/X7R、耐压 ≥10–16V、0805，并补 LCSC 料号",
+        "C10=27pF：建议 C0G/NP0、耐压 ≥50V、0805，并补 LCSC 料号",
+        "C11=27pF：建议 C0G/NP0、耐压 ≥50V、0805，并补 LCSC 料号",
+        "C12=2.2nF：确认容值/耐压/介质与 0805 封装并补 LCSC 料号",
+        "R1=1.8k：建议 1% 精度 0805 并补 LCSC 料号",
+        "R2=1.8k：建议 1% 精度 0805 并补 LCSC 料号",
+        "R3=10k：建议 1% 精度 0805 并补 LCSC 料号",
+        "R4=6.2k：建议 1% 精度 0805 并补 LCSC 料号"
+      ]
+    },
+    {
+      "id": "BOM-002",
+      "category": "bom",
+      "severity": "info",
+      "title": "BOM 无源器件缺少耐压/介质/精度列",
+      "detail": "BOM 仅含值+封装；如按 PCBA 下单，请在料号选型时确认电容耐压/介质（X7R/X5R/C0G）与电阻精度（1%）",
+      "evidence": "out/BOM.csv",
+      "action": "user_decision"
+    },
+    {
+      "id": "DRC-001",
+      "category": "drc_rule",
+      "severity": "warning",
+      "title": "4 层板仍使用规则集 JLCPCB Capability(Two Layers Board)",
+      "detail": "多层规则相对两层规则主要放宽内层 0.5oz 与最小过孔/线宽下限，外层 1oz 间距、孔距 0.3mm 等关键值相同或更严；建议在客户端切换到 JLCPCB Capability(Multiple Layers Board) 或与板厂确认按 4 层能力生产（API 覆写系统规则未生效）",
+      "evidence": "out/pcb-report.json",
+      "action": "user_decision"
+    },
+    {
+      "id": "IMP-004",
+      "category": "stackup_impedance",
+      "severity": "blocker",
+      "title": "100Ω 阻抗为假设叠层设计估算，缺板厂确认",
+      "detail": "模型 assumed 4-layer 1.6mm (7628 prepreg, h=8.28mil, Er=4.3)；设计线宽 8.5mil/间距 6.0mil ≈ 99.724Ω；EDA 只读叠层总厚 66.68046545454546；实际布线另有非设计线宽段 65 段（颈缩）。需板厂按实际叠层复核并做阻抗管控/测试条",
+      "evidence": "out/pcb-report.json",
+      "action": "user_decision"
+    },
+    {
+      "id": "GERC-004",
+      "category": "gerber_drill",
+      "severity": "info",
+      "title": "制造文件与安装孔核对通过（4 铜层，安装孔 4 个）",
+      "detail": "Gerber 条目 16，钻孔文件 2 个",
+      "evidence": "out/Gerber.zip",
+      "action": "none"
+    },
+    {
+      "id": "ELEC-001",
+      "category": "electrical",
+      "severity": "warning",
+      "title": "U1 有 9 个电源引脚，但该电源网络仅 3 颗去耦电容（C7,C8,C9）",
+      "detail": "建议对照参考设计确认是否需要在芯片四周补局部 100nF 去耦（改动需重新布局/布线）",
+      "evidence": "ir.json",
+      "action": "user_decision"
+    },
+    {
+      "id": "ELEC-002",
+      "category": "electrical",
+      "severity": "warning",
+      "title": "网络 HDMI_HPD 由连接器直连 U1（无串阻/电平/保护）",
+      "detail": "请对照 IC 数据手册确认该引脚耐压（如 HDMI HPD 为 5V 信号）及是否需要电平转换/保护",
+      "evidence": "ir.json",
+      "action": "user_decision"
+    },
+    {
+      "id": "ELEC-003",
+      "category": "electrical",
+      "severity": "info",
+      "title": "未设计测试点",
+      "detail": "建议评估 I2C/复位/电源轨等关键信号测试点（量产与首板调试用）",
+      "evidence": "ir.json",
+      "action": "user_decision"
+    },
+    {
+      "id": "ELEC-004",
+      "category": "electrical",
+      "severity": "warning",
+      "title": "外部接口未配置 ESD/TVS/保险丝保护",
+      "detail": "按产品定位确认是否增加 ESD/TVS、5V 输入防反接/保险丝（当前 BOM 无相关器件）",
+      "evidence": "ir.json",
+      "action": "user_decision"
+    },
+    {
+      "id": "MECH-002",
+      "category": "mechanical",
+      "severity": "info",
+      "title": "安装孔 4 个为独立金属化焊环（未接网络）",
+      "detail": "机械安装可用；若需机壳接地/屏蔽接地，请确认是否连到 GND",
+      "evidence": "ir.json",
+      "action": "user_decision"
+    }
+  ],
+  "autoFixesApplied": []
+}

@@ -25,6 +25,7 @@ from . import session as session_mod
 from .schematic import run as run_schematic
 from . import orchestrator as orchestrator_mod
 from . import verify as verify_mod
+from . import review as review_mod
 
 app = typer.Typer(add_completion=False, help="WishBoard：一句话到一块能下厂的板")
 console = Console()
@@ -655,6 +656,47 @@ def verify(
             console.print("[green]统一验证通过[/green]")
         else:
             console.print("[red]统一验证未通过[/red]")
+    if not report.get("pass"):
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def review(
+    case: str = typer.Argument(..., help="案例目录，例如 cases/env-monitor"),
+    fix: bool = typer.Option(False, "--fix", help="自动执行可自动修复项（如按 stackupModel 重算 impedanceDesign）"),
+    as_json: bool = typer.Option(False, "--json", help="只打印 JSON"),
+) -> None:
+    """打板前自动复核：BOM/叠层阻抗/DRC 规则/制造文件/电气风险 → 阻断项 / 可自动修复 / 需用户决策。"""
+    try:
+        report = review_mod.review_case(case, auto_fix=fix)
+    except FileNotFoundError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]复核失败：{exc}[/red]")
+        raise typer.Exit(code=1)
+    if as_json:
+        console.print_json(json.dumps(report, ensure_ascii=False))
+    else:
+        summary = report.get("summary") or {}
+        table = Table(title=f"打板前复核 · {report['case']}")
+        table.add_column("级别")
+        table.add_column("类别")
+        table.add_column("处理")
+        table.add_column("说明")
+        marks = {"blocker": "[red]阻断[/red]", "warning": "[yellow]警告[/yellow]", "info": "[dim]提示[/dim]"}
+        for item in report.get("items") or []:
+            act = {"auto_fix": "自动修复", "user_decision": "需确认", "none": "-"}.get(str(item.get("action")), "")
+            table.add_row(marks.get(str(item.get("severity")), ""), str(item.get("category")), act, str(item.get("title")))
+        console.print(table)
+        console.print(
+            f"阻断 {summary.get('blockers', 0)}、警告 {summary.get('warnings', 0)}、提示 {summary.get('info', 0)}；"
+            f"可自动修复 {summary.get('autoFixable', 0)}、需用户决策 {summary.get('needsUserDecision', 0)}"
+        )
+        if report.get("autoFixesApplied"):
+            console.print(f"[green]已执行自动修复：{report['autoFixesApplied']}[/green]")
+        if report.get("reportPath"):
+            console.print(f"[dim]报告：{report['reportPath']}[/dim]")
     if not report.get("pass"):
         raise typer.Exit(code=1)
 

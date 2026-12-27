@@ -22,6 +22,8 @@
 
 | S14 | IR 驱动自动布局与鲁棒性：spec `interface_sides`/`mounting_holes`、IR `Component.edge`/`rotation`/`mounting_holes`、`autoEdgeLayout` 自动四边分配与连接器旋转、主 IC 居中 + 扇出 keepout halo + 障碍重排、`routeWatchdog` 超时取消与诊断、物理修复安全增强（多层连接保持/Track-Hole 外推/QFN EP 过孔近似） | `tests/test_agent_layout_driven.py`、`src/wishboard/ir.py`、`spec.py`、`spec_agent.py`、`pcb_layout.py`、`pcb.py`、`docs/probes/AUTO-LAYOUT-4EDGE.json` | 通过（单测 207 项全绿；临时副本上 **不使用 fixedPlacement**、仅由 IR edge/rotation/mounting_holes + autoEdgeLayout 驱动：连接器自动落四边并旋转、4 个安装孔自动板角、障碍重排 14 个器件，端到端 **0 飞线 / 0 DRC / 754 走线 / 77 过孔**，9 对差分等长全部 ≤10mil，物理修复 1 过孔移位 + 1 Track-Hole 外推） |
 
+| S15 | 打板前自动复核 `review`：BOM 料号/规格、叠层与 100Ω 阻抗、DRC 规则集、Gerber/钻孔/安装孔、电气参考设计风险；输出阻断项/可自动修复项/需用户决策 | `src/wishboard/review.py`、`src/wishboard/cli.py`、`tests/test_review.py`、`cases/esp-hdmi-bridge-4edge/out/review-report.json` | 通过（单测覆盖 BOM utf-16 读取、`--fix` 重算 impedanceDesign、缺料号/规则/安装孔/缺铜层检测；四边案例输出 2 阻断（无源 BOM 缺料号 16 位号、假设叠层阻抗待板厂确认）、4 警告（DRC 规则名、U1 去耦 3 颗/9 电源脚、HDMI_HPD 直连、无 ESD/保险丝）、5 提示；制造文件与 4 个安装孔核对通过） |
+
 ## 2. 真实嘉立创EDA工程验证
 
 ### R1 · 555 呼吸灯验证工程
